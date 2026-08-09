@@ -389,6 +389,14 @@ const AdminTournaments: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this tournament? This will also remove all logs.')) return;
     try {
+      const tSnap = await get(ref(db, `tournaments/${id}`));
+      if (tSnap.exists()) {
+        const tVal = tSnap.val();
+        if (tVal.registeredPlayers && Object.keys(tVal.registeredPlayers).length > 0) {
+          alert('Cannot delete: Players are registered. Please cancel the tournament to refund them first.');
+          return;
+        }
+      }
       await remove(ref(db, `tournaments/${id}`));
       alert('Tournament deleted.');
       fetchGamesAndTournaments();
@@ -440,7 +448,7 @@ const AdminTournaments: React.FC = () => {
               const regPlayers = tVal.registeredPlayers || {};
               const uids = Object.keys(regPlayers);
               for (const uid of uids) {
-                const refundAmt = Number(regPlayers[uid].entryFeeDeducted !== undefined ? regPlayers[uid].entryFeeDeducted : tVal.entryFee) || 0;
+                const refundAmt = Number(regPlayers[uid].amountPaid !== undefined ? regPlayers[uid].amountPaid : tVal.entryFee) || 0;
                 if (refundAmt > 0) {
                   // 1. Transaction to refund user's wallet AND clean up joinedTournaments
                   const userRef = ref(db, `users/${uid}`);

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ref, get, push, set, runTransaction, serverTimestamp } from 'firebase/database';
+import { ref, get, push, set, runTransaction, serverTimestamp, query, orderByChild, equalTo } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -73,16 +73,15 @@ const Wallet: React.FC = () => {
     const fetchWithdrawals = async () => {
       if (!currentUser) return;
       try {
-        const wdRef = ref(db, 'withdrawals');
-        const snapshot = await get(wdRef);
+        const wdQuery = query(ref(db, 'withdrawals'), orderByChild('userId'), equalTo(currentUser.uid));
+        const snapshot = await get(wdQuery);
         if (snapshot.exists()) {
           const allData = snapshot.val();
           const list = Object.entries(allData)
             .map(([id, val]: any) => ({
               id,
               ...val
-            }))
-            .filter(w => w.userId === currentUser.uid);
+            }));
           
           // Sort newest first
           list.sort((a, b) => (b.requestTimestamp || 0) - (a.requestTimestamp || 0));
@@ -138,6 +137,10 @@ const Wallet: React.FC = () => {
   };
 
   const handleRechargeSubmit = async () => {
+    if (userProfile?.status === 'blocked') {
+      setRechargeError('This account has been blocked by administration.');
+      return;
+    }
     if (rechargeAmt < 10 || rechargeAmt > 1000) {
       setRechargeError('Please enter an amount between ₹10 and ₹1000.');
       setSubView('recharge_1');
@@ -177,6 +180,13 @@ const Wallet: React.FC = () => {
     };
 
     try {
+      // UTR Uniqueness Check
+      const depositQuery = query(ref(db, 'deposits'), orderByChild('utr'), equalTo(utr.trim()));
+      const snap = await get(depositQuery);
+      if (snap.exists()) {
+        throw new Error('This UTR has already been submitted for a deposit request.');
+      }
+
       await set(push(ref(db, 'deposits')), depositRequest);
       alert('Deposit request submitted successfully! Funds will credit after admin verification.');
       setSubView('wallet');
@@ -214,9 +224,9 @@ const Wallet: React.FC = () => {
       return;
     }
     if (!currentUser) return;
+    if (withdrawLoading) return; // Mutex
 
     setWithdrawLoading(true);
-    let txnCommitted = false;
 
     try {
       const userRef = ref(db, `users/${currentUser.uid}`);
@@ -239,7 +249,7 @@ const Wallet: React.FC = () => {
       if (!txResult.committed) {
         throw new Error('Transaction processing failed. Please retry.');
       }
-      txnCommitted = true;
+
 
       const withdrawalsRef = push(ref(db, 'withdrawals'));
       await set(withdrawalsRef, {
@@ -271,20 +281,8 @@ const Wallet: React.FC = () => {
       setTimeout(() => setShowWithdrawModal(false), 1500);
     } catch (err: any) {
       setWithdrawMsg({ text: err.message, type: 'danger' });
-
-      if (txnCommitted) {
-        try {
-          await runTransaction(ref(db, `users/${currentUser.uid}`), (profData) => {
-            if (profData) {
-              profData.winningCash = (profData.winningCash || 0) + amount;
-              profData.balance = (profData.balance || 0) + amount;
-            }
-            return profData;
-          });
-        } catch (rollErr) {
-          console.error(rollErr);
-        }
-      }
+      // Removed client-side refund on error to prevent double-refund exploits.
+      // If balance was deducted but withdrawal record failed, user should contact support.
     } finally {
       setWithdrawLoading(false);
     }

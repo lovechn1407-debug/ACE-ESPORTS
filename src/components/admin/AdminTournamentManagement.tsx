@@ -707,7 +707,7 @@ const AdminTournamentManagement: React.FC = () => {
         const currentBal = updates[`users/${res.uid}/balance`] ?? user.balance;
         const currentWin = user.winningCash || 0;
 
-        const newBalance = currentBal - res.winnings;
+        const newBalance = Math.max(0, currentBal - res.winnings);
         const newWinning = Math.max(0, currentWin - res.winnings);
 
         updates[`users/${res.uid}/balance`] = newBalance;

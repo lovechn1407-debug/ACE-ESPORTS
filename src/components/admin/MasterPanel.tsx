@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ref, get, set, update, remove, onValue, push } from 'firebase/database';
 import { db, auth } from '../../firebase';
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 
 interface Organisation {
   slug: string;
@@ -26,7 +26,6 @@ const MasterPanel: React.FC = () => {
   // Login form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [passcode, setPasscode] = useState('');
   const [loginError, setLoginError] = useState('');
 
   // Organisation form states
@@ -78,23 +77,7 @@ const MasterPanel: React.FC = () => {
     { id: 'settings', label: 'Global Settings' }
   ];
 
-  const authenticatePasscodeSession = async () => {
-    const bypassEmail = 'master_passcode_bypass@esports.com';
-    const bypassPassword = 'MasterPasscodeBypass123!';
-    try {
-      await signInWithEmailAndPassword(auth, bypassEmail, bypassPassword);
-    } catch (err: any) {
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/invalid-email') {
-        try {
-          await createUserWithEmailAndPassword(auth, bypassEmail, bypassPassword);
-        } catch (createErr) {
-          console.error('Failed to create passcode bypass user:', createErr);
-        }
-      } else {
-        console.error('Failed to sign in passcode bypass user:', err);
-      }
-    }
-  };
+  // authenticatePasscodeSession has been removed for security reasons
 
   useEffect(() => {
     // Authenticate using Firebase Auth & root adminConfig/adminUid, or passcode
@@ -107,23 +90,14 @@ const MasterPanel: React.FC = () => {
           if (adminSnap.exists() && adminSnap.val().adminUid === user.uid) {
             setIsAuthorized(true);
           } else {
-            // Check passcode if they are logged in but not main admin UID
-            const sessionAuth = localStorage.getItem('master_auth');
-            if (sessionAuth === 'true') {
-              setIsAuthorized(true);
-            }
+            setIsAuthorized(false);
           }
         } catch (err) {
           console.error(err);
-        }
-      } else {
-        const sessionAuth = localStorage.getItem('master_auth');
-        if (sessionAuth === 'true') {
-          authenticatePasscodeSession();
-          setIsAuthorized(true);
-        } else {
           setIsAuthorized(false);
         }
+      } else {
+        setIsAuthorized(false);
       }
       setAuthLoading(false);
     });
@@ -268,15 +242,7 @@ const MasterPanel: React.FC = () => {
     e.preventDefault();
     setLoginError('');
     try {
-      // 1. First try logging in via standard passcode bypass
-      if (passcode === 'host123' || passcode === 'HostPass123') {
-        await authenticatePasscodeSession();
-        localStorage.setItem('master_auth', 'true');
-        setIsAuthorized(true);
-        return;
-      }
-
-      // 2. Try firebase authentication
+      // 1. Try firebase authentication
       if (email && password) {
         const cred = await signInWithEmailAndPassword(auth, email, password);
         const adminConfigRef = ref(db, 'adminConfig');
@@ -287,7 +253,7 @@ const MasterPanel: React.FC = () => {
           setLoginError('You are not registered as the master admin.');
         }
       } else {
-        setLoginError('Please enter email/password or master passcode.');
+        setLoginError('Please enter email and password.');
       }
     } catch (err: any) {
       setLoginError(err.message || 'Login failed.');
@@ -296,7 +262,6 @@ const MasterPanel: React.FC = () => {
 
   const handleLogout = () => {
     auth.signOut();
-    localStorage.removeItem('master_auth');
     setIsAuthorized(false);
   };
 
@@ -555,20 +520,8 @@ const MasterPanel: React.FC = () => {
               </div>
             )}
 
-            <div>
-              <label className="form-label text-secondary small fw-bold">MASTER PASSCODE</label>
-              <input 
-                type="password" 
-                className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                style={{ borderRadius: '8px' }} 
-                value={passcode}
-                onChange={e => setPasscode(e.target.value)}
-                placeholder="Enter host passcode (e.g. HostPass123)"
-              />
-            </div>
-
             <div className="text-center text-secondary py-2 small">
-              — OR SIGN IN WITH ADMIN CREDENTIALS —
+              — SIGN IN WITH ADMIN CREDENTIALS —
             </div>
 
             <div>

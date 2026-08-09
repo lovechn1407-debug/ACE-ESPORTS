@@ -417,14 +417,8 @@ const Tournaments: React.FC<TournamentsProps> = ({
     e.preventDefault();
     if (!selectedTourney || !currentUser || !userProfile) return;
 
-    const fee = selectedTourney.entryFee;
     const isDuo = selectedTourney.mode === 'Duo';
     const isSquad = selectedTourney.mode === 'Squad';
-    
-    let totalFee = fee;
-    if (appliedCoupon) {
-      totalFee = Math.max(0, totalFee - appliedCoupon.discount);
-    }
 
     if (!joinUsername.trim() || !joinGameUid.trim()) {
       setJoinMsg('In-Game Username and UID are required.');
@@ -445,12 +439,37 @@ const Tournaments: React.FC<TournamentsProps> = ({
       return;
     }
 
+    if (joinLoading) return; // Mutex
     setJoinLoading(true);
     setJoinMsg('');
 
     const userRef = ref(db, `users/${currentUser.uid}`);
 
     try {
+      // Re-fetch tournament to get fresh entry fee
+      const tSnap = await get(ref(db, `tournaments/${selectedTourney.id}`));
+      if (!tSnap.exists()) throw new Error('Tournament no longer exists.');
+      const freshTourney = tSnap.val();
+      
+      let fee = freshTourney.entryFee || 0;
+      let totalFee = fee;
+      
+      if (appliedCoupon) {
+        // Re-validate coupon freshness
+        const cSnap = await get(ref(db, `coupons/${appliedCoupon.code}`));
+        if (!cSnap.exists()) throw new Error('Coupon no longer exists.');
+        const freshCoupon = cSnap.val();
+        
+        if (freshCoupon.status !== 'active') throw new Error('Coupon is now inactive.');
+        if ((freshCoupon.timesUsed || 0) >= freshCoupon.maxUses) throw new Error('Coupon limit reached.');
+        if (fee < freshCoupon.minEntryFee) throw new Error(`Minimum entry fee for coupon is ₹${freshCoupon.minEntryFee}.`);
+        
+        let discount = freshCoupon.discountType === 'percentage' 
+          ? (fee * freshCoupon.discountValue) / 100 
+          : freshCoupon.discountValue;
+          
+        totalFee = Math.max(0, fee - discount);
+      }
       await runTransaction(userRef, (profData) => {
         if (!profData) throw new Error('User profile not found.');
         if ((profData.balance || 0) < totalFee) throw new Error('Insufficient balance.');

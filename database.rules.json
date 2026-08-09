@@ -1,0 +1,109 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        // Users can read their own profile, or admins can read everything.
+        ".read": "auth != null && (auth.uid === $uid || root.child('adminConfig/adminUid').val() === auth.uid)",
+        
+        // Only admins can completely overwrite a user node.
+        ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid",
+        
+        // Users can only update non-sensitive profile fields.
+        "displayName": { ".write": "auth != null && auth.uid === $uid" },
+        "photoURL": { ".write": "auth != null && auth.uid === $uid" },
+        "gameUid": { ".write": "auth != null && auth.uid === $uid" },
+        "lastLogin": { ".write": "auth != null && auth.uid === $uid" },
+        "lastCheckedNotifications": { ".write": "auth != null && auth.uid === $uid" },
+        "notificationsEnabled": { ".write": "auth != null && auth.uid === $uid" },
+        "status": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
+        
+        // CRITICAL: Block users from writing to their own financial fields.
+        "balance": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
+        "winningCash": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
+        "bonusCash": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
+        "totalEarnings": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
+        
+        // Registration and referral fields
+        "referralCode": { ".write": "auth != null && auth.uid === $uid && !data.exists()" },
+        "isAdmin": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
+        
+        "joinedTournaments": {
+          "$tid": {
+             // Users can add themselves to a tournament (ideally restricted by CF, but allowed for client-side joins for now)
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "usedCoupons": {
+          "$couponCode": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "notifications": {
+          "$nid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+    
+    // Admin config is strictly protected
+    "adminConfig": {
+      ".read": "auth != null",
+      ".write": "auth != null && (!data.exists() || root.child('adminConfig/adminUid').val() === auth.uid)"
+    },
+    
+    // Withdrawals and deposits allow users to create new records
+    "withdrawals": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "deposits": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    
+    // Transactions can be read by the owner or admin.
+    "transactions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('adminConfig/adminUid').val() === auth.uid)",
+        // In a client-side architecture, the client writes the log. This is insecure but necessary here.
+        ".write": "auth != null" 
+      }
+    },
+    
+    // Tournaments
+    "tournaments": {
+      ".read": "auth != null",
+      // Only admins can create/edit root tournament config
+      ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid",
+      "$tid": {
+        "registeredPlayers": {
+          "$uid": {
+            // Users can register themselves
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+    
+    // Organizations / Tenants
+    "organisations": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid"
+    },
+    
+    // Default open read for other necessary nodes
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid"
+    },
+    "games": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid"
+    },
+    "coupons": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}

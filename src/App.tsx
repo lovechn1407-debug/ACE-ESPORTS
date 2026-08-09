@@ -497,14 +497,46 @@ const AdminApp: React.FC = () => {
   const { currentUser, isAdmin, loading } = useAuth();
   const loggedInStaffStr = sessionStorage.getItem('loggedInStaff');
   const loggedInStaff = loggedInStaffStr ? JSON.parse(loggedInStaffStr) : null;
+  const { org } = useParams<{ org: string }>();
+  const [isVerifiedStaff, setIsVerifiedStaff] = useState<boolean | null>(null);
+  const [staffVerifyLoading, setStaffVerifyLoading] = useState(false);
 
-  if (loading) {
+  useEffect(() => {
+    const verifyStaff = async () => {
+      if (!currentUser || !loggedInStaff || !org) {
+        setIsVerifiedStaff(false);
+        return;
+      }
+      if (loggedInStaff.uid !== currentUser.uid) {
+        setIsVerifiedStaff(false);
+        return;
+      }
+      setStaffVerifyLoading(true);
+      try {
+        const { ref: dbRef, get } = await import('firebase/database');
+        const snap = await get(dbRef(db, `organisations/${org}/staffs/${currentUser.uid}`));
+        if (snap.exists() && snap.val().active) {
+          setIsVerifiedStaff(true);
+        } else {
+          setIsVerifiedStaff(false);
+        }
+      } catch (err) {
+        setIsVerifiedStaff(false);
+      } finally {
+        setStaffVerifyLoading(false);
+      }
+    };
+    verifyStaff();
+  }, [currentUser, loggedInStaffStr, org]);
+
+  if (loading || (loggedInStaffStr && staffVerifyLoading)) {
     return <Loader fullPage />;
   }
 
-  // Admin Check: logged in AND authorized admin OR logged in as Staff
-  if ((currentUser && isAdmin) || (loggedInStaff && loggedInStaff.id)) {
-    return <AdminLayout />;
+  // Admin Check: logged in AND authorized admin OR securely verified as Staff
+  if (currentUser) {
+    if (isAdmin) return <AdminLayout />;
+    if (isVerifiedStaff) return <AdminLayout />;
   }
 
   return <AdminAuth />;
