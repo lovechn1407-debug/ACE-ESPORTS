@@ -21,7 +21,6 @@ import {
   Input,
   Label,
   Modal,
-  Separator,
   Skeleton,
   Spinner,
   Table,
@@ -458,19 +457,21 @@ const AdminStaffs: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="space-y-2.5">
-                      {ADMIN_MENU_DEFINITIONS.map((menu) => {
-                        const isMenuEnabled = Boolean(menuPermissions[menu.id]);
-                        const menuCtrls = controlPermissions[menu.id] || {};
-                        const enabledCtrlCount = menu.controls.filter((c) => Boolean(menuCtrls[c.id])).length;
-                        const isExpanded = Boolean(expandedMenus[menu.id]);
+                    <Card variant="secondary" className="p-0 overflow-hidden">
+                      <Card.Content className="gap-0 divide-y divide-separator p-0">
+                        {ADMIN_MENU_DEFINITIONS.map((menu) => {
+                          const isMenuEnabled = Boolean(menuPermissions[menu.id]);
+                          const menuCtrls = controlPermissions[menu.id] || {};
+                          const enabledCtrlCount = menu.controls.filter((c) => Boolean(menuCtrls[c.id])).length;
+                          const isExpanded = Boolean(expandedMenus[menu.id]);
 
-                        return (
-                          <Card
-                            key={menu.id}
-                            variant={isMenuEnabled ? 'tertiary' : 'secondary'}
-                          >
-                            <Card.Content className="gap-0 p-3">
+                          return (
+                            <div
+                              key={menu.id}
+                              className={`px-3.5 py-2.5 transition-colors ${
+                                isMenuEnabled ? 'bg-surface-tertiary/45' : ''
+                              }`}
+                            >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                   <Button
@@ -478,6 +479,7 @@ const AdminStaffs: React.FC = () => {
                                     isIconOnly
                                     size="sm"
                                     variant="ghost"
+                                    className="h-7 w-7 min-w-7"
                                     aria-label={isExpanded ? 'Collapse controls' : 'Expand controls'}
                                     onPress={() =>
                                       setExpandedMenus((prev) => ({
@@ -490,14 +492,15 @@ const AdminStaffs: React.FC = () => {
                                   </Button>
 
                                   <Checkbox
+                                    variant="secondary"
                                     isSelected={isMenuEnabled}
                                     onChange={(checked) => handleMenuToggle(menu.id, checked)}
                                   >
-                                    <Checkbox.Control>
-                                      <Checkbox.Indicator />
-                                    </Checkbox.Control>
-                                    <Checkbox.Content>
-                                      <Label className="text-sm font-semibold text-foreground">
+                                    <Checkbox.Content className="gap-2.5">
+                                      <Checkbox.Control>
+                                        <Checkbox.Indicator />
+                                      </Checkbox.Control>
+                                      <Label className="text-sm font-medium text-foreground">
                                         {menu.label}
                                       </Label>
                                     </Checkbox.Content>
@@ -550,22 +553,22 @@ const AdminStaffs: React.FC = () => {
                               </div>
 
                               {isExpanded && (
-                                <div className="mt-2.5 space-y-2.5">
-                                  <Separator />
-                                  <div className="grid grid-cols-1 gap-2.5 pl-8 sm:grid-cols-2 md:grid-cols-3">
+                                <div className="mt-2.5 border-t border-separator/60 pt-2.5 pl-9">
+                                  <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
                                     {menu.controls.map((ctrl) => (
                                       <Checkbox
                                         key={ctrl.id}
+                                        variant="secondary"
                                         isSelected={Boolean(menuCtrls[ctrl.id])}
                                         onChange={(checked) =>
                                           handleControlToggle(menu.id, ctrl.id, checked)
                                         }
                                       >
-                                        <Checkbox.Control>
-                                          <Checkbox.Indicator />
-                                        </Checkbox.Control>
-                                        <Checkbox.Content>
-                                          <Label className="text-xs font-normal text-foreground">
+                                        <Checkbox.Content className="gap-2">
+                                          <Checkbox.Control>
+                                            <Checkbox.Indicator />
+                                          </Checkbox.Control>
+                                          <Label className="text-xs font-normal text-foreground/90">
                                             {ctrl.label}
                                           </Label>
                                         </Checkbox.Content>
@@ -574,11 +577,11 @@ const AdminStaffs: React.FC = () => {
                                   </div>
                                 </div>
                               )}
-                            </Card.Content>
-                          </Card>
-                        );
-                      })}
-                    </div>
+                            </div>
+                          );
+                        })}
+                      </Card.Content>
+                    </Card>
                   </div>
                 </Modal.Body>
                 <Modal.Footer className="gap-2">

@@ -1251,13 +1251,16 @@ const AdminTournamentManagement: React.FC = () => {
                                   <td className="px-3 py-3 text-center">
                                     {!isBlacklisted && (
                                       <Checkbox
+                                        variant="secondary"
                                         aria-label={`Select ${p.displayName}`}
                                         isSelected={isChecked}
                                         onChange={(chk) => handleToggleBlacklistCheck(p.uid, chk)}
                                       >
-                                        <Checkbox.Control>
-                                          <Checkbox.Indicator />
-                                        </Checkbox.Control>
+                                        <Checkbox.Content>
+                                          <Checkbox.Control>
+                                            <Checkbox.Indicator />
+                                          </Checkbox.Control>
+                                        </Checkbox.Content>
                                       </Checkbox>
                                     )}
                                   </td>

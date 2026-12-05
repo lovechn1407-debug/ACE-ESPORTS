@@ -1634,6 +1634,7 @@ const AdminLanTournaments: React.FC = () => {
                                     eligibleParticipants.map((p) => (
                                       <Checkbox
                                         key={p.id}
+                                        variant="secondary"
                                         isSelected={mSelectedParticipants.includes(p.id)}
                                         onChange={(chk) => {
                                           if (chk) {
@@ -1645,10 +1646,10 @@ const AdminLanTournaments: React.FC = () => {
                                           }
                                         }}
                                       >
-                                        <Checkbox.Control>
-                                          <Checkbox.Indicator />
-                                        </Checkbox.Control>
-                                        <Checkbox.Content>
+                                        <Checkbox.Content className="gap-2">
+                                          <Checkbox.Control>
+                                            <Checkbox.Indicator />
+                                          </Checkbox.Control>
                                           <Label className="text-xs font-normal text-foreground">
                                             {p.name}
                                           </Label>

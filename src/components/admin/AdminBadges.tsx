@@ -615,15 +615,16 @@ const AdminBadges: React.FC = () => {
               {canAssign && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3">
                 <Checkbox
+                  variant="secondary"
                   isSelected={
                     visibleUids.length > 0 && visibleUids.every((id) => selectedUsers.includes(id))
                   }
                   onChange={(checked) => handleSelectAllVisible(checked, visibleUids)}
                 >
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Checkbox.Content>
+                  <Checkbox.Content className="gap-2.5">
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
                     <Label className="text-xs font-normal text-foreground">
                       Select All Visible ({visibleUids.length})
                     </Label>
@@ -717,13 +718,16 @@ const AdminBadges: React.FC = () => {
                             <Table.Row key={u.uid}>
                               <Table.Cell>
                                 <Checkbox
+                                  variant="secondary"
                                   aria-label={`Select ${u.displayName}`}
                                   isSelected={selectedUsers.includes(u.uid)}
                                   onChange={(checked) => handleSelectUser(u.uid, checked)}
                                 >
-                                  <Checkbox.Control>
-                                    <Checkbox.Indicator />
-                                  </Checkbox.Control>
+                                  <Checkbox.Content>
+                                    <Checkbox.Control>
+                                      <Checkbox.Indicator />
+                                    </Checkbox.Control>
+                                  </Checkbox.Content>
                                 </Checkbox>
                               </Table.Cell>
                               <Table.Cell>

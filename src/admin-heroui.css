@@ -19,6 +19,14 @@
   border-radius: 0.55rem;
 }
 
+/* Make unselected HeroUI checkboxes crisply visible on dark surfaces */
+.admin-body
+  .checkbox:not([data-selected="true"]):not([aria-checked="true"]):not([data-indeterminate="true"])
+  .checkbox__control {
+  border-width: 1.5px;
+  border-color: var(--border-tertiary);
+}
+
 /* Give HeroUI Alerts a semantic colored surface instead of flat dark bg-surface */
 .admin-body .alert--accent {
   background-color: color-mix(in oklab, var(--accent) 16%, var(--surface));
