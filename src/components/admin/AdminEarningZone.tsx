@@ -531,9 +531,11 @@ const AdminEarningZone: React.FC = () => {
                             onChange={setWheelEnabled}
                             aria-label="Enable spin wheel game"
                           >
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch.Content>
                           </Switch>
                         </Card.Content>
                       </Card>
@@ -669,9 +671,11 @@ const AdminEarningZone: React.FC = () => {
                               onChange={setSliceShowpiece}
                               aria-label="Showpiece only"
                             >
-                              <Switch.Control>
-                                <Switch.Thumb />
-                              </Switch.Control>
+                              <Switch.Content>
+                                <Switch.Control>
+                                  <Switch.Thumb />
+                                </Switch.Control>
+                              </Switch.Content>
                             </Switch>
                           </Card.Content>
                         </Card>
@@ -1389,9 +1393,11 @@ const AdminEarningZone: React.FC = () => {
                             onChange={setPinEnabled}
                             aria-label="Enable voucher PIN"
                           >
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch.Content>
                           </Switch>
                         </Card.Content>
                       </Card>

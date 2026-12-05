@@ -1163,9 +1163,11 @@ const AdminTournaments: React.FC = () => {
                         onChange={setShowIdPass}
                         aria-label="Show credentials to players"
                       >
-                        <Switch.Control>
-                          <Switch.Thumb />
-                        </Switch.Control>
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     </div>
                   </div>

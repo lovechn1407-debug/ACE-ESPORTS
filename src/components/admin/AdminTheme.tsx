@@ -654,12 +654,15 @@ const AdminTheme: React.FC = () => {
                         </div>
                         <Switch
                           isSelected={Boolean(theme.cardGlow)}
+                          isDisabled={!canPreview}
                           onChange={(val) => updateField('cardGlow', val)}
                           aria-label="Toggle card glow"
                         >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                       </Card.Content>
                     </Card>

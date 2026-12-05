@@ -1181,9 +1181,11 @@ const AdminLanTournaments: React.FC = () => {
                           onChange={setTShowFee}
                           aria-label="Show fee to users"
                         >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                       </Card.Content>
                     </Card>

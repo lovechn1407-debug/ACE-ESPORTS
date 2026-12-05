@@ -443,9 +443,11 @@ const AdminSettings: React.FC = () => {
                         onChange={handleToggleMaintenance}
                         aria-label="Toggle maintenance mode"
                       >
-                        <Switch.Control>
-                          <Switch.Thumb />
-                        </Switch.Control>
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
                       </Switch>
                     </Card.Content>
                   </Card>
@@ -538,12 +540,15 @@ const AdminSettings: React.FC = () => {
                         </div>
                         <Switch
                           isSelected={updateForce}
+                          isDisabled={!canSaveGeneral}
                           onChange={setUpdateForce}
                           aria-label="Force update overlay"
                         >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                       </Card.Content>
                     </Card>
