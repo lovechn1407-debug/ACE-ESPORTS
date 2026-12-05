@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get, update, runTransaction, push, serverTimestamp } from 'firebase/database';
 import { db, auth } from '../../firebase';
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Label,
+  Modal,
+  Skeleton,
+  Spinner,
+  Table,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
+import { CheckCircle2, Wallet, XCircle } from 'lucide-react';
 
 interface Withdrawal {
   id: string;
@@ -25,23 +40,26 @@ const AdminWithdrawals: React.FC = () => {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Note Modal states
   const [selectedReq, setSelectedReq] = useState<Withdrawal | null>(null);
   const [actionType, setActionType] = useState<'approve' | 'reject'>('approve');
   const [showModal, setShowModal] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(
+    null
+  );
 
   const fetchWithdrawals = async () => {
     setLoading(true);
     try {
       const snapshot = await get(ref(db, 'withdrawals'));
       if (snapshot.exists()) {
-        const list = Object.entries(snapshot.val()).map(([id, val]: any) => ({
-          id,
-          ...val
-        })).filter((w: any) => w.status === activeTab);
-        // Sort newest requests first
+        const list = Object.entries(snapshot.val())
+          .map(([id, val]: any) => ({
+            id,
+            ...val,
+          }))
+          .filter((w: any) => w.status === activeTab);
         list.sort((a, b) => b.requestTimestamp - a.requestTimestamp);
         setWithdrawals(list);
       } else {
@@ -69,21 +87,21 @@ const AdminWithdrawals: React.FC = () => {
     e.preventDefault();
     if (!selectedReq) return;
     if (!noteText.trim()) {
-      alert('Please enter a note / reference code / reason.');
+      setFeedback({ status: 'danger', text: 'Please enter a note / reference code / reason.' });
       return;
     }
 
     setActionLoading(true);
+    setFeedback(null);
     const processedTime = serverTimestamp();
 
     try {
-      // 1. Transaction to check and lock status to completed/rejected
       let alreadyProcessed = false;
       await runTransaction(ref(db, `withdrawals/${selectedReq.id}`), (currReq) => {
         if (!currReq) return currReq;
         if (currReq.status !== 'pending') {
           alreadyProcessed = true;
-          return; // Aborts transaction
+          return;
         }
         currReq.status = actionType === 'approve' ? 'completed' : 'rejected';
         if (actionType === 'approve') {
@@ -96,7 +114,7 @@ const AdminWithdrawals: React.FC = () => {
       });
 
       if (alreadyProcessed) {
-        alert('This withdrawal request has already been processed.');
+        setFeedback({ status: 'danger', text: 'This withdrawal request has already been processed.' });
         setShowModal(false);
         fetchWithdrawals();
         return;
@@ -105,20 +123,17 @@ const AdminWithdrawals: React.FC = () => {
       const updates: any = {};
 
       if (actionType === 'approve') {
-        // Notify user
         const notifKey = push(ref(db, `users/${selectedReq.userId}/notifications`)).key;
         updates[`users/${selectedReq.userId}/notifications/${notifKey}`] = {
           title: 'Withdrawal Approved',
           message: `Your withdrawal request of ₹${selectedReq.amount.toFixed(2)} has been processed. Info: ${noteText.trim()}`,
-          timestamp: serverTimestamp()
+          timestamp: serverTimestamp(),
         };
 
         await update(ref(db), updates);
-        alert('Request approved successfully.');
       } else {
-        // REJECT workflow: must refund winningCash and balance
         const userRef = ref(db, `users/${selectedReq.userId}`);
-        
+
         await runTransaction(userRef, (prof) => {
           if (prof) {
             prof.winningCash = (prof.winningCash || 0) + selectedReq.amount;
@@ -128,28 +143,25 @@ const AdminWithdrawals: React.FC = () => {
           return prof;
         });
 
-        // Transaction log for refund
         const txKey = push(ref(db, `transactions/${selectedReq.userId}`)).key;
         updates[`transactions/${selectedReq.userId}/${txKey}`] = {
           type: 'withdraw_failed_refund',
           amount: selectedReq.amount,
           description: `Withdrawal Rejected: ${noteText.trim()}`,
           timestamp: serverTimestamp(),
-          balanceAfter: (await get(ref(db, `users/${selectedReq.userId}/balance`))).val()
+          balanceAfter: (await get(ref(db, `users/${selectedReq.userId}/balance`))).val(),
         };
 
-        // Notify user
         const notifKey = push(ref(db, `users/${selectedReq.userId}/notifications`)).key;
         updates[`users/${selectedReq.userId}/notifications/${notifKey}`] = {
           title: 'Withdrawal Rejected',
           message: `Withdrawal request of ₹${selectedReq.amount.toFixed(2)} was rejected. Reason: ${noteText.trim()}. Funds returned to winning balance.`,
-          timestamp: serverTimestamp()
+          timestamp: serverTimestamp(),
         };
 
         await update(ref(db), updates);
       }
 
-      // Write admin action log
       const logRef = push(ref(db, 'adminLogs'));
       const loggedInStaffStr = sessionStorage.getItem('loggedInStaff');
       const loggedInStaff = loggedInStaffStr ? JSON.parse(loggedInStaffStr) : null;
@@ -158,168 +170,258 @@ const AdminWithdrawals: React.FC = () => {
           actor: loggedInStaff?.id || auth.currentUser?.email || 'admin',
           actorType: loggedInStaff ? 'staff' : 'admin',
           event: actionType === 'approve' ? 'approve_withdrawal' : 'reject_withdrawal',
-          description: actionType === 'approve'
-            ? `Approved withdrawal of ₹${selectedReq.amount} for ${selectedReq.userName}. Ref: ${noteText.trim()}`
-            : `Rejected withdrawal of ₹${selectedReq.amount} for ${selectedReq.userName}. Reason: ${noteText.trim()}`,
+          description:
+            actionType === 'approve'
+              ? `Approved withdrawal of ₹${selectedReq.amount} for ${selectedReq.userName}. Ref: ${noteText.trim()}`
+              : `Rejected withdrawal of ₹${selectedReq.amount} for ${selectedReq.userName}. Reason: ${noteText.trim()}`,
           targetUser: selectedReq.userId,
           amount: selectedReq.amount,
-          timestamp: Date.now()
-        }
+          timestamp: Date.now(),
+        },
       }).catch(() => {});
 
-      alert(actionType === 'approve' ? 'Request approved successfully.' : 'Request rejected. Funds returned to user.');
+      setFeedback({
+        status: 'success',
+        text:
+          actionType === 'approve'
+            ? 'Withdrawal request approved successfully.'
+            : 'Withdrawal rejected. Funds returned to player winning balance.',
+      });
 
       setShowModal(false);
       fetchWithdrawals();
     } catch (err: any) {
       console.error(err);
-      alert('Action failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Action failed: ' + err.message });
     } finally {
       setActionLoading(false);
     }
   };
 
-
   return (
-    <div className="admin-withdrawals-view">
-      <h2 className="mb-4">Withdrawal Requests</h2>
-
-      {/* Tabs */}
-      <div className="custom-tabs-container">
-        <button className={`tab-btn ${activeTab === 'pending' ? 'active' : ''}`} onClick={() => setActiveTab('pending')}>
-          Pending
-        </button>
-        <button className={`tab-btn ${activeTab === 'completed' ? 'active' : ''}`} onClick={() => setActiveTab('completed')}>
-          Completed
-        </button>
-        <button className={`tab-btn ${activeTab === 'rejected' ? 'active' : ''}`} onClick={() => setActiveTab('rejected')}>
-          Rejected
-        </button>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Withdrawal Requests
+        </h1>
+        <p className="text-sm text-muted">
+          Verify payout details, approve bank/UPI transfers, or reject and refund winning cash.
+        </p>
       </div>
 
+      {feedback && (
+        <Alert status={feedback.status}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{feedback.text}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      <Tabs
+        selectedKey={activeTab}
+        onSelectionChange={(k) => setActiveTab(String(k) as 'pending' | 'completed' | 'rejected')}
+      >
+        <Tabs.ListContainer>
+          <Tabs.List aria-label="Withdrawal status filter">
+            <Tabs.Tab id="pending">
+              Pending
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="completed">
+              Completed
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="rejected">
+              Rejected
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.ListContainer>
+      </Tabs>
+
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <Skeleton className="h-72 rounded-2xl" />
       ) : (
-        <div className="card custom-card">
-          <div className="table-responsive">
-            <table className="table table-dark table-hover mb-0">
-              <thead>
-                <tr>
-                  <th>Requested At</th>
-                  {activeTab !== 'pending' && <th>Processed At</th>}
-                  <th>Player Account</th>
-                  <th>Amount</th>
-                  <th>Payment Details</th>
-                  {activeTab === 'completed' && <th>Admin Note</th>}
-                  {activeTab === 'rejected' && <th>Rejection Reason</th>}
-                  {activeTab === 'pending' && <th>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {withdrawals.length > 0 ? (
-                  withdrawals.map(w => {
-                    const reqTime = new Date(w.requestTimestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-                    const procTime = w.processedAt ? new Date(w.processedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '';
-                    
-                    const methodStr = w.methodDetails?.methodName || w.method || 'N/A';
-                    const methodVal = w.methodDetails?.accountInfo || 'N/A';
+        <Card>
+          <Card.Content className="p-0 sm:p-2">
+            <Table key={activeTab} variant="secondary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label={`${activeTab} withdrawals table`}>
+                  <Table.Header>
+                    <Table.Column>Requested At</Table.Column>
+                    {activeTab !== 'pending' ? (
+                      <Table.Column>Processed At</Table.Column>
+                    ) : (
+                      <Table.Column className="hidden">_</Table.Column>
+                    )}
+                    <Table.Column isRowHeader>Player Account</Table.Column>
+                    <Table.Column>Amount</Table.Column>
+                    <Table.Column>Payment Details</Table.Column>
+                    <Table.Column>
+                      {activeTab === 'pending'
+                        ? 'Actions'
+                        : activeTab === 'completed'
+                          ? 'Admin Note'
+                          : 'Rejection Reason'}
+                    </Table.Column>
+                  </Table.Header>
+                  <Table.Body
+                    renderEmptyState={() => (
+                      <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                        <Wallet size={28} />
+                        <p className="text-sm">No {activeTab} withdrawals found.</p>
+                      </div>
+                    )}
+                  >
+                    {withdrawals.map((w) => {
+                      const reqTime = new Date(w.requestTimestamp).toLocaleString([], {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      });
+                      const procTime = w.processedAt
+                        ? new Date(w.processedAt).toLocaleString([], {
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                          })
+                        : '';
+                      const methodStr = w.methodDetails?.methodName || w.method || 'N/A';
+                      const methodVal = w.methodDetails?.accountInfo || 'N/A';
 
-                    return (
-                      <tr key={w.id}>
-                        <td className="align-middle small">{reqTime}</td>
-                        {activeTab !== 'pending' && <td className="align-middle small">{procTime}</td>}
-                        <td className="align-middle text-start">
-                          <div className="fw-bold">{w.userName}</div>
-                          <small className="text-secondary">{w.userEmail}</small>
-                        </td>
-                        <td className="align-middle fw-bold text-accent">₹{w.amount}</td>
-                        <td className="align-middle text-start">
-                          <span className="badge bg-secondary mb-1">{methodStr}</span>
-                          <div className="font-monospace small text-wrap" style={{ wordBreak: 'break-word', minWidth: '150px' }}>
-                            {methodVal}
-                          </div>
-                        </td>
-                        {activeTab === 'completed' && <td className="align-middle text-secondary small text-start">{w.adminNote}</td>}
-                        {activeTab === 'rejected' && <td className="align-middle text-danger small text-start">{w.rejectReason}</td>}
-                        {activeTab === 'pending' && (
-                          <td className="align-middle">
-                            <button className="btn btn-sm btn-success me-2" onClick={() => handleOpenAction(w, 'approve')} title="Approve">
-                              <i className="bi bi-check-circle"></i>
-                            </button>
-                            <button className="btn btn-sm btn-danger" onClick={() => handleOpenAction(w, 'reject')} title="Reject">
-                              <i className="bi bi-x-circle"></i>
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={activeTab === 'pending' ? 6 : 7} className="text-center text-secondary py-3">
-                      No {activeTab} withdrawals found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                      return (
+                        <Table.Row key={w.id}>
+                          <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                            {reqTime}
+                          </Table.Cell>
+                          {activeTab !== 'pending' ? (
+                            <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                              {procTime}
+                            </Table.Cell>
+                          ) : (
+                            <Table.Cell className="hidden">{''}</Table.Cell>
+                          )}
+                          <Table.Cell>
+                            <div className="font-medium text-foreground">{w.userName}</div>
+                            <div className="text-xs text-muted">{w.userEmail}</div>
+                          </Table.Cell>
+                          <Table.Cell className="font-semibold text-accent tabular-nums">
+                            ₹{w.amount}
+                          </Table.Cell>
+                          <Table.Cell>
+                            <div className="space-y-1">
+                              <Chip variant="soft" size="sm">
+                                {methodStr}
+                              </Chip>
+                              <div className="max-w-[200px] break-all font-mono text-xs text-muted">
+                                {methodVal}
+                              </div>
+                            </div>
+                          </Table.Cell>
+                          <Table.Cell>
+                            {activeTab === 'pending' ? (
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  onPress={() => handleOpenAction(w, 'approve')}
+                                >
+                                  <CheckCircle2 size={14} />
+                                  Approve
+                                </Button>
+                                <Button
+                                  variant="danger-soft"
+                                  size="sm"
+                                  onPress={() => handleOpenAction(w, 'reject')}
+                                >
+                                  <XCircle size={14} />
+                                  Reject
+                                </Button>
+                              </div>
+                            ) : activeTab === 'completed' ? (
+                              <span className="text-xs text-muted">{w.adminNote || '—'}</span>
+                            ) : (
+                              <span className="text-xs text-danger">{w.rejectReason || '—'}</span>
+                            )}
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          </Card.Content>
+        </Card>
       )}
 
-      {/* Action Notes Modal */}
-      {showModal && selectedReq && (
-        <div 
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
-        >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '420px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0">
-                {actionType === 'approve' ? 'Approve Withdrawal' : 'Reject Withdrawal'}
-              </h5>
-              <button className="btn-close btn-close-white" onClick={() => setShowModal(false)}></button>
-            </div>
+      <Modal
+        isOpen={showModal && Boolean(selectedReq)}
+        onOpenChange={(open) => !open && setShowModal(false)}
+      >
+        <Modal.Backdrop>
+          <Modal.Container size="sm">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              {selectedReq && (
+                <>
+                  <Modal.Header>
+                    <Modal.Heading>
+                      {actionType === 'approve' ? 'Approve Withdrawal' : 'Reject Withdrawal'}
+                    </Modal.Heading>
+                  </Modal.Header>
+                  <form onSubmit={handleProcessAction}>
+                    <Modal.Body className="space-y-4">
+                      <p className="text-sm text-muted">
+                        Amount:{' '}
+                        <strong className="text-foreground">₹{selectedReq.amount}</strong> to{' '}
+                        {selectedReq.userName} ({selectedReq.userEmail})
+                      </p>
 
-            <form onSubmit={handleProcessAction} className="text-start">
-              <p className="small text-secondary">
-                Amount: <strong className="text-white">₹{selectedReq.amount}</strong> to {selectedReq.userName} ({selectedReq.userEmail})
-              </p>
-
-              <div className="form-group mb-4">
-                <label className="form-label">
-                  {actionType === 'approve' ? 'Payment Reference Note' : 'Rejection Reason'}
-                </label>
-                <textarea 
-                  className="form-control"
-                  value={noteText}
-                  onChange={(e) => setNoteText(e.target.value)}
-                  placeholder={actionType === 'approve' ? 'e.g. Sent via GPay (Txn ID: 94829)' : 'e.g. Invalid UPI ID / UPI ID not matching account name'}
-                  style={{ minHeight: '80px' }}
-                  required
-                />
-              </div>
-
-              <div className="d-flex gap-2">
-                <button 
-                  type="button" 
-                  className="btn-custom btn-custom-secondary flex-grow-1" 
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className={`btn-custom flex-grow-1 ${actionType === 'approve' ? 'btn-custom-primary' : 'btn-custom-danger'}`}
-                  disabled={actionLoading}
-                >
-                  {actionLoading ? 'Processing...' : (actionType === 'approve' ? 'Approve' : 'Reject')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                      <TextField isRequired fullWidth>
+                        <Label>
+                          {actionType === 'approve' ? 'Payment Reference Note' : 'Rejection Reason'}
+                        </Label>
+                        <TextArea
+                          variant="secondary"
+                          rows={3}
+                          value={noteText}
+                          onChange={(e) => setNoteText(e.target.value)}
+                          placeholder={
+                            actionType === 'approve'
+                              ? 'e.g. Sent via GPay (Txn ID: 94829)'
+                              : 'e.g. Invalid UPI ID / UPI ID not matching account name'
+                          }
+                        />
+                      </TextField>
+                    </Modal.Body>
+                    <Modal.Footer className="gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onPress={() => setShowModal(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant={actionType === 'approve' ? 'primary' : 'danger'}
+                        isDisabled={actionLoading}
+                      >
+                        {actionLoading && <Spinner size="sm" color="current" />}
+                        {actionLoading
+                          ? 'Processing...'
+                          : actionType === 'approve'
+                            ? 'Approve'
+                            : 'Reject'}
+                      </Button>
+                    </Modal.Footer>
+                  </form>
+                </>
+              )}
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
     </div>
   );
 };

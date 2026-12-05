@@ -1,6 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get, set, update, push, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Modal,
+  Select,
+  Skeleton,
+  Spinner,
+  Switch,
+  Table,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
+import {
+  Award,
+  CheckCircle2,
+  ClipboardCheck,
+  Coins,
+  Gift,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  Trophy,
+  Upload,
+} from 'lucide-react';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -18,7 +49,15 @@ interface Sector {
 interface Mission {
   id: string;
   title: string;
-  type: 'play_matches' | 'booyah_matches' | 'spin_wheel' | 'deposit_cash' | 'withdraw_cash' | 'leaderboard_rank' | 'leaderboard_top50' | 'profile_pic';
+  type:
+    | 'play_matches'
+    | 'booyah_matches'
+    | 'spin_wheel'
+    | 'deposit_cash'
+    | 'withdraw_cash'
+    | 'leaderboard_rank'
+    | 'leaderboard_top50'
+    | 'profile_pic';
   targetValue: number;
   rewardAmount: number;
   rewardType: 'coin' | 'bonus';
@@ -55,29 +94,33 @@ interface SpinWinRecord {
 const AdminEarningZone: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'wheel' | 'missions' | 'claims' | 'audit' | 'milestones'>('wheel');
   const [loading, setLoading] = useState(true);
+  const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(
+    null
+  );
 
-  // Milestone configs
   const milestoneTargets = {
     withdraw: [200, 500, 1000, 5000, 8000, 10000, 15000, 18000, 20000],
     matches: [1, 5, 10, 20, 50, 65, 70, 85, 100],
-    wins: [1, 5, 10, 20, 30, 50, 65, 75, 80, 90, 100]
+    wins: [1, 5, 10, 20, 30, 50, 65, 75, 80, 90, 100],
   };
-  const [milestonesConfig, setMilestonesConfig] = useState<Record<string, Record<string, { label: string; type: string; value: number }>>>({
+  const [milestonesConfig, setMilestonesConfig] = useState<
+    Record<string, Record<string, { label: string; type: string; value: number }>>
+  >({
     withdraw: {},
     matches: {},
-    wins: {}
+    wins: {},
   });
-  const [activeMilestoneSubTab, setActiveMilestoneSubTab] = useState<'withdraw' | 'matches' | 'wins'>('withdraw');
+  const [activeMilestoneSubTab, setActiveMilestoneSubTab] = useState<
+    'withdraw' | 'matches' | 'wins'
+  >('withdraw');
   const [savingMilestones, setSavingMilestones] = useState(false);
 
-  // Wheel state variables
   const [wheelEnabled, setWheelEnabled] = useState(true);
   const [adCountRequired, setAdCountRequired] = useState(3);
   const [spinCoinCost, setSpinCoinCost] = useState(10);
   const [dailySpinLimit, setDailySpinLimit] = useState(5);
   const [sectors, setSectors] = useState<Sector[]>([]);
 
-  // Slices editor states
   const [sliceLabel, setSliceLabel] = useState('');
   const [sliceValue, setSliceValue] = useState(0);
   const [sliceType, setSliceType] = useState<Sector['type']>('coin');
@@ -87,7 +130,6 @@ const AdminEarningZone: React.FC = () => {
   const [sliceFile, setSliceFile] = useState<File | null>(null);
   const [editorLoading, setEditorLoading] = useState(false);
 
-  // Missions state variables
   const [missions, setMissions] = useState<Mission[]>([]);
   const [missionTitle, setMissionTitle] = useState('');
   const [missionType, setMissionType] = useState<Mission['type']>('play_matches');
@@ -96,7 +138,6 @@ const AdminEarningZone: React.FC = () => {
   const [missionRewardType, setMissionRewardType] = useState<Mission['rewardType']>('coin');
   const [missionReset, setMissionReset] = useState<Mission['resetLimit']>('daily');
 
-  // Claims state variables
   const [claims, setClaims] = useState<Claim[]>([]);
   const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null);
   const [claimVoucherCode, setClaimVoucherCode] = useState('');
@@ -105,13 +146,11 @@ const AdminEarningZone: React.FC = () => {
   const [claimAdminNote, setClaimAdminNote] = useState('');
   const [claimLoading, setClaimLoading] = useState(false);
 
-  // Audit list
   const [spinHistory, setSpinHistory] = useState<SpinWinRecord[]>([]);
 
   const fetchEarningZoneData = async () => {
     setLoading(true);
     try {
-      // 1. Fetch Wheel configs
       const configSnap = await get(ref(db, 'earningZoneConfig'));
       if (configSnap.exists()) {
         const cVal = configSnap.val();
@@ -123,83 +162,76 @@ const AdminEarningZone: React.FC = () => {
         if (cVal.wheelSectors) {
           const list = Object.entries(cVal.wheelSectors).map(([id, val]: any) => ({
             id,
-            ...val
+            ...val,
           }));
           setSectors(list);
         } else {
           setSectors([]);
         }
 
-        // Fetch milestones config
         if (cVal.milestones) {
           setMilestonesConfig({
             withdraw: cVal.milestones.withdraw || {},
             matches: cVal.milestones.matches || {},
-            wins: cVal.milestones.wins || {}
+            wins: cVal.milestones.wins || {},
           });
         } else {
           const initialMap: any = { withdraw: {}, matches: {}, wins: {} };
-          milestoneTargets.withdraw.forEach(amt => {
+          milestoneTargets.withdraw.forEach((amt) => {
             initialMap.withdraw[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
           });
-          milestoneTargets.matches.forEach(amt => {
+          milestoneTargets.matches.forEach((amt) => {
             initialMap.matches[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
           });
-          milestoneTargets.wins.forEach(amt => {
+          milestoneTargets.wins.forEach((amt) => {
             initialMap.wins[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
           });
           setMilestonesConfig(initialMap);
         }
       } else {
-        // Initialize config
         const defaults = {
           wheelEnabled: true,
           adCountRequired: 3,
           spinCoinCost: 10,
-          dailySpinLimit: 5
+          dailySpinLimit: 5,
         };
         await set(ref(db, 'earningZoneConfig'), defaults);
       }
 
-      // 2. Fetch Missions
       const missionsSnap = await get(ref(db, 'missionConfig'));
       if (missionsSnap.exists()) {
         const list = Object.entries(missionsSnap.val()).map(([id, val]: any) => ({
           id,
-          ...val
+          ...val,
         }));
         setMissions(list);
       } else {
         setMissions([]);
       }
 
-      // 3. Fetch Claim Tickets
       const claimsSnap = await get(ref(db, 'earningZoneClaims'));
       if (claimsSnap.exists()) {
         const list = Object.entries(claimsSnap.val()).map(([id, val]: any) => ({
           id,
-          ...val
+          ...val,
         }));
-        // Sort newest first
         list.sort((a, b) => b.timestamp - a.timestamp);
         setClaims(list);
       } else {
         setClaims([]);
       }
 
-      // 4. Fetch Spin Winnings Audit
       const historySnap = await get(ref(db, 'earningZoneHistory'));
       if (historySnap.exists()) {
         const list = Object.entries(historySnap.val()).map(([id, val]: any) => ({
           id,
-          ...val
+          ...val,
         }));
         list.sort((a, b) => b.timestamp - a.timestamp);
-        setSpinHistory(list.slice(0, 100)); // Show latest 100
+        setSpinHistory(list.slice(0, 100));
       } else {
         setSpinHistory([]);
       }
-
     } catch (err) {
       console.error(err);
     } finally {
@@ -211,27 +243,27 @@ const AdminEarningZone: React.FC = () => {
     fetchEarningZoneData();
   }, []);
 
-  // Update Config Global settings
   const handleUpdateConfig = async () => {
+    setFeedback(null);
     try {
       await update(ref(db, 'earningZoneConfig'), {
         wheelEnabled,
         adCountRequired: Number(adCountRequired),
         spinCoinCost: Number(spinCoinCost),
-        dailySpinLimit: Number(dailySpinLimit)
+        dailySpinLimit: Number(dailySpinLimit),
       });
-      alert('Global configuration updated successfully.');
+      setFeedback({ status: 'success', text: 'Global wheel configuration updated successfully.' });
     } catch (err: any) {
-      alert('Update failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Update failed: ' + err.message });
     }
   };
 
-  // Add Wheel sector slice
   const handleAddSector = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sliceLabel.trim()) return;
 
     setEditorLoading(true);
+    setFeedback(null);
     let imageUrl = '';
 
     try {
@@ -240,7 +272,7 @@ const AdminEarningZone: React.FC = () => {
         formData.append('image', sliceFile);
         const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
           method: 'POST',
-          body: formData
+          body: formData,
         });
         const respData = await resp.json();
         if (respData.data && respData.data.url) {
@@ -258,7 +290,7 @@ const AdminEarningZone: React.FC = () => {
         winRate: Number(sliceWinRate),
         dailyLimit: Number(sliceDailyLimit),
         isShowpiece: sliceShowpiece,
-        imageUrl: imageUrl || null
+        imageUrl: imageUrl || null,
       });
 
       setSliceLabel('');
@@ -268,32 +300,30 @@ const AdminEarningZone: React.FC = () => {
       setSliceShowpiece(false);
       setSliceFile(null);
 
-      alert('Wheel slice added successfully.');
+      setFeedback({ status: 'success', text: 'Wheel slice added successfully.' });
       fetchEarningZoneData();
     } catch (err: any) {
-      alert('Failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed: ' + err.message });
     } finally {
       setEditorLoading(false);
     }
   };
 
-  // Delete Wheel sector slice
   const handleDeleteSector = async (id: string) => {
     if (!confirm('Are you sure you want to delete this wheel slice?')) return;
     try {
       await set(ref(db, `earningZoneConfig/wheelSectors/${id}`), null);
-      alert('Slice deleted.');
+      setFeedback({ status: 'success', text: 'Wheel slice deleted.' });
       fetchEarningZoneData();
     } catch (err: any) {
-      alert('Failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed: ' + err.message });
     }
   };
 
-  // Add daily mission
   const handleAddMission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!missionTitle.trim()) return;
-
+    setFeedback(null);
     try {
       const missionRef = push(ref(db, 'missionConfig'));
       await set(missionRef, {
@@ -302,66 +332,69 @@ const AdminEarningZone: React.FC = () => {
         targetValue: Number(missionTarget),
         rewardAmount: Number(missionRewardAmt),
         rewardType: missionRewardType,
-        resetLimit: missionReset
+        resetLimit: missionReset,
       });
 
       setMissionTitle('');
       setMissionTarget(3);
       setMissionRewardAmt(5);
-      alert('Daily mission added successfully.');
+      setFeedback({ status: 'success', text: 'Achievement mission added successfully.' });
       fetchEarningZoneData();
     } catch (err: any) {
-      alert('Failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed: ' + err.message });
     }
   };
 
-  // Delete mission
   const handleDeleteMission = async (id: string) => {
     if (!confirm('Are you sure you want to delete this mission config?')) return;
     try {
       await set(ref(db, `missionConfig/${id}`), null);
-      alert('Mission deleted.');
+      setFeedback({ status: 'success', text: 'Mission deleted.' });
       fetchEarningZoneData();
     } catch (err: any) {
-      alert('Failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed: ' + err.message });
     }
   };
 
-  // Handle claim request approval
   const handleProcessClaim = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClaim) return;
     if (!claimVoucherCode.trim()) {
-      alert('Please fill out the voucher code / reward details.');
+      setFeedback({
+        status: 'danger',
+        text: 'Please fill out the voucher code / reward details.',
+      });
       return;
     }
     if (pinEnabled && !claimVoucherPin.trim()) {
-      alert('Please fill out the voucher PIN.');
+      setFeedback({ status: 'danger', text: 'Please fill out the voucher PIN.' });
       return;
     }
 
     setClaimLoading(true);
+    setFeedback(null);
     try {
       const updates: any = {};
       updates[`earningZoneClaims/${selectedClaim.id}/status`] = 'completed';
       updates[`earningZoneClaims/${selectedClaim.id}/voucherCode`] = claimVoucherCode.trim();
       updates[`earningZoneClaims/${selectedClaim.id}/pinEnabled`] = pinEnabled;
-      updates[`earningZoneClaims/${selectedClaim.id}/voucherPin`] = pinEnabled ? claimVoucherPin.trim() : null;
+      updates[`earningZoneClaims/${selectedClaim.id}/voucherPin`] = pinEnabled
+        ? claimVoucherPin.trim()
+        : null;
       updates[`earningZoneClaims/${selectedClaim.id}/adminNote`] = claimAdminNote.trim();
       updates[`earningZoneClaims/${selectedClaim.id}/processedAt`] = serverTimestamp();
 
       await update(ref(db), updates);
 
-      // Notify User
       const notifKey = push(ref(db, `users/${selectedClaim.userId}/notifications`)).key;
       const pinMsg = pinEnabled ? ` (PIN: ${claimVoucherPin.trim()})` : '';
       await set(ref(db, `users/${selectedClaim.userId}/notifications/${notifKey}`), {
-        title: 'Earning Zone Reward Claimed! 🎉',
+        title: 'Earning Zone Reward Claimed!',
         message: `Your reward request for "${selectedClaim.itemLabel}" was approved. Code: ${claimVoucherCode.trim()}${pinMsg}. Notes: ${claimAdminNote.trim()}`,
-        timestamp: serverTimestamp()
+        timestamp: serverTimestamp(),
       });
 
-      alert('Claim request processed successfully!');
+      setFeedback({ status: 'success', text: 'Claim request processed and dispatched!' });
       setSelectedClaim(null);
       setClaimVoucherCode('');
       setPinEnabled(false);
@@ -369,7 +402,7 @@ const AdminEarningZone: React.FC = () => {
       setClaimAdminNote('');
       fetchEarningZoneData();
     } catch (err: any) {
-      alert('Approval failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Approval failed: ' + err.message });
     } finally {
       setClaimLoading(false);
     }
@@ -377,721 +410,1001 @@ const AdminEarningZone: React.FC = () => {
 
   const handleSaveMilestones = async () => {
     setSavingMilestones(true);
+    setFeedback(null);
     try {
       await update(ref(db, 'earningZoneConfig'), {
-        milestones: milestonesConfig
+        milestones: milestonesConfig,
       });
-      alert('Milestone configuration updated successfully.');
+      setFeedback({ status: 'success', text: 'Milestone configuration updated successfully.' });
       fetchEarningZoneData();
     } catch (err: any) {
-      alert('Update failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Update failed: ' + err.message });
     } finally {
       setSavingMilestones(false);
     }
   };
 
-  return (
-    <div className="admin-withdrawals-view">
-      <h2 className="mb-4">Earning Zone Manager</h2>
+  const pendingClaimsCount = claims.filter((c) => c.status === 'pending').length;
 
-      {/* Tabs list */}
-      <div className="custom-tabs-container mb-4">
-        <button className={`tab-btn ${activeTab === 'wheel' ? 'active' : ''}`} onClick={() => setActiveTab('wheel')}>
-          Lucky Wheel
-        </button>
-        <button className={`tab-btn ${activeTab === 'missions' ? 'active' : ''}`} onClick={() => setActiveTab('missions')}>
-          Daily Achievements
-        </button>
-        <button className={`tab-btn ${activeTab === 'milestones' ? 'active' : ''}`} onClick={() => setActiveTab('milestones')}>
-          Withdrawal Milestones
-        </button>
-        <button className={`tab-btn ${activeTab === 'claims' ? 'active' : ''}`} onClick={() => setActiveTab('claims')}>
-          Reward Claims ({claims.filter(c => c.status === 'pending').length})
-        </button>
-        <button className={`tab-btn ${activeTab === 'audit' ? 'active' : ''}`} onClick={() => setActiveTab('audit')}>
-          Spin Logs Audit
-        </button>
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Earning Zone Manager
+        </h1>
+        <p className="text-sm text-muted">
+          Configure Lucky Wheel slices, player achievement missions, milestone checkpoints, and
+          voucher claims.
+        </p>
       </div>
 
-      {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '350px' }}></div>
-      ) : (
-        <>
-          {/* TAB 1: Lucky Wheel Config */}
-          {activeTab === 'wheel' && (
-            <div className="row g-4 text-start">
-              {/* Wheel Settings Column */}
-              <div className="col-md-5">
-                <div className="card custom-card p-4 mb-4">
-                  <h5 className="mb-4 text-white">Wheel Config Settings</h5>
-                  <div className="form-group form-check mb-3">
-                    <input 
-                      type="checkbox" 
-                      className="form-check-input" 
-                      id="wheelEnabled" 
-                      checked={wheelEnabled}
-                      onChange={(e) => setWheelEnabled(e.target.checked)}
-                    />
-                    <label className="form-check-label text-white ms-2" htmlFor="wheelEnabled">Enable Spin Wheel Game</label>
-                  </div>
+      {feedback && (
+        <Alert status={feedback.status}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{feedback.text}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
 
-                  <div className="form-group mb-3">
-                    <label className="form-label">No. of Ads Required (Free Spin)</label>
-                    <input 
-                      type="number" 
-                      className="form-control" 
-                      value={adCountRequired} 
-                      onChange={(e) => setAdCountRequired(Number(e.target.value))}
-                    />
-                  </div>
+      <Tabs
+        selectedKey={activeTab}
+        onSelectionChange={(k) =>
+          setActiveTab(String(k) as 'wheel' | 'missions' | 'claims' | 'audit' | 'milestones')
+        }
+      >
+        <Tabs.ListContainer>
+          <Tabs.List aria-label="Earning zone sections" className="flex-wrap">
+            <Tabs.Tab id="wheel">
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles size={14} />
+                Lucky Wheel
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="missions">
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy size={14} />
+                Daily Achievements
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="milestones">
+              <span className="inline-flex items-center gap-1.5">
+                <Award size={14} />
+                Withdrawal Milestones
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="claims">
+              <span className="inline-flex items-center gap-1.5">
+                <Gift size={14} />
+                Reward Claims
+                <Chip color={pendingClaimsCount > 0 ? 'warning' : 'default'} variant="soft" size="sm">
+                  {pendingClaimsCount}
+                </Chip>
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="audit">
+              <span className="inline-flex items-center gap-1.5">
+                <ClipboardCheck size={14} />
+                Spin Logs Audit
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.ListContainer>
 
-                  <div className="form-group mb-3">
-                    <label className="form-label">Spin Cost (Rupees / Coins)</label>
-                    <input 
-                      type="number" 
-                      className="form-control" 
-                      value={spinCoinCost} 
-                      onChange={(e) => setSpinCoinCost(Number(e.target.value))}
-                    />
-                  </div>
+        {loading ? (
+          <Skeleton className="mt-6 h-96 rounded-2xl" />
+        ) : (
+          <>
+            <Tabs.Panel id="wheel" className="mt-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="space-y-6 lg:col-span-5">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title>Wheel Config Settings</Card.Title>
+                    </Card.Header>
+                    <Card.Content className="space-y-4">
+                      <Card variant="secondary">
+                        <Card.Content className="flex flex-row items-center justify-between gap-3 p-3.5">
+                          <span className="text-sm font-medium text-foreground">
+                            Enable Spin Wheel Game
+                          </span>
+                          <Switch
+                            isSelected={wheelEnabled}
+                            onChange={setWheelEnabled}
+                            aria-label="Enable spin wheel game"
+                          >
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch>
+                        </Card.Content>
+                      </Card>
 
-                  <div className="form-group mb-4">
-                    <label className="form-label">Max Spins Allowed per User Daily</label>
-                    <input 
-                      type="number" 
-                      className="form-control" 
-                      value={dailySpinLimit} 
-                      onChange={(e) => setDailySpinLimit(Number(e.target.value))}
-                    />
-                  </div>
-
-                  <button className="btn btn-primary w-100 fw-bold" onClick={handleUpdateConfig}>
-                    Save Settings
-                  </button>
-                </div>
-
-                {/* Add Slices Form */}
-                <div className="card custom-card p-4">
-                  <h5 className="mb-4 text-white">Add Wheel Slice Item</h5>
-                  <form onSubmit={handleAddSector}>
-                    <div className="form-group mb-3">
-                      <label className="form-label">Display Label</label>
-                      <input 
-                        type="text" 
-                        className="form-control" 
-                        placeholder="e.g. ₹50 Amazon Code" 
-                        value={sliceLabel}
-                        onChange={(e) => setSliceLabel(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    <div className="form-group mb-3">
-                      <label className="form-label">Item Type</label>
-                      <select 
-                        className="form-control" 
-                        value={sliceType}
-                        onChange={(e) => setSliceType(e.target.value as Sector['type'])}
-                      >
-                        <option value="coin">Coin Payout</option>
-                        <option value="diamond">Free Fire Diamonds</option>
-                        <option value="google_play">Google Play Voucher</option>
-                        <option value="amazon">Amazon Gift Voucher</option>
-                        <option value="myntra">Myntra Voucher</option>
-                        <option value="custom">Custom Upload reward</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group mb-3">
-                      <label className="form-label">Payout Amount (Optional)</label>
-                      <input 
-                        type="number" 
-                        className="form-control" 
-                        value={sliceValue} 
-                        onChange={(e) => setSliceValue(Number(e.target.value))}
-                      />
-                    </div>
-
-                    <div className="form-group mb-3">
-                      <label className="form-label">Win probability weight (Win Rate %)</label>
-                      <input 
-                        type="number" 
-                        className="form-control" 
-                        value={sliceWinRate} 
-                        onChange={(e) => setSliceWinRate(Number(e.target.value))}
-                      />
-                      <small className="text-secondary small mt-1 d-block">Weights will be normalized automatically</small>
-                    </div>
-
-                    <div className="form-group mb-3">
-                      <label className="form-label">Daily Win Limit per item</label>
-                      <input 
-                        type="number" 
-                        className="form-control" 
-                        value={sliceDailyLimit} 
-                        onChange={(e) => setSliceDailyLimit(Number(e.target.value))}
-                      />
-                    </div>
-
-                    <div className="form-group form-check mb-3">
-                      <input 
-                        type="checkbox" 
-                        className="form-check-input" 
-                        id="sliceShowpiece" 
-                        checked={sliceShowpiece}
-                        onChange={(e) => setSliceShowpiece(e.target.checked)}
-                      />
-                      <label className="form-check-label text-white ms-2" htmlFor="sliceShowpiece">Showpiece Only (Cannot be won)</label>
-                    </div>
-
-                    {sliceType === 'custom' && (
-                      <div className="form-group mb-4">
-                        <label className="form-label">Upload Custom Item Icon</label>
-                        <input 
-                          type="file" 
-                          className="form-control" 
-                          accept="image/*"
-                          onChange={(e) => setSliceFile(e.target.files?.[0] || null)}
-                          required
+                      <TextField fullWidth>
+                        <Label>No. of Ads Required (Free Spin)</Label>
+                        <Input
+                          variant="secondary"
+                          type="number"
+                          value={String(adCountRequired)}
+                          onChange={(e) => setAdCountRequired(Number(e.target.value))}
                         />
-                      </div>
-                    )}
+                      </TextField>
 
-                    <button className="btn btn-accent w-100 fw-bold animate-pulse" type="submit" disabled={editorLoading}>
-                      {editorLoading ? 'Adding...' : 'Add Sector Slice'}
-                    </button>
-                  </form>
-                </div>
-              </div>
+                      <TextField fullWidth>
+                        <Label>Spin Cost (Rupees / Coins)</Label>
+                        <Input
+                          variant="secondary"
+                          type="number"
+                          value={String(spinCoinCost)}
+                          onChange={(e) => setSpinCoinCost(Number(e.target.value))}
+                        />
+                      </TextField>
 
-              {/* Slices list */}
-              <div className="col-md-7">
-                <div className="card custom-card p-4">
-                  <h5 className="mb-4 text-white">Current Wheel Slices ({sectors.length})</h5>
-                  <div className="table-responsive">
-                    <table className="table table-dark table-hover mb-0">
-                      <thead>
-                        <tr>
-                          <th>Label</th>
-                          <th>Type</th>
-                          <th>Value</th>
-                          <th>Weight</th>
-                          <th>Showpiece</th>
-                          <th>Image</th>
-                          <th>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sectors.length > 0 ? (
-                          sectors.map((s) => (
-                            <tr key={s.id}>
-                              <td className="align-middle fw-semibold">{s.label}</td>
-                              <td className="align-middle text-accent">{s.type.toUpperCase()}</td>
-                              <td className="align-middle">{s.value}</td>
-                              <td className="align-middle">{s.winRate}</td>
-                              <td className="align-middle">{s.isShowpiece ? 'Yes' : 'No'}</td>
-                              <td className="align-middle">
-                                {s.imageUrl ? (
-                                  <img src={s.imageUrl} alt="Icon" style={{ width: '28px', height: '28px', borderRadius: '4px' }} />
-                                ) : (
-                                  'N/A'
-                                )}
-                              </td>
-                              <td className="align-middle">
-                                <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteSector(s.id)}>
-                                  <i className="bi bi-trash"></i>
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={7} className="text-center text-secondary py-3">No wheel slices configured yet.</td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+                      <TextField fullWidth>
+                        <Label>Max Spins Allowed per User Daily</Label>
+                        <Input
+                          variant="secondary"
+                          type="number"
+                          value={String(dailySpinLimit)}
+                          onChange={(e) => setDailySpinLimit(Number(e.target.value))}
+                        />
+                      </TextField>
 
-          {/* TAB 2: Daily Achievements */}
-          {activeTab === 'missions' && (
-            <div className="row g-4 text-start">
-              {/* Left Column: Add Mission Config */}
-              <div className="col-md-5">
-                <div className="card custom-card p-4">
-                  <h5 className="mb-4 text-white">Create Achievement Mission</h5>
-                  <form onSubmit={handleAddMission}>
-                    <div className="form-group mb-3">
-                      <label className="form-label">Mission title / objective</label>
-                      <input 
-                        type="text" 
-                        className="form-control" 
-                        placeholder="e.g. Play 5 squad battles" 
-                        value={missionTitle}
-                        onChange={(e) => setMissionTitle(e.target.value)}
-                        required
-                      />
-                    </div>
+                      <Button variant="primary" fullWidth onPress={handleUpdateConfig}>
+                        <Save size={15} />
+                        Save Settings
+                      </Button>
+                    </Card.Content>
+                  </Card>
 
-                    <div className="form-group mb-3">
-                      <label className="form-label">Objective Action Type</label>
-                      <select 
-                        className="form-control"
-                        value={missionType}
-                        onChange={(e) => setMissionType(e.target.value as Mission['type'])}
-                      >
-                        <option value="play_matches">Play Match entries</option>
-                        <option value="booyah_matches">Booyah (Rank 1 Placements)</option>
-                        <option value="spin_wheel">Lucky Spins Made</option>
-                        <option value="deposit_cash">Add Cash Deposits</option>
-                        <option value="withdraw_cash">Requested Withdrawals</option>
-                        <option value="leaderboard_rank">Reach Leaderboard Top 3</option>
-                        <option value="leaderboard_top50">Reach Leaderboard Top 50</option>
-                        <option value="profile_pic">Upload Custom Avatar</option>
-                      </select>
-                    </div>
+                  <Card>
+                    <Card.Header>
+                      <Card.Title>Add Wheel Slice Item</Card.Title>
+                    </Card.Header>
+                    <Card.Content>
+                      <form onSubmit={handleAddSector} className="space-y-4">
+                        <TextField isRequired fullWidth>
+                          <Label>Display Label</Label>
+                          <Input
+                            variant="secondary"
+                            placeholder="e.g. ₹50 Amazon Code"
+                            value={sliceLabel}
+                            onChange={(e) => setSliceLabel(e.target.value)}
+                          />
+                        </TextField>
 
-                    <div className="form-group mb-3">
-                      <label className="form-label">Target Milestones count</label>
-                      <input 
-                        type="number" 
-                        className="form-control" 
-                        value={missionTarget}
-                        onChange={(e) => setMissionTarget(Number(e.target.value))}
-                        required
-                      />
-                    </div>
+                        <Select
+                          selectedKey={sliceType}
+                          onSelectionChange={(k) => k && setSliceType(String(k) as Sector['type'])}
+                          fullWidth
+                        >
+                          <Label>Item Type</Label>
+                          <Select.Trigger>
+                            <Select.Value />
+                            <Select.Indicator />
+                          </Select.Trigger>
+                          <Select.Popover>
+                            <ListBox>
+                              <ListBox.Item id="coin" textValue="Coin Payout">
+                                Coin Payout
+                              </ListBox.Item>
+                              <ListBox.Item id="diamond" textValue="Free Fire Diamonds">
+                                Free Fire Diamonds
+                              </ListBox.Item>
+                              <ListBox.Item id="google_play" textValue="Google Play Voucher">
+                                Google Play Voucher
+                              </ListBox.Item>
+                              <ListBox.Item id="amazon" textValue="Amazon Gift Voucher">
+                                Amazon Gift Voucher
+                              </ListBox.Item>
+                              <ListBox.Item id="myntra" textValue="Myntra Voucher">
+                                Myntra Voucher
+                              </ListBox.Item>
+                              <ListBox.Item id="custom" textValue="Custom Upload reward">
+                                Custom Upload reward
+                              </ListBox.Item>
+                            </ListBox>
+                          </Select.Popover>
+                        </Select>
 
-                    <div className="form-group mb-3">
-                      <label className="form-label">Reward Amount</label>
-                      <input 
-                        type="number" 
-                        className="form-control" 
-                        value={missionRewardAmt}
-                        onChange={(e) => setMissionRewardAmt(Number(e.target.value))}
-                        required
-                      />
-                    </div>
-
-                    <div className="form-group mb-3">
-                      <label className="form-label">Reward Type</label>
-                      <select 
-                        className="form-control"
-                        value={missionRewardType}
-                        onChange={(e) => setMissionRewardType(e.target.value as Mission['rewardType'])}
-                      >
-                        <option value="coin">Deposit Cash</option>
-                        <option value="bonus">Bonus Cash</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group mb-4">
-                      <label className="form-label">Auto-Reset Interval</label>
-                      <select 
-                        className="form-control"
-                        value={missionReset}
-                        onChange={(e) => setMissionReset(e.target.value as Mission['resetLimit'])}
-                      >
-                        <option value="daily">Daily Reset</option>
-                        <option value="weekly">Weekly Reset</option>
-                        <option value="monthly">Monthly Reset</option>
-                        <option value="yearly">Yearly Reset</option>
-                        <option value="none">Lifetime (No Reset)</option>
-                      </select>
-                    </div>
-
-                    <button className="btn btn-accent w-100 fw-bold" type="submit">
-                      Add Mission
-                    </button>
-                  </form>
-                </div>
-              </div>
-
-              {/* Right Column: Achievements list */}
-              <div className="col-md-7">
-                <div className="card custom-card p-4">
-                  <h5 className="mb-4 text-white">Active Achievements ({missions.length})</h5>
-                  <div className="table-responsive">
-                    <table className="table table-dark table-hover mb-0">
-                      <thead>
-                        <tr>
-                          <th>Title</th>
-                          <th>Action</th>
-                          <th>Target</th>
-                          <th>Reward</th>
-                          <th>Reset</th>
-                          <th>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {missions.length > 0 ? (
-                          missions.map((m) => (
-                            <tr key={m.id}>
-                              <td className="align-middle fw-semibold">{m.title}</td>
-                              <td className="align-middle text-info small">{m.type.toUpperCase()}</td>
-                              <td className="align-middle">{m.targetValue}</td>
-                              <td className="align-middle fw-bold text-success">
-                                ₹{m.rewardAmount} ({m.rewardType.toUpperCase()})
-                              </td>
-                              <td className="align-middle text-secondary small">{m.resetLimit.toUpperCase()}</td>
-                              <td className="align-middle">
-                                <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteMission(m.id)}>
-                                  <i className="bi bi-trash"></i>
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={6} className="text-center text-secondary py-3">No missions configured.</td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: Reward Claims */}
-          {activeTab === 'claims' && (
-            <div className="card custom-card text-start">
-              <div className="table-responsive">
-                <table className="table table-dark table-hover mb-0">
-                  <thead>
-                    <tr>
-                      <th>Win Time</th>
-                      <th>Player Details</th>
-                      <th>Item Label</th>
-                      <th>Type</th>
-                      <th>Status</th>
-                      <th>Voucher Code</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {claims.length > 0 ? (
-                      claims.map((c) => {
-                        const winTime = new Date(c.timestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-                        return (
-                          <tr key={c.id}>
-                            <td className="align-middle small">{winTime}</td>
-                            <td className="align-middle text-start">
-                              <div className="fw-semibold">{c.userName}</div>
-                              <small className="text-secondary">{c.userEmail}</small>
-                            </td>
-                            <td className="align-middle fw-bold text-accent">{c.itemLabel}</td>
-                            <td className="align-middle text-secondary small">{c.itemType.toUpperCase()}</td>
-                            <td className="align-middle">
-                              <span className={`badge ${c.status === 'completed' ? 'bg-success' : 'bg-warning animate-pulse'}`}>
-                                {c.status.toUpperCase()}
-                              </span>
-                            </td>
-                            <td className="align-middle font-monospace small">
-                              {c.voucherCode || <span className="text-secondary">N/A</span>}
-                            </td>
-                            <td className="align-middle">
-                              {c.status === 'pending' ? (
-                                <button 
-                                  className="btn btn-sm btn-success fw-bold"
-                                  onClick={() => {
-                                    setSelectedClaim(c);
-                                    setClaimVoucherCode('');
-                                    setClaimAdminNote('');
-                                  }}
-                                >
-                                  Process Claim
-                                </button>
-                              ) : (
-                                <span className="text-success small"><i className="bi bi-shield-fill-check"></i> Dispatched</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={7} className="text-center text-secondary py-3">No claims requested yet.</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: Milestones Checkpoints */}
-          {activeTab === 'milestones' && (
-            <div className="card custom-card text-start p-4">
-              <h5 className="mb-3 text-white border-bottom border-secondary border-opacity-15 pb-2">
-                <i className="bi bi-award me-2"></i>Configure Milestones Checkpoints Rewards
-              </h5>
-
-              {/* Sub tabs for different milestone tracks */}
-              <div className="d-flex gap-2 mb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '10px' }}>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${activeMilestoneSubTab === 'withdraw' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  onClick={() => setActiveMilestoneSubTab('withdraw')}
-                >
-                  Withdrawal Milestones
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${activeMilestoneSubTab === 'matches' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  onClick={() => setActiveMilestoneSubTab('matches')}
-                >
-                  Matches Completed Milestones
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${activeMilestoneSubTab === 'wins' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  onClick={() => setActiveMilestoneSubTab('wins')}
-                >
-                  Match Wins Checkpoints
-                </button>
-              </div>
-
-              <p className="small text-secondary mb-4">
-                {activeMilestoneSubTab === 'withdraw' && "Configure rewards for user cumulative completed withdrawals threshold checkpoints."}
-                {activeMilestoneSubTab === 'matches' && "Configure rewards for user total matches completed checkpoints."}
-                {activeMilestoneSubTab === 'wins' && "Configure rewards for user total 1st Rank match wins checkpoints."}
-              </p>
-
-              <div className="table-responsive">
-                <table className="table table-dark table-hover mb-4">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '25%' }}>Checkpoint Target</th>
-                      <th style={{ width: '35%' }}>Reward Label / Name</th>
-                      <th style={{ width: '25%' }}>Reward Type</th>
-                      <th style={{ width: '15%' }}>Reward Value</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {milestoneTargets[activeMilestoneSubTab].map((amt) => {
-                      const trackConfig = milestonesConfig[activeMilestoneSubTab] || {};
-                      const cfg = trackConfig[amt] || { label: '', type: 'coin', value: 0 };
-                      return (
-                        <tr key={amt}>
-                          <td className="align-middle fw-bold text-accent">
-                            {activeMilestoneSubTab === 'withdraw' && `Withdraw ₹${amt}`}
-                            {activeMilestoneSubTab === 'matches' && `Complete ${amt} Matches`}
-                            {activeMilestoneSubTab === 'wins' && `Win Rank 1: ${amt} times`}
-                          </td>
-                          <td className="align-middle">
-                            <input
-                              type="text"
-                              className="form-control form-control-sm"
-                              placeholder="e.g. ₹50 Amazon Voucher"
-                              value={cfg.label}
-                              onChange={(e) => {
-                                setMilestonesConfig({
-                                  ...milestonesConfig,
-                                  [activeMilestoneSubTab]: {
-                                    ...trackConfig,
-                                    [amt]: { ...cfg, label: e.target.value }
-                                  }
-                                });
-                              }}
-                              required
-                            />
-                          </td>
-                          <td className="align-middle">
-                            <select
-                              className="form-control form-control-sm"
-                              value={cfg.type}
-                              onChange={(e) => {
-                                setMilestonesConfig({
-                                  ...milestonesConfig,
-                                  [activeMilestoneSubTab]: {
-                                    ...trackConfig,
-                                    [amt]: { ...cfg, type: e.target.value }
-                                  }
-                                });
-                              }}
-                            >
-                              <option value="coin">Coin Direct Credit</option>
-                              <option value="google_play">Google Play Redeem Code</option>
-                              <option value="amazon">Amazon Gift Code</option>
-                              <option value="myntra">Myntra Voucher Code</option>
-                              <option value="diamond">Free Fire Diamonds</option>
-                              <option value="custom">Custom Reward Item</option>
-                            </select>
-                          </td>
-                          <td className="align-middle">
-                            <input
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <TextField fullWidth>
+                            <Label>Payout Value</Label>
+                            <Input
+                              variant="secondary"
                               type="number"
-                              className="form-control form-control-sm"
-                              value={cfg.value}
-                              onChange={(e) => {
-                                setMilestonesConfig({
-                                  ...milestonesConfig,
-                                  [activeMilestoneSubTab]: {
-                                    ...trackConfig,
-                                    [amt]: { ...cfg, value: Number(e.target.value) }
-                                  }
-                                });
-                              }}
-                              required
+                              value={String(sliceValue)}
+                              onChange={(e) => setSliceValue(Number(e.target.value))}
                             />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </TextField>
+                          <TextField fullWidth>
+                            <Label>Win Weight</Label>
+                            <Input
+                              variant="secondary"
+                              type="number"
+                              value={String(sliceWinRate)}
+                              onChange={(e) => setSliceWinRate(Number(e.target.value))}
+                            />
+                          </TextField>
+                          <TextField fullWidth>
+                            <Label>Daily Limit</Label>
+                            <Input
+                              variant="secondary"
+                              type="number"
+                              value={String(sliceDailyLimit)}
+                              onChange={(e) => setSliceDailyLimit(Number(e.target.value))}
+                            />
+                          </TextField>
+                        </div>
 
-              <div className="d-flex justify-content-end">
-                <button
-                  className="btn btn-primary fw-bold"
-                  onClick={handleSaveMilestones}
-                  disabled={savingMilestones}
-                >
-                  {savingMilestones ? 'Saving Configuration...' : 'Save Milestone Rewards'}
-                </button>
-              </div>
-            </div>
-          )}
+                        <Card variant="secondary">
+                          <Card.Content className="flex flex-row items-center justify-between gap-3 p-3">
+                            <span className="text-xs font-medium text-foreground">
+                              Showpiece Only (Cannot be won)
+                            </span>
+                            <Switch
+                              isSelected={sliceShowpiece}
+                              onChange={setSliceShowpiece}
+                              aria-label="Showpiece only"
+                            >
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch>
+                          </Card.Content>
+                        </Card>
 
-          {/* TAB 4: Audit Log */}
-          {activeTab === 'audit' && (
-            <div className="card custom-card text-start">
-              <h5 className="p-3 m-0 text-white border-bottom border-secondary border-opacity-15">Real-time Spin logs history</h5>
-              <div className="table-responsive">
-                <table className="table table-dark table-hover mb-0">
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th>Player</th>
-                      <th>Item Won</th>
-                      <th>Type</th>
-                      <th>Value</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {spinHistory.length > 0 ? (
-                      spinHistory.map((h) => {
-                        const winTime = new Date(h.timestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-                        return (
-                          <tr key={h.id}>
-                            <td className="align-middle small">{winTime}</td>
-                            <td className="align-middle">
-                              <div className="fw-semibold">{h.userName}</div>
-                              <small className="text-secondary">{h.userEmail}</small>
-                            </td>
-                            <td className="align-middle fw-bold text-accent">{h.itemLabel}</td>
-                            <td className="align-middle small text-info">{h.itemType.toUpperCase()}</td>
-                            <td className="align-middle">{h.value}</td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={5} className="text-center text-secondary py-3">No spin logs recorded yet.</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+                        {sliceType === 'custom' && (
+                          <div className="space-y-1.5">
+                            <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                              <Upload size={14} className="text-muted" />
+                              Upload Custom Item Icon
+                            </label>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => setSliceFile(e.target.files?.[0] || null)}
+                              required
+                              className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground"
+                            />
+                          </div>
+                        )}
 
-      {/* Claim Processing Modal */}
-      {selectedClaim && (
-        <div 
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
-        >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '445px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0 text-white"><i className="bi bi-wallet2 me-2"></i> Process Reward Voucher</h5>
-              <button className="btn-close btn-close-white" onClick={() => setSelectedClaim(null)}></button>
-            </div>
-
-            <form onSubmit={handleProcessClaim} className="text-start">
-              <p className="small text-secondary mb-3">
-                Item: <strong className="text-white">{selectedClaim.itemLabel}</strong> to {selectedClaim.userName} ({selectedClaim.userEmail})
-              </p>
-
-              <div className="form-group mb-3">
-                <label className="form-label">Voucher / Redeem Code details</label>
-                <input 
-                  type="text"
-                  className="form-control"
-                  value={claimVoucherCode}
-                  onChange={(e) => setClaimVoucherCode(e.target.value)}
-                  placeholder="e.g. Play Store code / Amazon voucher code / FF code"
-                  required
-                />
-              </div>
-
-              <div className="form-group form-check mb-3">
-                <input 
-                  type="checkbox" 
-                  className="form-check-input" 
-                  id="pinEnabledCheckbox" 
-                  checked={pinEnabled}
-                  onChange={(e) => setPinEnabled(e.target.checked)}
-                />
-                <label className="form-check-label text-white ms-2" htmlFor="pinEnabledCheckbox">
-                  Enable Voucher PIN
-                </label>
-              </div>
-
-              {pinEnabled && (
-                <div className="form-group mb-3">
-                  <label className="form-label">Voucher PIN</label>
-                  <input 
-                    type="text"
-                    className="form-control"
-                    value={claimVoucherPin}
-                    onChange={(e) => setClaimVoucherPin(e.target.value)}
-                    placeholder="e.g. 1234 / PIN code"
-                    required={pinEnabled}
-                  />
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          fullWidth
+                          isDisabled={editorLoading}
+                        >
+                          {editorLoading ? <Spinner size="sm" color="current" /> : <Plus size={15} />}
+                          {editorLoading ? 'Adding...' : 'Add Sector Slice'}
+                        </Button>
+                      </form>
+                    </Card.Content>
+                  </Card>
                 </div>
+
+                <div className="lg:col-span-7">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title>Current Wheel Slices ({sectors.length})</Card.Title>
+                      <Card.Description>Weights normalize automatically across slices.</Card.Description>
+                    </Card.Header>
+                    <Card.Content className="p-0 sm:p-2">
+                      <Table variant="secondary">
+                        <Table.ScrollContainer>
+                          <Table.Content aria-label="Wheel slices table">
+                            <Table.Header>
+                              <Table.Column isRowHeader>Label</Table.Column>
+                              <Table.Column>Type</Table.Column>
+                              <Table.Column>Value</Table.Column>
+                              <Table.Column>Weight</Table.Column>
+                              <Table.Column>Showpiece</Table.Column>
+                              <Table.Column>Icon</Table.Column>
+                              <Table.Column className="text-right">Action</Table.Column>
+                            </Table.Header>
+                            <Table.Body
+                              renderEmptyState={() => (
+                                <div className="py-10 text-center text-sm text-muted">
+                                  No wheel slices configured yet.
+                                </div>
+                              )}
+                            >
+                              {sectors.map((s) => (
+                                <Table.Row key={s.id}>
+                                  <Table.Cell className="font-medium text-foreground">
+                                    {s.label}
+                                  </Table.Cell>
+                                  <Table.Cell>
+                                    <Chip variant="soft" color="accent" size="sm">
+                                      {s.type.toUpperCase()}
+                                    </Chip>
+                                  </Table.Cell>
+                                  <Table.Cell className="tabular-nums">{s.value}</Table.Cell>
+                                  <Table.Cell className="tabular-nums">{s.winRate}</Table.Cell>
+                                  <Table.Cell>
+                                    <Chip
+                                      color={s.isShowpiece ? 'warning' : 'default'}
+                                      variant="soft"
+                                      size="sm"
+                                    >
+                                      {s.isShowpiece ? 'Yes' : 'No'}
+                                    </Chip>
+                                  </Table.Cell>
+                                  <Table.Cell>
+                                    {s.imageUrl ? (
+                                      <img
+                                        src={s.imageUrl}
+                                        alt="Icon"
+                                        className="h-7 w-7 rounded object-cover"
+                                      />
+                                    ) : (
+                                      <span className="text-xs text-muted">N/A</span>
+                                    )}
+                                  </Table.Cell>
+                                  <Table.Cell className="text-right">
+                                    <Button
+                                      isIconOnly
+                                      variant="danger-soft"
+                                      size="sm"
+                                      aria-label={`Delete ${s.label}`}
+                                      onPress={() => handleDeleteSector(s.id)}
+                                    >
+                                      <Trash2 size={14} />
+                                    </Button>
+                                  </Table.Cell>
+                                </Table.Row>
+                              ))}
+                            </Table.Body>
+                          </Table.Content>
+                        </Table.ScrollContainer>
+                      </Table>
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </Tabs.Panel>
+
+            <Tabs.Panel id="missions" className="mt-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-5">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title>Create Achievement Mission</Card.Title>
+                    </Card.Header>
+                    <Card.Content>
+                      <form onSubmit={handleAddMission} className="space-y-4">
+                        <TextField isRequired fullWidth>
+                          <Label>Mission Title / Objective</Label>
+                          <Input
+                            variant="secondary"
+                            placeholder="e.g. Play 5 squad battles"
+                            value={missionTitle}
+                            onChange={(e) => setMissionTitle(e.target.value)}
+                          />
+                        </TextField>
+
+                        <Select
+                          selectedKey={missionType}
+                          onSelectionChange={(k) =>
+                            k && setMissionType(String(k) as Mission['type'])
+                          }
+                          fullWidth
+                        >
+                          <Label>Objective Action Type</Label>
+                          <Select.Trigger>
+                            <Select.Value />
+                            <Select.Indicator />
+                          </Select.Trigger>
+                          <Select.Popover>
+                            <ListBox>
+                              <ListBox.Item id="play_matches" textValue="Play Match entries">
+                                Play Match entries
+                              </ListBox.Item>
+                              <ListBox.Item
+                                id="booyah_matches"
+                                textValue="Booyah (Rank 1 Placements)"
+                              >
+                                Booyah (Rank 1 Placements)
+                              </ListBox.Item>
+                              <ListBox.Item id="spin_wheel" textValue="Lucky Spins Made">
+                                Lucky Spins Made
+                              </ListBox.Item>
+                              <ListBox.Item id="deposit_cash" textValue="Add Cash Deposits">
+                                Add Cash Deposits
+                              </ListBox.Item>
+                              <ListBox.Item id="withdraw_cash" textValue="Requested Withdrawals">
+                                Requested Withdrawals
+                              </ListBox.Item>
+                              <ListBox.Item
+                                id="leaderboard_rank"
+                                textValue="Reach Leaderboard Top 3"
+                              >
+                                Reach Leaderboard Top 3
+                              </ListBox.Item>
+                              <ListBox.Item
+                                id="leaderboard_top50"
+                                textValue="Reach Leaderboard Top 50"
+                              >
+                                Reach Leaderboard Top 50
+                              </ListBox.Item>
+                              <ListBox.Item id="profile_pic" textValue="Upload Custom Avatar">
+                                Upload Custom Avatar
+                              </ListBox.Item>
+                            </ListBox>
+                          </Select.Popover>
+                        </Select>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <TextField isRequired fullWidth>
+                            <Label>Target Count</Label>
+                            <Input
+                              variant="secondary"
+                              type="number"
+                              value={String(missionTarget)}
+                              onChange={(e) => setMissionTarget(Number(e.target.value))}
+                            />
+                          </TextField>
+
+                          <TextField isRequired fullWidth>
+                            <Label>Reward Amount</Label>
+                            <Input
+                              variant="secondary"
+                              type="number"
+                              value={String(missionRewardAmt)}
+                              onChange={(e) => setMissionRewardAmt(Number(e.target.value))}
+                            />
+                          </TextField>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <Select
+                            selectedKey={missionRewardType}
+                            onSelectionChange={(k) =>
+                              k && setMissionRewardType(String(k) as Mission['rewardType'])
+                            }
+                            fullWidth
+                          >
+                            <Label>Reward Type</Label>
+                            <Select.Trigger>
+                              <Select.Value />
+                              <Select.Indicator />
+                            </Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                <ListBox.Item id="coin" textValue="Deposit Cash">
+                                  Deposit Cash
+                                </ListBox.Item>
+                                <ListBox.Item id="bonus" textValue="Bonus Cash">
+                                  Bonus Cash
+                                </ListBox.Item>
+                              </ListBox>
+                            </Select.Popover>
+                          </Select>
+
+                          <Select
+                            selectedKey={missionReset}
+                            onSelectionChange={(k) =>
+                              k && setMissionReset(String(k) as Mission['resetLimit'])
+                            }
+                            fullWidth
+                          >
+                            <Label>Auto-Reset Interval</Label>
+                            <Select.Trigger>
+                              <Select.Value />
+                              <Select.Indicator />
+                            </Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                <ListBox.Item id="daily" textValue="Daily Reset">
+                                  Daily Reset
+                                </ListBox.Item>
+                                <ListBox.Item id="weekly" textValue="Weekly Reset">
+                                  Weekly Reset
+                                </ListBox.Item>
+                                <ListBox.Item id="monthly" textValue="Monthly Reset">
+                                  Monthly Reset
+                                </ListBox.Item>
+                                <ListBox.Item id="yearly" textValue="Yearly Reset">
+                                  Yearly Reset
+                                </ListBox.Item>
+                                <ListBox.Item id="none" textValue="Lifetime (No Reset)">
+                                  Lifetime (No Reset)
+                                </ListBox.Item>
+                              </ListBox>
+                            </Select.Popover>
+                          </Select>
+                        </div>
+
+                        <Button type="submit" variant="primary" fullWidth>
+                          <Plus size={15} />
+                          Add Mission
+                        </Button>
+                      </form>
+                    </Card.Content>
+                  </Card>
+                </div>
+
+                <div className="lg:col-span-7">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title>Active Achievements ({missions.length})</Card.Title>
+                    </Card.Header>
+                    <Card.Content className="p-0 sm:p-2">
+                      <Table variant="secondary">
+                        <Table.ScrollContainer>
+                          <Table.Content aria-label="Achievement missions table">
+                            <Table.Header>
+                              <Table.Column isRowHeader>Title</Table.Column>
+                              <Table.Column>Type</Table.Column>
+                              <Table.Column>Target</Table.Column>
+                              <Table.Column>Reward</Table.Column>
+                              <Table.Column>Reset</Table.Column>
+                              <Table.Column className="text-right">Del</Table.Column>
+                            </Table.Header>
+                            <Table.Body
+                              renderEmptyState={() => (
+                                <div className="py-10 text-center text-sm text-muted">
+                                  No missions configured.
+                                </div>
+                              )}
+                            >
+                              {missions.map((m) => (
+                                <Table.Row key={m.id}>
+                                  <Table.Cell className="font-medium text-foreground">
+                                    {m.title}
+                                  </Table.Cell>
+                                  <Table.Cell className="font-mono text-xs text-accent">
+                                    {m.type.toUpperCase()}
+                                  </Table.Cell>
+                                  <Table.Cell className="tabular-nums">{m.targetValue}</Table.Cell>
+                                  <Table.Cell className="font-semibold text-success tabular-nums">
+                                    ₹{m.rewardAmount} ({m.rewardType.toUpperCase()})
+                                  </Table.Cell>
+                                  <Table.Cell className="text-xs text-muted">
+                                    {m.resetLimit.toUpperCase()}
+                                  </Table.Cell>
+                                  <Table.Cell className="text-right">
+                                    <Button
+                                      isIconOnly
+                                      variant="danger-soft"
+                                      size="sm"
+                                      aria-label={`Delete ${m.title}`}
+                                      onPress={() => handleDeleteMission(m.id)}
+                                    >
+                                      <Trash2 size={14} />
+                                    </Button>
+                                  </Table.Cell>
+                                </Table.Row>
+                              ))}
+                            </Table.Body>
+                          </Table.Content>
+                        </Table.ScrollContainer>
+                      </Table>
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </Tabs.Panel>
+
+            <Tabs.Panel id="milestones" className="mt-6">
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <Award size={17} className="text-accent" />
+                    Configure Milestone Checkpoint Rewards
+                  </Card.Title>
+                  <Card.Description>
+                    {activeMilestoneSubTab === 'withdraw' &&
+                      'Configure rewards for cumulative completed withdrawal thresholds.'}
+                    {activeMilestoneSubTab === 'matches' &&
+                      'Configure rewards for total matches completed checkpoints.'}
+                    {activeMilestoneSubTab === 'wins' &&
+                      'Configure rewards for total Rank 1 match wins checkpoints.'}
+                  </Card.Description>
+                </Card.Header>
+                <Card.Content className="space-y-5">
+                  <Tabs
+                    selectedKey={activeMilestoneSubTab}
+                    onSelectionChange={(k) =>
+                      setActiveMilestoneSubTab(String(k) as 'withdraw' | 'matches' | 'wins')
+                    }
+                  >
+                    <Tabs.ListContainer>
+                      <Tabs.List aria-label="Milestone category">
+                        <Tabs.Tab id="withdraw">
+                          Withdrawal Milestones
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="matches">
+                          Matches Completed
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="wins">
+                          Match Wins Checkpoints
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                      </Tabs.List>
+                    </Tabs.ListContainer>
+                  </Tabs>
+
+                  <Table key={activeMilestoneSubTab} variant="secondary">
+                    <Table.ScrollContainer>
+                      <Table.Content aria-label="Milestone rewards table">
+                        <Table.Header>
+                          <Table.Column isRowHeader>Checkpoint Target</Table.Column>
+                          <Table.Column>Reward Label / Name</Table.Column>
+                          <Table.Column>Reward Type</Table.Column>
+                          <Table.Column>Reward Value</Table.Column>
+                        </Table.Header>
+                        <Table.Body>
+                          {milestoneTargets[activeMilestoneSubTab].map((amt) => {
+                            const trackConfig = milestonesConfig[activeMilestoneSubTab] || {};
+                            const cfg = trackConfig[amt] || { label: '', type: 'coin', value: 0 };
+                            return (
+                              <Table.Row key={amt}>
+                                <Table.Cell className="font-semibold text-accent whitespace-nowrap">
+                                  {activeMilestoneSubTab === 'withdraw' && `Withdraw ₹${amt}`}
+                                  {activeMilestoneSubTab === 'matches' && `Complete ${amt} Matches`}
+                                  {activeMilestoneSubTab === 'wins' && `Win Rank 1: ${amt} times`}
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <Input
+                                    variant="secondary"
+                                    placeholder="e.g. ₹50 Amazon Voucher"
+                                    value={cfg.label}
+                                    onChange={(e) => {
+                                      setMilestonesConfig({
+                                        ...milestonesConfig,
+                                        [activeMilestoneSubTab]: {
+                                          ...trackConfig,
+                                          [amt]: { ...cfg, label: e.target.value },
+                                        },
+                                      });
+                                    }}
+                                  />
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <div className="min-w-[180px]">
+                                    <Select
+                                      aria-label="Reward Type"
+                                      selectedKey={cfg.type}
+                                      onSelectionChange={(k) => {
+                                        if (!k) return;
+                                        setMilestonesConfig({
+                                          ...milestonesConfig,
+                                          [activeMilestoneSubTab]: {
+                                            ...trackConfig,
+                                            [amt]: { ...cfg, type: String(k) },
+                                          },
+                                        });
+                                      }}
+                                    >
+                                      <Select.Trigger>
+                                        <Select.Value />
+                                        <Select.Indicator />
+                                      </Select.Trigger>
+                                      <Select.Popover>
+                                        <ListBox>
+                                          <ListBox.Item id="coin" textValue="Coin Direct Credit">
+                                            Coin Direct Credit
+                                          </ListBox.Item>
+                                          <ListBox.Item
+                                            id="google_play"
+                                            textValue="Google Play Redeem Code"
+                                          >
+                                            Google Play Redeem Code
+                                          </ListBox.Item>
+                                          <ListBox.Item id="amazon" textValue="Amazon Gift Code">
+                                            Amazon Gift Code
+                                          </ListBox.Item>
+                                          <ListBox.Item id="myntra" textValue="Myntra Voucher Code">
+                                            Myntra Voucher Code
+                                          </ListBox.Item>
+                                          <ListBox.Item
+                                            id="diamond"
+                                            textValue="Free Fire Diamonds"
+                                          >
+                                            Free Fire Diamonds
+                                          </ListBox.Item>
+                                          <ListBox.Item id="custom" textValue="Custom Reward Item">
+                                            Custom Reward Item
+                                          </ListBox.Item>
+                                        </ListBox>
+                                      </Select.Popover>
+                                    </Select>
+                                  </div>
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <Input
+                                    variant="secondary"
+                                    type="number"
+                                    className="w-28"
+                                    value={String(cfg.value)}
+                                    onChange={(e) => {
+                                      setMilestonesConfig({
+                                        ...milestonesConfig,
+                                        [activeMilestoneSubTab]: {
+                                          ...trackConfig,
+                                          [amt]: { ...cfg, value: Number(e.target.value) },
+                                        },
+                                      });
+                                    }}
+                                  />
+                                </Table.Cell>
+                              </Table.Row>
+                            );
+                          })}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+
+                  <div className="flex justify-end">
+                    <Button
+                      variant="primary"
+                      onPress={handleSaveMilestones}
+                      isDisabled={savingMilestones}
+                    >
+                      {savingMilestones ? (
+                        <Spinner size="sm" color="current" />
+                      ) : (
+                        <Save size={15} />
+                      )}
+                      {savingMilestones ? 'Saving Configuration...' : 'Save Milestone Rewards'}
+                    </Button>
+                  </div>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+
+            <Tabs.Panel id="claims" className="mt-6">
+              <Card>
+                <Card.Content className="p-0 sm:p-2">
+                  <Table variant="secondary">
+                    <Table.ScrollContainer>
+                      <Table.Content aria-label="Reward claims table">
+                        <Table.Header>
+                          <Table.Column>Win Time</Table.Column>
+                          <Table.Column isRowHeader>Player Details</Table.Column>
+                          <Table.Column>Item Label</Table.Column>
+                          <Table.Column>Type</Table.Column>
+                          <Table.Column>Status</Table.Column>
+                          <Table.Column>Voucher Code</Table.Column>
+                          <Table.Column className="text-right">Actions</Table.Column>
+                        </Table.Header>
+                        <Table.Body
+                          renderEmptyState={() => (
+                            <div className="py-12 text-center text-sm text-muted">
+                              No claims requested yet.
+                            </div>
+                          )}
+                        >
+                          {claims.map((c) => {
+                            const winTime = new Date(c.timestamp).toLocaleString([], {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            });
+                            return (
+                              <Table.Row key={c.id}>
+                                <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                                  {winTime}
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <div className="font-medium text-foreground">{c.userName}</div>
+                                  <div className="text-xs text-muted">{c.userEmail}</div>
+                                </Table.Cell>
+                                <Table.Cell className="font-semibold text-accent">
+                                  {c.itemLabel}
+                                </Table.Cell>
+                                <Table.Cell className="text-xs text-muted">
+                                  {c.itemType.toUpperCase()}
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <Chip
+                                    color={c.status === 'completed' ? 'success' : 'warning'}
+                                    variant="soft"
+                                    size="sm"
+                                  >
+                                    {c.status.toUpperCase()}
+                                  </Chip>
+                                </Table.Cell>
+                                <Table.Cell className="font-mono text-xs">
+                                  {c.voucherCode || <span className="text-muted">N/A</span>}
+                                </Table.Cell>
+                                <Table.Cell className="text-right">
+                                  {c.status === 'pending' ? (
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      onPress={() => {
+                                        setSelectedClaim(c);
+                                        setClaimVoucherCode('');
+                                        setPinEnabled(false);
+                                        setClaimVoucherPin('');
+                                        setClaimAdminNote('');
+                                      }}
+                                    >
+                                      Process Claim
+                                    </Button>
+                                  ) : (
+                                    <Chip color="success" variant="soft" size="sm">
+                                      <CheckCircle2 size={12} />
+                                      Dispatched
+                                    </Chip>
+                                  )}
+                                </Table.Cell>
+                              </Table.Row>
+                            );
+                          })}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+
+            <Tabs.Panel id="audit" className="mt-6">
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <Coins size={17} className="text-accent" />
+                    Real-time Spin Logs History
+                  </Card.Title>
+                  <Card.Description>Latest 100 Lucky Wheel wins recorded across players.</Card.Description>
+                </Card.Header>
+                <Card.Content className="p-0 sm:p-2">
+                  <Table variant="secondary">
+                    <Table.ScrollContainer>
+                      <Table.Content aria-label="Spin winnings audit table">
+                        <Table.Header>
+                          <Table.Column>Time</Table.Column>
+                          <Table.Column isRowHeader>Player</Table.Column>
+                          <Table.Column>Item Won</Table.Column>
+                          <Table.Column>Type</Table.Column>
+                          <Table.Column>Value</Table.Column>
+                        </Table.Header>
+                        <Table.Body
+                          renderEmptyState={() => (
+                            <div className="py-12 text-center text-sm text-muted">
+                              No spin logs recorded yet.
+                            </div>
+                          )}
+                        >
+                          {spinHistory.map((h) => {
+                            const winTime = new Date(h.timestamp).toLocaleString([], {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            });
+                            return (
+                              <Table.Row key={h.id}>
+                                <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                                  {winTime}
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <div className="font-medium text-foreground">{h.userName}</div>
+                                  <div className="text-xs text-muted">{h.userEmail}</div>
+                                </Table.Cell>
+                                <Table.Cell className="font-semibold text-accent">
+                                  {h.itemLabel}
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <Chip variant="soft" size="sm">
+                                    {h.itemType.toUpperCase()}
+                                  </Chip>
+                                </Table.Cell>
+                                <Table.Cell className="tabular-nums">{h.value}</Table.Cell>
+                              </Table.Row>
+                            );
+                          })}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+          </>
+        )}
+      </Tabs>
+
+      <Modal
+        isOpen={Boolean(selectedClaim)}
+        onOpenChange={(open) => !open && setSelectedClaim(null)}
+      >
+        <Modal.Backdrop>
+          <Modal.Container size="sm">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              {selectedClaim && (
+                <>
+                  <Modal.Header>
+                    <Modal.Heading>Process Reward Voucher</Modal.Heading>
+                  </Modal.Header>
+                  <form onSubmit={handleProcessClaim}>
+                    <Modal.Body className="space-y-4">
+                      <p className="text-sm text-muted">
+                        Item:{' '}
+                        <strong className="text-foreground">{selectedClaim.itemLabel}</strong> to{' '}
+                        {selectedClaim.userName} ({selectedClaim.userEmail})
+                      </p>
+
+                      <TextField isRequired fullWidth>
+                        <Label>Voucher / Redeem Code Details</Label>
+                        <Input
+                          variant="secondary"
+                          value={claimVoucherCode}
+                          onChange={(e) => setClaimVoucherCode(e.target.value)}
+                          placeholder="e.g. Play Store code / Amazon voucher code"
+                        />
+                      </TextField>
+
+                      <Card variant="secondary">
+                        <Card.Content className="flex flex-row items-center justify-between gap-3 p-3">
+                          <span className="text-sm font-medium text-foreground">
+                            Enable Voucher PIN
+                          </span>
+                          <Switch
+                            isSelected={pinEnabled}
+                            onChange={setPinEnabled}
+                            aria-label="Enable voucher PIN"
+                          >
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch>
+                        </Card.Content>
+                      </Card>
+
+                      {pinEnabled && (
+                        <TextField isRequired fullWidth>
+                          <Label>Voucher PIN</Label>
+                          <Input
+                            variant="secondary"
+                            value={claimVoucherPin}
+                            onChange={(e) => setClaimVoucherPin(e.target.value)}
+                            placeholder="e.g. 1234 / PIN code"
+                          />
+                        </TextField>
+                      )}
+
+                      <TextField fullWidth>
+                        <Label>Admin Notes (Optional)</Label>
+                        <TextArea
+                          variant="secondary"
+                          rows={2}
+                          value={claimAdminNote}
+                          onChange={(e) => setClaimAdminNote(e.target.value)}
+                          placeholder="e.g. Sent directly to registered email"
+                        />
+                      </TextField>
+                    </Modal.Body>
+                    <Modal.Footer className="gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onPress={() => setSelectedClaim(null)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" variant="primary" isDisabled={claimLoading}>
+                        {claimLoading && <Spinner size="sm" color="current" />}
+                        {claimLoading ? 'Processing...' : 'Approve & Dispatch'}
+                      </Button>
+                    </Modal.Footer>
+                  </form>
+                </>
               )}
-
-              <div className="form-group mb-4">
-                <label className="form-label">Admin Notes (Optional)</label>
-                <textarea 
-                  className="form-control"
-                  value={claimAdminNote}
-                  onChange={(e) => setClaimAdminNote(e.target.value)}
-                  placeholder="e.g. Sent directly to registered email"
-                  style={{ minHeight: '66px' }}
-                />
-              </div>
-
-              <div className="d-flex gap-2">
-                <button 
-                  type="button" 
-                  className="btn-custom btn-custom-secondary flex-grow-1" 
-                  onClick={() => setSelectedClaim(null)}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className="btn-custom btn-custom-accent flex-grow-1"
-                  disabled={claimLoading}
-                >
-                  {claimLoading ? 'Processing...' : 'Approve & Dispatch'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
     </div>
   );
 };

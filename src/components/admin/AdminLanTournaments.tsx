@@ -1,6 +1,51 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ref, get, set, update, push, remove, onValue, runTransaction, serverTimestamp } from 'firebase/database';
+import {
+  ref,
+  get,
+  set,
+  update,
+  push,
+  remove,
+  onValue,
+  runTransaction,
+  serverTimestamp,
+} from 'firebase/database';
 import { db } from '../../firebase';
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Modal,
+  Select,
+  Skeleton,
+  Spinner,
+  Switch,
+  Table,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  Lock,
+  Network,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Trophy,
+  Unlock,
+  Upload,
+  Users,
+} from 'lucide-react';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -65,8 +110,8 @@ interface MatchPointRow {
 
 const GAME_MAPS: Record<string, string[]> = {
   'FREE FIRE': ['Bermuda', 'Purgatory', 'Kalahari', 'Alpine', 'Nexterra'],
-  'BGMI': ['Erangel', 'Miramar', 'Sanhok', 'Vikendi', 'Livik'],
-  'COD': ['Standoff', 'Crash', 'Nuketown', 'Firing Range', 'Isolated']
+  BGMI: ['Erangel', 'Miramar', 'Sanhok', 'Vikendi', 'Livik'],
+  COD: ['Standoff', 'Crash', 'Nuketown', 'Firing Range', 'Isolated'],
 };
 
 const REJECT_PRESETS = [
@@ -74,7 +119,7 @@ const REJECT_PRESETS = [
   'Minimum rank / level requirement not met',
   'Duplicate application detected',
   'Invalid In-Game UID / IGN',
-  'OTHER'
+  'OTHER',
 ];
 
 const AdminLanTournaments: React.FC = () => {
@@ -85,9 +130,11 @@ const AdminLanTournaments: React.FC = () => {
   const [tournaments, setTournaments] = useState<LanTournament[]>([]);
   const [applications, setApplications] = useState<LanApplication[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusBanner, setStatusBanner] = useState<{ text: string; type: 'success' | 'danger' | 'warning' } | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{
+    text: string;
+    type: 'success' | 'danger' | 'warning';
+  } | null>(null);
 
-  // Create / Edit Tournament Modal
   const [showTourneyModal, setShowTourneyModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [tName, setTName] = useState('');
@@ -102,13 +149,11 @@ const AdminLanTournaments: React.FC = () => {
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const bannerUploadRef = useRef<HTMLInputElement>(null);
 
-  // Reject Application Modal
   const [rejectTarget, setRejectTarget] = useState<LanApplication | null>(null);
   const [rejectReasonChoice, setRejectReasonChoice] = useState(REJECT_PRESETS[0]);
   const [rejectReasonOther, setRejectReasonOther] = useState('');
   const [processingApp, setProcessingApp] = useState(false);
 
-  // Match Management Modal
   const [managingTourney, setManagingTourney] = useState<LanTournament | null>(null);
   const [matchesList, setMatchesList] = useState<LanMatch[]>([]);
   const [eligibleParticipants, setEligibleParticipants] = useState<ParticipantMeta[]>([]);
@@ -119,19 +164,19 @@ const AdminLanTournaments: React.FC = () => {
   const [mSelectedParticipants, setMSelectedParticipants] = useState<string[]>([]);
   const [savingMatch, setSavingMatch] = useState(false);
 
-  // Point Table Management inside Match Modal
   const [activePointMatch, setActivePointMatch] = useState<LanMatch | null>(null);
   const [pointsData, setPointsData] = useState<Record<string, MatchPointRow>>({});
-  const [pointParticipantsMeta, setPointParticipantsMeta] = useState<Record<string, ParticipantMeta>>({});
+  const [pointParticipantsMeta, setPointParticipantsMeta] = useState<
+    Record<string, ParticipantMeta>
+  >({});
 
-  // Subscribe to LAN Tournaments
   useEffect(() => {
     const lanRef = ref(db, 'lanTournaments');
     const unsub = onValue(lanRef, (snap) => {
       if (snap.exists()) {
         const list: LanTournament[] = Object.entries(snap.val()).map(([id, val]: any) => ({
           id,
-          ...val
+          ...val,
         }));
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setTournaments(list);
@@ -143,7 +188,6 @@ const AdminLanTournaments: React.FC = () => {
     return () => unsub();
   }, []);
 
-  // Subscribe to LAN Applications
   useEffect(() => {
     const appsRef = ref(db, 'lanApplications');
     const unsub = onValue(appsRef, (snap) => {
@@ -155,14 +199,14 @@ const AdminLanTournaments: React.FC = () => {
       const list: LanApplication[] = [];
       Object.entries(data).forEach(([tId, userMap]: [string, any]) => {
         if (!userMap || typeof userMap !== 'object') return;
-        const tourneyName = tournaments.find(t => t.id === tId)?.name || tId;
+        const tourneyName = tournaments.find((t) => t.id === tId)?.name || tId;
         Object.entries(userMap).forEach(([uId, appVal]: [string, any]) => {
           if (appVal && typeof appVal === 'object') {
             list.push({
               tournamentId: tId,
               tournamentName: tourneyName,
               userId: uId,
-              ...appVal
+              ...appVal,
             });
           }
         });
@@ -173,7 +217,6 @@ const AdminLanTournaments: React.FC = () => {
     return () => unsub();
   }, [tournaments]);
 
-  // Subscribe to matches when managing a tournament
   useEffect(() => {
     if (!managingTourney) {
       setMatchesList([]);
@@ -186,7 +229,7 @@ const AdminLanTournaments: React.FC = () => {
       if (snap.exists()) {
         const list: LanMatch[] = Object.entries(snap.val()).map(([id, val]: any) => ({
           id,
-          ...val
+          ...val,
         }));
         list.sort((a, b) => (a.time || 0) - (b.time || 0));
         setMatchesList(list);
@@ -195,7 +238,6 @@ const AdminLanTournaments: React.FC = () => {
       }
     });
 
-    // Load eligible participants (accepted-final solo players or teams)
     const loadEligible = async () => {
       try {
         if (managingTourney.teamType === 'Solo') {
@@ -207,7 +249,7 @@ const AdminLanTournaments: React.FC = () => {
                 list.push({
                   id: uid,
                   name: `${val.realName || val.userName || 'Player'} (${val.ign || 'N/A'})`,
-                  logoUrl: val.playerImage || ''
+                  logoUrl: val.playerImage || '',
                 });
               }
             });
@@ -218,11 +260,13 @@ const AdminLanTournaments: React.FC = () => {
         } else {
           const teamsSnap = await get(ref(db, `lanTeams/${managingTourney.id}`));
           if (teamsSnap.exists()) {
-            const list: ParticipantMeta[] = Object.entries(teamsSnap.val()).map(([tid, val]: [string, any]) => ({
-              id: tid,
-              name: val.name || 'Unnamed Team',
-              logoUrl: val.logoUrl || ''
-            }));
+            const list: ParticipantMeta[] = Object.entries(teamsSnap.val()).map(
+              ([tid, val]: [string, any]) => ({
+                id: tid,
+                name: val.name || 'Unnamed Team',
+                logoUrl: val.logoUrl || '',
+              })
+            );
             setEligibleParticipants(list);
           } else {
             setEligibleParticipants([]);
@@ -240,7 +284,6 @@ const AdminLanTournaments: React.FC = () => {
     };
   }, [managingTourney]);
 
-  // Subscribe to points table for activePointMatch
   useEffect(() => {
     if (!activePointMatch || !managingTourney) {
       setPointsData({});
@@ -264,8 +307,8 @@ const AdminLanTournaments: React.FC = () => {
               {
                 id: pId,
                 name: val.name || val.realName || 'Unknown',
-                logoUrl: val.logoUrl || val.playerImage || ''
-              }
+                logoUrl: val.logoUrl || val.playerImage || '',
+              },
             ] as [string, ParticipantMeta];
           }
           return [pId, { id: pId, name: 'Unknown', logoUrl: '' }] as [string, ParticipantMeta];
@@ -324,13 +367,13 @@ const AdminLanTournaments: React.FC = () => {
       formData.append('image', file);
       const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
         method: 'POST',
-        body: formData
+        body: formData,
       });
       const data = await resp.json();
       if (!data.success) throw new Error(data.error?.message || 'Upload failed');
       setTImageUrl(data.data.url);
     } catch (err: any) {
-      alert('Banner upload failed: ' + err.message);
+      showBanner('Banner upload failed: ' + err.message, 'danger');
     } finally {
       setUploadingBanner(false);
       if (bannerUploadRef.current) bannerUploadRef.current.value = '';
@@ -340,13 +383,13 @@ const AdminLanTournaments: React.FC = () => {
   const handleSaveTournament = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tName.trim()) {
-      alert('Tournament Name is required.');
+      showBanner('Tournament Name is required.', 'danger');
       return;
     }
 
     setSavingTourney(true);
     try {
-      const existing = editingId ? tournaments.find(t => t.id === editingId) : null;
+      const existing = editingId ? tournaments.find((t) => t.id === editingId) : null;
       const payload: Record<string, any> = {
         name: tName.trim(),
         game: tGame,
@@ -358,7 +401,7 @@ const AdminLanTournaments: React.FC = () => {
         showFee: tShowFee,
         isLocked: existing ? Boolean(existing.isLocked) : false,
         isCompleted: existing ? Boolean(existing.isCompleted) : false,
-        updatedAt: serverTimestamp()
+        updatedAt: serverTimestamp(),
       };
 
       if (editingId) {
@@ -371,7 +414,7 @@ const AdminLanTournaments: React.FC = () => {
       setShowTourneyModal(false);
       showBanner('LAN tournament saved successfully!', 'success');
     } catch (err: any) {
-      alert('Failed to save tournament: ' + err.message);
+      showBanner('Failed to save tournament: ' + err.message, 'danger');
     } finally {
       setSavingTourney(false);
     }
@@ -381,7 +424,9 @@ const AdminLanTournaments: React.FC = () => {
     try {
       await update(ref(db, `lanTournaments/${t.id}`), { isLocked: !t.isLocked });
       showBanner(
-        !t.isLocked ? `Team formation locked for "${t.name}".` : `Team formation unlocked for "${t.name}".`,
+        !t.isLocked
+          ? `Team formation locked for "${t.name}".`
+          : `Team formation unlocked for "${t.name}".`,
         'success'
       );
     } catch (err: any) {
@@ -393,7 +438,9 @@ const AdminLanTournaments: React.FC = () => {
     try {
       await update(ref(db, `lanTournaments/${t.id}`), { isCompleted: !t.isCompleted });
       showBanner(
-        !t.isCompleted ? `"${t.name}" marked as completed.` : `"${t.name}" re-opened as active.`,
+        !t.isCompleted
+          ? `"${t.name}" marked as completed.`
+          : `"${t.name}" re-opened as active.`,
         'success'
       );
     } catch (err: any) {
@@ -423,7 +470,8 @@ const AdminLanTournaments: React.FC = () => {
       updates[`users/${app.userId}/lanApplications/${app.tournamentId}/status`] = newStatus;
       if (rejectReason) {
         updates[`lanApplications/${app.tournamentId}/${app.userId}/rejectReason`] = rejectReason;
-        updates[`users/${app.userId}/lanApplications/${app.tournamentId}/rejectReason`] = rejectReason;
+        updates[`users/${app.userId}/lanApplications/${app.tournamentId}/rejectReason`] =
+          rejectReason;
       }
       await update(ref(db), updates);
       showBanner('Application status updated!', 'success');
@@ -437,10 +485,9 @@ const AdminLanTournaments: React.FC = () => {
   const handleConfirmReject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectTarget) return;
-    const reason =
-      rejectReasonChoice === 'OTHER' ? rejectReasonOther.trim() : rejectReasonChoice;
+    const reason = rejectReasonChoice === 'OTHER' ? rejectReasonOther.trim() : rejectReasonChoice;
     if (!reason) {
-      alert('Please specify a rejection reason.');
+      showBanner('Please specify a rejection reason.', 'danger');
       return;
     }
     await handleUpdateApplicationStatus(rejectTarget, 'rejected', reason);
@@ -463,7 +510,7 @@ const AdminLanTournaments: React.FC = () => {
     if (!managingTourney) return;
     const timestamp = mTime ? new Date(mTime).getTime() : 0;
     if (!mName.trim() || !timestamp || mSelectedParticipants.length === 0) {
-      alert('Match Name, Date/Time, and at least one Participant are required.');
+      showBanner('Match Name, Date/Time, and at least one Participant are required.', 'danger');
       return;
     }
 
@@ -475,14 +522,15 @@ const AdminLanTournaments: React.FC = () => {
         map: mMap,
         details: mDetails.trim(),
         participants: mSelectedParticipants,
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
       });
       setMName('');
       setMTime('');
       setMDetails('');
       setMSelectedParticipants([]);
+      showBanner('LAN match created!', 'success');
     } catch (err: any) {
-      alert('Failed to create match: ' + err.message);
+      showBanner('Failed to create match: ' + err.message, 'danger');
     } finally {
       setSavingMatch(false);
     }
@@ -494,7 +542,7 @@ const AdminLanTournaments: React.FC = () => {
       await remove(ref(db, `lanTournaments/${managingTourney.id}/matches/${matchId}`));
       if (activePointMatch?.id === matchId) setActivePointMatch(null);
     } catch (err: any) {
-      alert('Failed to delete match: ' + err.message);
+      showBanner('Failed to delete match: ' + err.message, 'danger');
     }
   };
 
@@ -519,25 +567,31 @@ const AdminLanTournaments: React.FC = () => {
         participantId,
         reason,
         change: `Kills: ${killDelta}, Booyah: ${booyahDelta}, Pts: ${customPointDelta}`,
-        timestamp: serverTimestamp()
+        timestamp: serverTimestamp(),
       });
     } catch (err: any) {
-      alert('Point update failed: ' + err.message);
+      showBanner('Point update failed: ' + err.message, 'danger');
     }
   };
 
   const handleToggleDQ = async (matchId: string, participantId: string, currentDQ: boolean) => {
-    if (!confirm(`Are you sure you want to ${currentDQ ? 're-instate' : 'disqualify'} this participant?`)) return;
+    if (
+      !confirm(
+        `Are you sure you want to ${currentDQ ? 're-instate' : 'disqualify'} this participant?`
+      )
+    ) {
+      return;
+    }
     try {
       await set(ref(db, `lanPoints/${matchId}/${participantId}/isDQ`), !currentDQ);
     } catch (err: any) {
-      alert('Failed to update DQ status: ' + err.message);
+      showBanner('Failed to update DQ status: ' + err.message, 'danger');
     }
   };
 
-  const pendingR1Count = applications.filter(a => a.status === 'pending-r1').length;
+  const pendingR1Count = applications.filter((a) => a.status === 'pending-r1').length;
 
-  const filteredApplications = applications.filter(a => {
+  const filteredApplications = applications.filter((a) => {
     if (filterTournamentId !== 'all' && a.tournamentId !== filterTournamentId) return false;
     if (appSubTab === 'round2') return a.status === 'accepted-r1';
     if (appSubTab === 'selected') return a.status === 'accepted-final';
@@ -545,827 +599,1046 @@ const AdminLanTournaments: React.FC = () => {
   });
 
   return (
-    <div className="admin-lan-tournaments text-start">
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="m-0 text-white fw-bold d-flex align-items-center gap-2">
-            <i className="bi bi-person-video3 text-warning"></i> Official LAN Tournaments
-          </h2>
-          <p className="text-secondary small m-0 mt-1">
-            Create offline/college LAN events, review multi-round player applications, and run live match point tables.
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
+            <Users size={20} className="text-accent" />
+            Official LAN Tournaments
+          </h1>
+          <p className="text-sm text-muted">
+            Create offline/college LAN events, review multi-round player applications, and run live
+            match point tables.
           </p>
         </div>
-        <button type="button" className="btn btn-success btn-sm fw-bold px-3" onClick={openCreateModal}>
-          <i className="bi bi-plus-circle me-1"></i> Create Tournament
-        </button>
+
+        <Button variant="primary" size="sm" onPress={openCreateModal}>
+          <Plus size={16} />
+          Create Tournament
+        </Button>
       </div>
 
       {statusBanner && (
-        <div className={`alert alert-${statusBanner.type} py-2 small`} role="alert">
-          {statusBanner.text}
-        </div>
+        <Alert status={statusBanner.type}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{statusBanner.text}</Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
 
-      {/* Main Tabs: Tournaments vs Applications */}
-      <ul className="nav nav-tabs border-secondary border-opacity-25 mb-3">
-        <li className="nav-item">
-          <button
-            type="button"
-            className={`nav-link ${mainTab === 'tournaments' ? 'active bg-dark text-warning border-secondary border-bottom-0 fw-bold' : 'text-secondary'}`}
-            onClick={() => setMainTab('tournaments')}
-          >
-            <i className="bi bi-trophy-fill me-1"></i> Tournaments ({tournaments.length})
-          </button>
-        </li>
-        <li className="nav-item">
-          <button
-            type="button"
-            className={`nav-link d-flex align-items-center gap-2 ${mainTab === 'applications' ? 'active bg-dark text-warning border-secondary border-bottom-0 fw-bold' : 'text-secondary'}`}
-            onClick={() => setMainTab('applications')}
-          >
-            <span><i className="bi bi-file-earmark-person-fill me-1"></i> Applications</span>
-            {pendingR1Count > 0 && (
-              <span className="badge bg-warning text-dark rounded-pill">{pendingR1Count}</span>
-            )}
-          </button>
-        </li>
-      </ul>
-
-      {loading ? (
-        <div className="text-center py-5">
-          <div className="spinner-border text-warning" role="status"></div>
-        </div>
-      ) : mainTab === 'tournaments' ? (
-        <div className="card custom-card p-0 overflow-hidden">
-          {tournaments.length === 0 ? (
-            <div className="p-5 text-center text-secondary">
-              <i className="bi bi-person-video3 display-5 d-block mb-2 opacity-50"></i>
-              No official LAN tournaments created yet. Click <strong>Create Tournament</strong> to launch one.
-            </div>
-          ) : (
-            <div className="table-responsive">
-              <table className="table table-dark table-hover align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Tournament</th>
-                    <th>Game</th>
-                    <th>Team Type</th>
-                    <th>Fee</th>
-                    <th>Status</th>
-                    <th className="text-end">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tournaments.map((t) => (
-                    <tr key={t.id}>
-                      <td>
-                        <div className="d-flex align-items-center gap-2">
-                          {t.imageUrl && (
-                            <img
-                              src={t.imageUrl}
-                              alt={t.name}
-                              style={{ width: 44, height: 28, objectFit: 'cover', borderRadius: 4 }}
-                            />
-                          )}
-                          <div>
-                            <div className="fw-bold text-white">{t.name}</div>
-                            <small className="text-secondary">
-                              {t.matches ? Object.keys(t.matches).length : 0} matches
-                            </small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{t.game}</td>
-                      <td>{t.teamType}</td>
-                      <td>{t.showFee && t.fee > 0 ? `₹${t.fee}` : 'Free'}</td>
-                      <td>
-                        {t.isCompleted ? (
-                          <span className="badge bg-secondary">Completed</span>
-                        ) : t.isLocked ? (
-                          <span className="badge bg-danger">Locked</span>
-                        ) : (
-                          <span className="badge bg-success">Active</span>
-                        )}
-                      </td>
-                      <td className="text-end">
-                        <div className="btn-group btn-group-sm">
-                          <button
-                            type="button"
-                            className="btn btn-info"
-                            onClick={() => openManageMatches(t)}
-                            title="Manage Matches & Points"
-                          >
-                            <i className="bi bi-diagram-3-fill me-1"></i>Matches
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => openEditModal(t)}
-                            title="Edit Tournament"
-                          >
-                            <i className="bi bi-pencil"></i>
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn ${t.isLocked ? 'btn-success' : 'btn-warning'}`}
-                            onClick={() => handleToggleLock(t)}
-                            title={t.isLocked ? 'Unlock Teams' : 'Lock Teams'}
-                          >
-                            <i className={`bi ${t.isLocked ? 'bi-unlock-fill' : 'bi-lock-fill'}`}></i>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-outline-light"
-                            onClick={() => handleToggleComplete(t)}
-                            title={t.isCompleted ? 'Re-open' : 'Mark Completed'}
-                          >
-                            <i className={`bi ${t.isCompleted ? 'bi-arrow-counterclockwise' : 'bi-check2-circle'}`}></i>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-outline-danger"
-                            onClick={() => handleDeleteTournament(t)}
-                            title="Delete Tournament"
-                          >
-                            <i className="bi bi-trash"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      ) : (
-        /* Applications Tab */
-        <div className="card custom-card p-0 overflow-hidden">
-          <div className="p-3 border-bottom border-secondary border-opacity-25 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div className="btn-group btn-group-sm">
-              <button
-                type="button"
-                className={`btn ${appSubTab === 'all' ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary text-light'}`}
-                onClick={() => setAppSubTab('all')}
-              >
-                All Applications
-              </button>
-              <button
-                type="button"
-                className={`btn ${appSubTab === 'round2' ? 'btn-info text-dark fw-bold' : 'btn-outline-secondary text-light'}`}
-                onClick={() => setAppSubTab('round2')}
-              >
-                Round 2 Candidates
-              </button>
-              <button
-                type="button"
-                className={`btn ${appSubTab === 'selected' ? 'btn-success fw-bold' : 'btn-outline-secondary text-light'}`}
-                onClick={() => setAppSubTab('selected')}
-              >
-                Final Selected
-              </button>
-            </div>
-
-            <select
-              className="form-select form-select-sm bg-dark text-white border-secondary"
-              style={{ maxWidth: 240 }}
-              value={filterTournamentId}
-              onChange={(e) => setFilterTournamentId(e.target.value)}
-            >
-              <option value="all">All LAN Tournaments</option>
-              {tournaments.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="table-responsive">
-            <table className="table table-dark table-hover align-middle mb-0 small">
-              <thead>
-                <tr>
-                  <th>Player</th>
-                  <th>Tournament</th>
-                  <th>College Details</th>
-                  <th>Game Details</th>
-                  <th>Status</th>
-                  <th className="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredApplications.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="text-center text-secondary py-4">
-                      No applications in this category.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredApplications.map((app) => (
-                    <tr key={`${app.tournamentId}_${app.userId}`}>
-                      <td>
-                        <div className="fw-bold text-white">{app.realName}</div>
-                        <small className="text-secondary d-block">@{app.userName || app.userId}</small>
-                        <small className="text-info d-block">{app.whatsapp} · {app.email}</small>
-                      </td>
-                      <td>{app.tournamentName}</td>
-                      <td>
-                        <div className="text-white">{app.college}</div>
-                        <small className="text-secondary">{app.branch} · Roll: {app.rollNo}</small>
-                      </td>
-                      <td>
-                        <div className="text-warning fw-semibold">{app.ign} ({app.gameUid})</div>
-                        <small className="text-secondary">
-                          Lvl {app.level} · {app.rank} · {app.playerType}
-                        </small>
-                      </td>
-                      <td>
-                        {app.status === 'pending-r1' && <span className="badge bg-warning text-dark">Pending R1</span>}
-                        {app.status === 'accepted-r1' && <span className="badge bg-info text-dark">Accepted R1</span>}
-                        {app.status === 'accepted-final' && <span className="badge bg-success">Final Selected</span>}
-                        {app.status === 'rejected' && (
-                          <span className="badge bg-danger" title={app.rejectReason || ''}>
-                            Rejected
-                          </span>
-                        )}
-                      </td>
-                      <td className="text-end">
-                        {app.status === 'pending-r1' && (
-                          <div className="btn-group btn-group-sm">
-                            <button
-                              type="button"
-                              className="btn btn-success"
-                              disabled={processingApp}
-                              onClick={() => {
-                                if (confirm(`Accept ${app.realName} for Round 2?`)) {
-                                  handleUpdateApplicationStatus(app, 'accepted-r1');
-                                }
-                              }}
-                            >
-                              Accept R2
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-danger"
-                              disabled={processingApp}
-                              onClick={() => {
-                                setRejectTarget(app);
-                                setRejectReasonChoice(REJECT_PRESETS[0]);
-                                setRejectReasonOther('');
-                              }}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        )}
-                        {app.status === 'accepted-r1' && (
-                          <div className="btn-group btn-group-sm">
-                            <button
-                              type="button"
-                              className="btn btn-success"
-                              disabled={processingApp}
-                              onClick={() => {
-                                if (confirm(`Confirm Final Selection for ${app.realName}?`)) {
-                                  handleUpdateApplicationStatus(app, 'accepted-final');
-                                }
-                              }}
-                            >
-                              Select Final
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-danger"
-                              disabled={processingApp}
-                              onClick={() => {
-                                setRejectTarget(app);
-                                setRejectReasonChoice(REJECT_PRESETS[0]);
-                                setRejectReasonOther('');
-                              }}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        )}
-                        {(app.status === 'accepted-final' || app.status === 'rejected') && (
-                          <span className="text-secondary small">
-                            {app.status === 'rejected' && app.rejectReason ? app.rejectReason : '—'}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+      <Tabs
+        selectedKey={mainTab}
+        onSelectionChange={(k) => setMainTab(String(k) as 'tournaments' | 'applications')}
+      >
+        <Tabs.ListContainer>
+          <Tabs.List aria-label="LAN management sections">
+            <Tabs.Tab id="tournaments">
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy size={14} />
+                Tournaments ({tournaments.length})
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="applications">
+              <span className="inline-flex items-center gap-1.5">
+                <FileText size={14} />
+                Applications
+                {pendingR1Count > 0 && (
+                  <Chip color="warning" variant="soft" size="sm">
+                    {pendingR1Count}
+                  </Chip>
                 )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.ListContainer>
+
+        {loading ? (
+          <Skeleton className="mt-6 h-80 rounded-2xl" />
+        ) : (
+          <>
+            <Tabs.Panel id="tournaments" className="mt-6">
+              <Card>
+                <Card.Content className="p-0 sm:p-2">
+                  <Table variant="secondary">
+                    <Table.ScrollContainer>
+                      <Table.Content aria-label="Official LAN tournaments table">
+                        <Table.Header>
+                          <Table.Column isRowHeader>Tournament</Table.Column>
+                          <Table.Column>Game</Table.Column>
+                          <Table.Column>Team Type</Table.Column>
+                          <Table.Column>Fee</Table.Column>
+                          <Table.Column>Status</Table.Column>
+                          <Table.Column className="text-right">Actions</Table.Column>
+                        </Table.Header>
+                        <Table.Body
+                          renderEmptyState={() => (
+                            <div className="py-12 text-center text-sm text-muted">
+                              No official LAN tournaments created yet. Click{' '}
+                              <strong>Create Tournament</strong> to launch one.
+                            </div>
+                          )}
+                        >
+                          {tournaments.map((t) => (
+                            <Table.Row key={t.id}>
+                              <Table.Cell>
+                                <div className="flex items-center gap-2.5">
+                                  {t.imageUrl && (
+                                    <img
+                                      src={t.imageUrl}
+                                      alt={t.name}
+                                      className="h-7 w-11 shrink-0 rounded object-cover"
+                                    />
+                                  )}
+                                  <div>
+                                    <div className="font-medium text-foreground">{t.name}</div>
+                                    <div className="text-xs text-muted">
+                                      {t.matches ? Object.keys(t.matches).length : 0} matches
+                                    </div>
+                                  </div>
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell className="text-xs">{t.game}</Table.Cell>
+                              <Table.Cell className="text-xs">{t.teamType}</Table.Cell>
+                              <Table.Cell className="tabular-nums">
+                                {t.showFee && t.fee > 0 ? `₹${t.fee}` : 'Free'}
+                              </Table.Cell>
+                              <Table.Cell>
+                                {t.isCompleted ? (
+                                  <Chip color="default" variant="soft" size="sm">
+                                    Completed
+                                  </Chip>
+                                ) : t.isLocked ? (
+                                  <Chip color="danger" variant="soft" size="sm">
+                                    Locked
+                                  </Chip>
+                                ) : (
+                                  <Chip color="success" variant="soft" size="sm">
+                                    Active
+                                  </Chip>
+                                )}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    onPress={() => openManageMatches(t)}
+                                  >
+                                    <Network size={14} />
+                                    Matches
+                                  </Button>
+                                  <Button
+                                    isIconOnly
+                                    variant="secondary"
+                                    size="sm"
+                                    aria-label={`Edit ${t.name}`}
+                                    onPress={() => openEditModal(t)}
+                                  >
+                                    <Pencil size={14} />
+                                  </Button>
+                                  <Button
+                                    isIconOnly
+                                    variant={t.isLocked ? 'secondary' : 'tertiary'}
+                                    size="sm"
+                                    aria-label={t.isLocked ? 'Unlock teams' : 'Lock teams'}
+                                    onPress={() => handleToggleLock(t)}
+                                  >
+                                    {t.isLocked ? <Unlock size={14} /> : <Lock size={14} />}
+                                  </Button>
+                                  <Button
+                                    isIconOnly
+                                    variant="tertiary"
+                                    size="sm"
+                                    aria-label={t.isCompleted ? 'Re-open' : 'Mark completed'}
+                                    onPress={() => handleToggleComplete(t)}
+                                  >
+                                    {t.isCompleted ? (
+                                      <RotateCcw size={14} />
+                                    ) : (
+                                      <CheckCircle2 size={14} />
+                                    )}
+                                  </Button>
+                                  <Button
+                                    isIconOnly
+                                    variant="danger-soft"
+                                    size="sm"
+                                    aria-label={`Delete ${t.name}`}
+                                    onPress={() => handleDeleteTournament(t)}
+                                  >
+                                    <Trash2 size={14} />
+                                  </Button>
+                                </div>
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+
+            <Tabs.Panel id="applications" className="mt-6 space-y-4">
+              <Card>
+                <Card.Content className="flex flex-wrap items-center justify-between gap-4 p-4">
+                  <Tabs
+                    selectedKey={appSubTab}
+                    onSelectionChange={(k) =>
+                      setAppSubTab(String(k) as 'all' | 'round2' | 'selected')
+                    }
+                  >
+                    <Tabs.ListContainer>
+                      <Tabs.List aria-label="Application pipeline filter">
+                        <Tabs.Tab id="all">
+                          All Applications
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="round2">
+                          Round 2 Candidates
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="selected">
+                          Final Selected
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                      </Tabs.List>
+                    </Tabs.ListContainer>
+                  </Tabs>
+
+                  <div className="w-60">
+                    <Select
+                      aria-label="Filter by tournament"
+                      selectedKey={filterTournamentId}
+                      onSelectionChange={(k) => k && setFilterTournamentId(String(k))}
+                      fullWidth
+                    >
+                      <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                      </Select.Trigger>
+                      <Select.Popover>
+                        <ListBox>
+                          <ListBox.Item id="all" textValue="All LAN Tournaments">
+                            All LAN Tournaments
+                          </ListBox.Item>
+                          {tournaments.map((t) => (
+                            <ListBox.Item key={t.id} id={t.id} textValue={t.name}>
+                              {t.name}
+                            </ListBox.Item>
+                          ))}
+                        </ListBox>
+                      </Select.Popover>
+                    </Select>
+                  </div>
+                </Card.Content>
+              </Card>
+
+              <Card>
+                <Card.Content className="p-0 sm:p-2">
+                  <Table variant="secondary">
+                    <Table.ScrollContainer>
+                      <Table.Content aria-label="LAN applications table">
+                        <Table.Header>
+                          <Table.Column isRowHeader>Player</Table.Column>
+                          <Table.Column>Tournament</Table.Column>
+                          <Table.Column>College Details</Table.Column>
+                          <Table.Column>Game Details</Table.Column>
+                          <Table.Column>Status</Table.Column>
+                          <Table.Column className="text-right">Actions</Table.Column>
+                        </Table.Header>
+                        <Table.Body
+                          renderEmptyState={() => (
+                            <div className="py-12 text-center text-sm text-muted">
+                              No applications in this category.
+                            </div>
+                          )}
+                        >
+                          {filteredApplications.map((app) => (
+                            <Table.Row key={`${app.tournamentId}_${app.userId}`}>
+                              <Table.Cell>
+                                <div className="font-medium text-foreground">{app.realName}</div>
+                                <div className="text-xs text-muted">
+                                  @{app.userName || app.userId}
+                                </div>
+                                <div className="text-xs text-accent">
+                                  {app.whatsapp} · {app.email}
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell className="text-xs font-medium text-foreground">
+                                {app.tournamentName}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <div className="text-xs font-medium text-foreground">
+                                  {app.college}
+                                </div>
+                                <div className="text-xs text-muted">
+                                  {app.branch} · Roll: {app.rollNo}
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <div className="text-xs font-semibold text-warning">
+                                  {app.ign} ({app.gameUid})
+                                </div>
+                                <div className="text-xs text-muted">
+                                  Lvl {app.level} · {app.rank} · {app.playerType}
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell>
+                                {app.status === 'pending-r1' && (
+                                  <Chip color="warning" variant="soft" size="sm">
+                                    Pending R1
+                                  </Chip>
+                                )}
+                                {app.status === 'accepted-r1' && (
+                                  <Chip color="accent" variant="soft" size="sm">
+                                    Accepted R1
+                                  </Chip>
+                                )}
+                                {app.status === 'accepted-final' && (
+                                  <Chip color="success" variant="soft" size="sm">
+                                    Final Selected
+                                  </Chip>
+                                )}
+                                {app.status === 'rejected' && (
+                                  <Chip color="danger" variant="soft" size="sm">
+                                    Rejected
+                                  </Chip>
+                                )}
+                              </Table.Cell>
+                              <Table.Cell className="text-right">
+                                {app.status === 'pending-r1' && (
+                                  <div className="flex items-center justify-end gap-2">
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      isDisabled={processingApp}
+                                      onPress={() => {
+                                        if (confirm(`Accept ${app.realName} for Round 2?`)) {
+                                          handleUpdateApplicationStatus(app, 'accepted-r1');
+                                        }
+                                      }}
+                                    >
+                                      Accept R2
+                                    </Button>
+                                    <Button
+                                      variant="danger-soft"
+                                      size="sm"
+                                      isDisabled={processingApp}
+                                      onPress={() => {
+                                        setRejectTarget(app);
+                                        setRejectReasonChoice(REJECT_PRESETS[0]);
+                                        setRejectReasonOther('');
+                                      }}
+                                    >
+                                      Reject
+                                    </Button>
+                                  </div>
+                                )}
+                                {app.status === 'accepted-r1' && (
+                                  <div className="flex items-center justify-end gap-2">
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      isDisabled={processingApp}
+                                      onPress={() => {
+                                        if (confirm(`Confirm Final Selection for ${app.realName}?`)) {
+                                          handleUpdateApplicationStatus(app, 'accepted-final');
+                                        }
+                                      }}
+                                    >
+                                      Select Final
+                                    </Button>
+                                    <Button
+                                      variant="danger-soft"
+                                      size="sm"
+                                      isDisabled={processingApp}
+                                      onPress={() => {
+                                        setRejectTarget(app);
+                                        setRejectReasonChoice(REJECT_PRESETS[0]);
+                                        setRejectReasonOther('');
+                                      }}
+                                    >
+                                      Reject
+                                    </Button>
+                                  </div>
+                                )}
+                                {(app.status === 'accepted-final' ||
+                                  app.status === 'rejected') && (
+                                  <span className="text-xs text-muted">
+                                    {app.status === 'rejected' && app.rejectReason
+                                      ? app.rejectReason
+                                      : '—'}
+                                  </span>
+                                )}
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+          </>
+        )}
+      </Tabs>
 
       {/* Create / Edit LAN Tournament Modal */}
-      {showTourneyModal && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1055, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(4px)' }}
-        >
-          <div
-            className="custom-card p-4 mx-3"
-            style={{ width: '100%', maxWidth: 680, maxHeight: '90vh', overflowY: 'auto' }}
-          >
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="m-0 text-white fw-bold">
-                {editingId ? 'Edit Official Tournament' : 'Create Official Tournament'}
-              </h5>
-              <button
-                type="button"
-                className="btn-close btn-close-white"
-                onClick={() => setShowTourneyModal(false)}
-              ></button>
-            </div>
+      <Modal
+        isOpen={showTourneyModal}
+        onOpenChange={(open) => !open && setShowTourneyModal(false)}
+      >
+        <Modal.Backdrop>
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>
+                  {editingId ? 'Edit Official Tournament' : 'Create Official Tournament'}
+                </Modal.Heading>
+              </Modal.Header>
+              <form onSubmit={handleSaveTournament}>
+                <Modal.Body className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                    <div className="sm:col-span-6">
+                      <TextField isRequired fullWidth>
+                        <Label>Tournament Name</Label>
+                        <Input
+                          variant="secondary"
+                          value={tName}
+                          onChange={(e) => setTName(e.target.value)}
+                        />
+                      </TextField>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Select
+                        selectedKey={tGame}
+                        onSelectionChange={(k) => k && setTGame(String(k) as any)}
+                        fullWidth
+                      >
+                        <Label>Game</Label>
+                        <Select.Trigger>
+                          <Select.Value />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox>
+                            <ListBox.Item id="FREE FIRE" textValue="FREE FIRE">
+                              FREE FIRE
+                            </ListBox.Item>
+                            <ListBox.Item id="BGMI" textValue="BGMI">
+                              BGMI
+                            </ListBox.Item>
+                            <ListBox.Item id="COD" textValue="COD">
+                              COD
+                            </ListBox.Item>
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Select
+                        selectedKey={tTeamType}
+                        onSelectionChange={(k) => k && setTTeamType(String(k) as any)}
+                        fullWidth
+                      >
+                        <Label>Team Type</Label>
+                        <Select.Trigger>
+                          <Select.Value />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox>
+                            <ListBox.Item id="Solo" textValue="Solo">
+                              Solo
+                            </ListBox.Item>
+                            <ListBox.Item id="Duo" textValue="Duo">
+                              Duo
+                            </ListBox.Item>
+                            <ListBox.Item id="Squad" textValue="Squad">
+                              Squad
+                            </ListBox.Item>
+                            <ListBox.Item id="Other" textValue="Other">
+                              Other
+                            </ListBox.Item>
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+                    </div>
+                  </div>
 
-            <form onSubmit={handleSaveTournament}>
-              <div className="row g-3">
-                <div className="col-md-6">
-                  <label className="form-label">Tournament Name</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={tName}
-                    onChange={(e) => setTName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="col-md-3">
-                  <label className="form-label">Game</label>
-                  <select
-                    className="form-select"
-                    value={tGame}
-                    onChange={(e) => setTGame(e.target.value as any)}
-                  >
-                    <option value="FREE FIRE">FREE FIRE</option>
-                    <option value="BGMI">BGMI</option>
-                    <option value="COD">COD</option>
-                  </select>
-                </div>
-                <div className="col-md-3">
-                  <label className="form-label">Team Type</label>
-                  <select
-                    className="form-select"
-                    value={tTeamType}
-                    onChange={(e) => setTTeamType(e.target.value as any)}
-                  >
-                    <option value="Solo">Solo</option>
-                    <option value="Duo">Duo</option>
-                    <option value="Squad">Squad</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div className="col-12">
-                  <label className="form-label">Tournament Banner Image URL (or Upload)</label>
-                  <div className="d-flex gap-2">
-                    <input
-                      type="url"
-                      className="form-control"
-                      value={tImageUrl}
-                      onChange={(e) => setTImageUrl(e.target.value)}
-                      placeholder="https://example.com/banner.jpg"
-                    />
-                    <button
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-[200px] flex-1">
+                      <TextField fullWidth>
+                        <Label>Tournament Banner Image URL (or Upload)</Label>
+                        <Input
+                          variant="secondary"
+                          type="url"
+                          value={tImageUrl}
+                          onChange={(e) => setTImageUrl(e.target.value)}
+                          placeholder="https://example.com/banner.jpg"
+                        />
+                      </TextField>
+                    </div>
+                    <Button
                       type="button"
-                      className="btn btn-outline-warning btn-sm text-nowrap"
-                      onClick={() => bannerUploadRef.current?.click()}
-                      disabled={uploadingBanner}
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => bannerUploadRef.current?.click()}
+                      isDisabled={uploadingBanner}
                     >
+                      {uploadingBanner ? (
+                        <Spinner size="sm" color="current" />
+                      ) : (
+                        <Upload size={14} />
+                      )}
                       {uploadingBanner ? 'Uploading...' : 'Upload'}
-                    </button>
+                    </Button>
                     <input
                       ref={bannerUploadRef}
                       type="file"
                       accept="image/*"
-                      style={{ display: 'none' }}
+                      className="hidden"
                       onChange={handleUploadBanner}
                     />
                   </div>
-                </div>
 
-                <div className="col-12">
-                  <label className="form-label">Tournament Description &amp; Rules</label>
-                  <textarea
-                    className="form-control"
-                    rows={4}
-                    value={tDescription}
-                    onChange={(e) => setTDescription(e.target.value)}
-                  />
-                </div>
-
-                <div className="col-12">
-                  <label className="form-label">Time Slots / Schedule</label>
-                  <textarea
-                    className="form-control"
-                    rows={3}
-                    placeholder="e.g., Round 1: 2:00 PM - 4:00 PM"
-                    value={tTimeSlots}
-                    onChange={(e) => setTTimeSlots(e.target.value)}
-                  />
-                </div>
-
-                <div className="col-md-6">
-                  <label className="form-label">Tournament Fee (₹)</label>
-                  <input
-                    type="number"
-                    className="form-control"
-                    min={0}
-                    value={tFee}
-                    onChange={(e) => setTFee(Number(e.target.value))}
-                  />
-                </div>
-
-                <div className="col-md-6 d-flex align-items-end pb-2">
-                  <div className="form-check form-switch">
-                    <input
-                      type="checkbox"
-                      className="form-check-input"
-                      role="switch"
-                      id="lanFeeToggle"
-                      checked={tShowFee}
-                      onChange={(e) => setTShowFee(e.target.checked)}
+                  <TextField fullWidth>
+                    <Label>Tournament Description &amp; Rules</Label>
+                    <TextArea
+                      variant="secondary"
+                      rows={4}
+                      value={tDescription}
+                      onChange={(e) => setTDescription(e.target.value)}
                     />
-                    <label className="form-check-label text-light" htmlFor="lanFeeToggle">
-                      Show Fee to Users?
-                    </label>
-                  </div>
-                </div>
-              </div>
+                  </TextField>
 
-              <div className="d-flex justify-content-end gap-2 mt-4">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setShowTourneyModal(false)}
-                >
-                  Close
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={savingTourney}>
-                  {savingTourney ? 'Saving...' : 'Save Tournament'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                  <TextField fullWidth>
+                    <Label>Time Slots / Schedule</Label>
+                    <TextArea
+                      variant="secondary"
+                      rows={3}
+                      placeholder="e.g., Round 1: 2:00 PM - 4:00 PM"
+                      value={tTimeSlots}
+                      onChange={(e) => setTTimeSlots(e.target.value)}
+                    />
+                  </TextField>
+
+                  <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+                    <TextField fullWidth>
+                      <Label>Tournament Fee (₹)</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        min={0}
+                        value={String(tFee)}
+                        onChange={(e) => setTFee(Number(e.target.value))}
+                      />
+                    </TextField>
+
+                    <Card variant="secondary">
+                      <Card.Content className="flex flex-row items-center justify-between gap-3 p-3">
+                        <span className="text-sm font-medium text-foreground">
+                          Show Fee to Users?
+                        </span>
+                        <Switch
+                          isSelected={tShowFee}
+                          onChange={setTShowFee}
+                          aria-label="Show fee to users"
+                        >
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch>
+                      </Card.Content>
+                    </Card>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onPress={() => setShowTourneyModal(false)}
+                  >
+                    Close
+                  </Button>
+                  <Button type="submit" variant="primary" isDisabled={savingTourney}>
+                    {savingTourney && <Spinner size="sm" color="current" />}
+                    {savingTourney ? 'Saving...' : 'Save Tournament'}
+                  </Button>
+                </Modal.Footer>
+              </form>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
 
       {/* Reject Application Modal */}
-      {rejectTarget && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(4px)' }}
-        >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: 440 }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="m-0 text-white">Reject Application</h5>
-              <button
-                type="button"
-                className="btn-close btn-close-white"
-                onClick={() => setRejectTarget(null)}
-              ></button>
-            </div>
-            <p className="small text-secondary mb-3">
-              Rejecting <strong className="text-white">{rejectTarget.realName}</strong> ({rejectTarget.ign})
-            </p>
-            <form onSubmit={handleConfirmReject}>
-              <div className="mb-3">
-                <label className="form-label">Rejection Reason</label>
-                <select
-                  className="form-select"
-                  value={rejectReasonChoice}
-                  onChange={(e) => setRejectReasonChoice(e.target.value)}
-                >
-                  {REJECT_PRESETS.map((r) => (
-                    <option key={r} value={r}>
-                      {r === 'OTHER' ? 'Other (Specify below)' : r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {rejectReasonChoice === 'OTHER' && (
-                <div className="mb-3">
-                  <label className="form-label">Specify Reason</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={rejectReasonOther}
-                    onChange={(e) => setRejectReasonOther(e.target.value)}
-                    required
-                  />
-                </div>
+      <Modal isOpen={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
+        <Modal.Backdrop>
+          <Modal.Container size="sm">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              {rejectTarget && (
+                <>
+                  <Modal.Header>
+                    <Modal.Heading>Reject Application</Modal.Heading>
+                  </Modal.Header>
+                  <form onSubmit={handleConfirmReject}>
+                    <Modal.Body className="space-y-4">
+                      <p className="text-sm text-muted">
+                        Rejecting <strong className="text-foreground">{rejectTarget.realName}</strong>{' '}
+                        ({rejectTarget.ign})
+                      </p>
+
+                      <Select
+                        selectedKey={rejectReasonChoice}
+                        onSelectionChange={(k) => k && setRejectReasonChoice(String(k))}
+                        fullWidth
+                      >
+                        <Label>Rejection Reason</Label>
+                        <Select.Trigger>
+                          <Select.Value />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox>
+                            {REJECT_PRESETS.map((r) => (
+                              <ListBox.Item
+                                key={r}
+                                id={r}
+                                textValue={r === 'OTHER' ? 'Other (Specify below)' : r}
+                              >
+                                {r === 'OTHER' ? 'Other (Specify below)' : r}
+                              </ListBox.Item>
+                            ))}
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+
+                      {rejectReasonChoice === 'OTHER' && (
+                        <TextField isRequired fullWidth>
+                          <Label>Specify Reason</Label>
+                          <Input
+                            variant="secondary"
+                            value={rejectReasonOther}
+                            onChange={(e) => setRejectReasonOther(e.target.value)}
+                          />
+                        </TextField>
+                      )}
+                    </Modal.Body>
+                    <Modal.Footer className="gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onPress={() => setRejectTarget(null)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" variant="danger" isDisabled={processingApp}>
+                        Confirm Reject
+                      </Button>
+                    </Modal.Footer>
+                  </form>
+                </>
               )}
-              <div className="d-flex justify-content-end gap-2">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRejectTarget(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-danger btn-sm" disabled={processingApp}>
-                  Confirm Reject
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
 
       {/* Match Management & Live Point Table Modal */}
-      {managingTourney && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1055, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
-        >
-          <div
-            className="custom-card p-4 mx-3"
-            style={{ width: '100%', maxWidth: 920, maxHeight: '92vh', overflowY: 'auto' }}
-          >
-            <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
-              <div>
-                <h5 className="m-0 text-white fw-bold">
-                  {activePointMatch
-                    ? `Point Table: ${activePointMatch.name}`
-                    : `Manage Matches — ${managingTourney.name}`}
-                </h5>
-                <small className="text-secondary">
-                  {managingTourney.game} · {managingTourney.teamType}
-                </small>
-              </div>
-              <div className="d-flex gap-2">
-                {activePointMatch && (
-                  <button
-                    type="button"
-                    className="btn btn-outline-light btn-sm"
-                    onClick={() => setActivePointMatch(null)}
-                  >
-                    <i className="bi bi-arrow-left me-1"></i>Back to Matches
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn-close btn-close-white"
-                  onClick={() => setManagingTourney(null)}
-                ></button>
-              </div>
-            </div>
+      <Modal
+        isOpen={Boolean(managingTourney)}
+        onOpenChange={(open) => !open && setManagingTourney(null)}
+      >
+        <Modal.Backdrop>
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              {managingTourney && (
+                <>
+                  <Modal.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <Modal.Heading>
+                        {activePointMatch
+                          ? `Point Table: ${activePointMatch.name}`
+                          : `Manage Matches — ${managingTourney.name}`}
+                      </Modal.Heading>
+                      <p className="text-xs text-muted">
+                        {managingTourney.game} · {managingTourney.teamType}
+                      </p>
+                    </div>
 
-            {activePointMatch ? (
-              /* Live Point Table Editor */
-              <div className="table-responsive">
-                <table className="table table-dark table-sm table-hover align-middle">
-                  <thead>
-                    <tr>
-                      <th>Rank</th>
-                      <th>Team / Player</th>
-                      <th className="text-center">Kills</th>
-                      <th className="text-center">Booyah</th>
-                      <th className="text-center">Total Pts</th>
-                      <th className="text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(activePointMatch.participants || [])
-                      .map((id) => ({
-                        id,
-                        meta: pointParticipantsMeta[id] || { id, name: id },
-                        pts: pointsData[id] || { kills: 0, booyah: 0, total: 0, isDQ: false }
-                      }))
-                      .sort((a, b) => (b.pts.total || 0) - (a.pts.total || 0))
-                      .map((row, idx) => (
-                        <tr key={row.id} className={row.pts.isDQ ? 'table-danger opacity-50' : ''}>
-                          <td className="fw-bold fs-6">#{idx + 1}</td>
-                          <td>
-                            <div className="d-flex align-items-center gap-2">
-                              {row.meta.logoUrl && (
-                                <img
-                                  src={row.meta.logoUrl}
-                                  alt={row.meta.name}
-                                  style={{ width: 28, height: 28, borderRadius: 4, objectFit: 'cover' }}
-                                />
-                              )}
-                              <span>{row.meta.name}</span>
-                            </div>
-                          </td>
-                          <td className="text-center">{row.pts.kills || 0}</td>
-                          <td className="text-center">{row.pts.booyah || 0}</td>
-                          <td className="text-center fw-bold text-warning fs-6">{row.pts.total || 0}</td>
-                          <td className="text-end">
-                            <div className="btn-group btn-group-sm">
-                              <button
-                                type="button"
-                                className="btn btn-outline-success"
-                                onClick={() =>
-                                  handleUpdateMatchPoints(activePointMatch.id, row.id, 1, 0, 0, '+1 Kill')
-                                }
-                                title="+1 Kill"
-                              >
-                                +1K
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline-warning"
-                                onClick={() =>
-                                  handleUpdateMatchPoints(activePointMatch.id, row.id, -1, 0, 0, '-1 Kill')
-                                }
-                                title="-1 Kill"
-                              >
-                                -1K
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline-info"
-                                onClick={() =>
-                                  handleUpdateMatchPoints(activePointMatch.id, row.id, 0, 1, 10, 'Booyah (+10)')
-                                }
-                                title="+1 Booyah (+10 pts)"
-                              >
-                                +Booyah
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline-secondary"
-                                onClick={() => {
-                                  const deltaStr = prompt(`Enter points adjustment for ${row.meta.name} (e.g. 5 or -3):`);
-                                  if (!deltaStr) return;
-                                  const delta = Number(deltaStr);
-                                  if (!Number.isNaN(delta)) {
-                                    handleUpdateMatchPoints(activePointMatch.id, row.id, 0, 0, delta, 'Manual adjust');
-                                  }
-                                }}
-                                title="Adjust Points"
-                              >
-                                ±Pts
-                              </button>
-                              <button
-                                type="button"
-                                className={`btn ${row.pts.isDQ ? 'btn-success' : 'btn-outline-danger'}`}
-                                onClick={() => handleToggleDQ(activePointMatch.id, row.id, Boolean(row.pts.isDQ))}
-                              >
-                                {row.pts.isDQ ? 'Re-instate' : 'DQ'}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              /* Matches List + Create Match Form */
-              <div className="row g-4">
-                <div className="col-lg-6">
-                  <h6 className="text-warning fw-bold mb-3">Scheduled Matches ({matchesList.length})</h6>
-                  {matchesList.length === 0 ? (
-                    <p className="text-secondary small">No matches created for this tournament yet.</p>
-                  ) : (
-                    <div className="d-flex flex-column gap-2">
-                      {matchesList.map((m) => (
-                        <div
-                          key={m.id}
-                          className="p-3 rounded-3 bg-dark border border-secondary border-opacity-25 d-flex justify-content-between align-items-center gap-2"
-                        >
-                          <div>
-                            <div className="fw-bold text-white">{m.name}</div>
-                            <small className="text-secondary d-block">
-                              {new Date(m.time).toLocaleString()} · Map: {m.map}
-                            </small>
-                            <small className="text-info">
-                              {m.participants?.length || 0} participants
-                            </small>
-                          </div>
-                          <div className="d-flex gap-1">
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              onClick={() => setActivePointMatch(m)}
-                            >
-                              <i className="bi bi-table me-1"></i>Points
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline-danger btn-sm"
-                              onClick={() => handleDeleteMatch(m.id)}
-                            >
-                              <i className="bi bi-trash"></i>
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="col-lg-6">
-                  <h6 className="text-warning fw-bold mb-3">Create New Match</h6>
-                  <form onSubmit={handleCreateMatch} className="d-flex flex-column gap-2">
-                    <div>
-                      <label className="form-label small">Match Name</label>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        placeholder="e.g., Qualifier Match 1"
-                        value={mName}
-                        onChange={(e) => setMName(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="row g-2">
-                      <div className="col-7">
-                        <label className="form-label small">Match Time</label>
-                        <input
-                          type="datetime-local"
-                          className="form-control form-control-sm"
-                          value={mTime}
-                          onChange={(e) => setMTime(e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div className="col-5">
-                        <label className="form-label small">Map</label>
-                        <select
-                          className="form-select form-select-sm"
-                          value={mMap}
-                          onChange={(e) => setMMap(e.target.value)}
-                        >
-                          {(GAME_MAPS[managingTourney.game] || GAME_MAPS['FREE FIRE']).map((mp) => (
-                            <option key={mp} value={mp}>{mp}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="form-label small">Room / Match Details (Optional)</label>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        placeholder="e.g., Stage A - Lobby 1"
-                        value={mDetails}
-                        onChange={(e) => setMDetails(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <div className="d-flex justify-content-between align-items-center mb-1">
-                        <label className="form-label small m-0">
-                          Participants ({mSelectedParticipants.length} selected)
-                        </label>
-                        {eligibleParticipants.length > 0 && (
-                          <button
-                            type="button"
-                            className="btn btn-link btn-sm p-0 text-warning text-decoration-none"
-                            onClick={() =>
-                              setMSelectedParticipants(
-                                mSelectedParticipants.length === eligibleParticipants.length
-                                  ? []
-                                  : eligibleParticipants.map((p) => p.id)
-                              )
-                            }
-                          >
-                            {mSelectedParticipants.length === eligibleParticipants.length ? 'Clear All' : 'Select All'}
-                          </button>
-                        )}
-                      </div>
-                      <div
-                        className="p-2 rounded bg-dark border border-secondary border-opacity-25"
-                        style={{ maxHeight: 150, overflowY: 'auto' }}
+                    {activePointMatch && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onPress={() => setActivePointMatch(null)}
                       >
-                        {eligibleParticipants.length === 0 ? (
-                          <small className="text-secondary d-block text-center py-2">
-                            {managingTourney.teamType === 'Solo'
-                              ? 'No Final Selected solo players yet.'
-                              : 'No teams formed in this tournament yet.'}
-                          </small>
-                        ) : (
-                          eligibleParticipants.map((p) => (
-                            <label key={p.id} className="d-flex align-items-center gap-2 py-1 px-1 small text-light" style={{ cursor: 'pointer' }}>
-                              <input
-                                type="checkbox"
-                                className="form-check-input m-0"
-                                checked={mSelectedParticipants.includes(p.id)}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setMSelectedParticipants((prev) => [...prev, p.id]);
-                                  } else {
-                                    setMSelectedParticipants((prev) => prev.filter((x) => x !== p.id));
-                                  }
-                                }}
-                              />
-                              <span>{p.name}</span>
-                            </label>
-                          ))
-                        )}
-                      </div>
-                    </div>
+                        <ArrowLeft size={14} />
+                        Back to Matches
+                      </Button>
+                    )}
+                  </Modal.Header>
 
-                    <button type="submit" className="btn btn-success btn-sm mt-2 fw-bold" disabled={savingMatch}>
-                      {savingMatch ? 'Creating...' : 'Create Match'}
-                    </button>
-                  </form>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+                  <Modal.Body>
+                    {activePointMatch ? (
+                      <Table variant="secondary">
+                        <Table.ScrollContainer>
+                          <Table.Content aria-label="LAN match live point table">
+                            <Table.Header>
+                              <Table.Column>Rank</Table.Column>
+                              <Table.Column isRowHeader>Team / Player</Table.Column>
+                              <Table.Column className="text-center">Kills</Table.Column>
+                              <Table.Column className="text-center">Booyah</Table.Column>
+                              <Table.Column className="text-center">Total Pts</Table.Column>
+                              <Table.Column className="text-right">Actions</Table.Column>
+                            </Table.Header>
+                            <Table.Body>
+                              {(activePointMatch.participants || [])
+                                .map((id) => ({
+                                  id,
+                                  meta: pointParticipantsMeta[id] || { id, name: id },
+                                  pts: pointsData[id] || {
+                                    kills: 0,
+                                    booyah: 0,
+                                    total: 0,
+                                    isDQ: false,
+                                  },
+                                }))
+                                .sort((a, b) => (b.pts.total || 0) - (a.pts.total || 0))
+                                .map((row, idx) => (
+                                  <Table.Row
+                                    key={row.id}
+                                    className={row.pts.isDQ ? 'opacity-50' : ''}
+                                  >
+                                    <Table.Cell className="font-bold tabular-nums">
+                                      #{idx + 1}
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <div className="flex items-center gap-2">
+                                        {row.meta.logoUrl && (
+                                          <Avatar size="sm">
+                                            <Avatar.Image
+                                              src={row.meta.logoUrl}
+                                              alt={row.meta.name}
+                                            />
+                                            <Avatar.Fallback>
+                                              {row.meta.name.slice(0, 2).toUpperCase()}
+                                            </Avatar.Fallback>
+                                          </Avatar>
+                                        )}
+                                        <span className="font-medium text-foreground">
+                                          {row.meta.name}
+                                        </span>
+                                      </div>
+                                    </Table.Cell>
+                                    <Table.Cell className="text-center tabular-nums">
+                                      {row.pts.kills || 0}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-center tabular-nums">
+                                      {row.pts.booyah || 0}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-center font-bold text-warning tabular-nums">
+                                      {row.pts.total || 0}
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <div className="flex flex-wrap items-center justify-end gap-1">
+                                        <Button
+                                          variant="secondary"
+                                          size="sm"
+                                          onPress={() =>
+                                            handleUpdateMatchPoints(
+                                              activePointMatch.id,
+                                              row.id,
+                                              1,
+                                              0,
+                                              0,
+                                              '+1 Kill'
+                                            )
+                                          }
+                                        >
+                                          +1K
+                                        </Button>
+                                        <Button
+                                          variant="secondary"
+                                          size="sm"
+                                          onPress={() =>
+                                            handleUpdateMatchPoints(
+                                              activePointMatch.id,
+                                              row.id,
+                                              -1,
+                                              0,
+                                              0,
+                                              '-1 Kill'
+                                            )
+                                          }
+                                        >
+                                          -1K
+                                        </Button>
+                                        <Button
+                                          variant="tertiary"
+                                          size="sm"
+                                          onPress={() =>
+                                            handleUpdateMatchPoints(
+                                              activePointMatch.id,
+                                              row.id,
+                                              0,
+                                              1,
+                                              10,
+                                              'Booyah (+10)'
+                                            )
+                                          }
+                                        >
+                                          +Booyah
+                                        </Button>
+                                        <Button
+                                          variant="tertiary"
+                                          size="sm"
+                                          onPress={() => {
+                                            const deltaStr = prompt(
+                                              `Enter points adjustment for ${row.meta.name} (e.g. 5 or -3):`
+                                            );
+                                            if (!deltaStr) return;
+                                            const delta = Number(deltaStr);
+                                            if (!Number.isNaN(delta)) {
+                                              handleUpdateMatchPoints(
+                                                activePointMatch.id,
+                                                row.id,
+                                                0,
+                                                0,
+                                                delta,
+                                                'Manual adjust'
+                                              );
+                                            }
+                                          }}
+                                        >
+                                          ±Pts
+                                        </Button>
+                                        <Button
+                                          variant={row.pts.isDQ ? 'primary' : 'danger-soft'}
+                                          size="sm"
+                                          onPress={() =>
+                                            handleToggleDQ(
+                                              activePointMatch.id,
+                                              row.id,
+                                              Boolean(row.pts.isDQ)
+                                            )
+                                          }
+                                        >
+                                          {row.pts.isDQ ? 'Re-instate' : 'DQ'}
+                                        </Button>
+                                      </div>
+                                    </Table.Cell>
+                                  </Table.Row>
+                                ))}
+                            </Table.Body>
+                          </Table.Content>
+                        </Table.ScrollContainer>
+                      </Table>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <div className="space-y-3">
+                          <h3 className="text-sm font-semibold text-warning">
+                            Scheduled Matches ({matchesList.length})
+                          </h3>
+                          {matchesList.length === 0 ? (
+                            <p className="text-sm text-muted">
+                              No matches created for this tournament yet.
+                            </p>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {matchesList.map((m) => (
+                                <Card key={m.id} variant="secondary">
+                                  <Card.Content className="flex items-center justify-between gap-3 p-3.5">
+                                    <div className="min-w-0">
+                                      <div className="truncate font-semibold text-foreground">
+                                        {m.name}
+                                      </div>
+                                      <div className="text-xs text-muted">
+                                        {new Date(m.time).toLocaleString()} · Map: {m.map}
+                                      </div>
+                                      <div className="text-xs text-accent">
+                                        {m.participants?.length || 0} participants
+                                      </div>
+                                    </div>
+
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      <Button
+                                        variant="primary"
+                                        size="sm"
+                                        onPress={() => setActivePointMatch(m)}
+                                      >
+                                        Points
+                                      </Button>
+                                      <Button
+                                        isIconOnly
+                                        variant="danger-soft"
+                                        size="sm"
+                                        aria-label={`Delete ${m.name}`}
+                                        onPress={() => handleDeleteMatch(m.id)}
+                                      >
+                                        <Trash2 size={14} />
+                                      </Button>
+                                    </div>
+                                  </Card.Content>
+                                </Card>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-3">
+                          <h3 className="text-sm font-semibold text-warning">Create New Match</h3>
+                          <form onSubmit={handleCreateMatch} className="space-y-3">
+                            <TextField isRequired fullWidth>
+                              <Label>Match Name</Label>
+                              <Input
+                                variant="secondary"
+                                placeholder="e.g., Qualifier Match 1"
+                                value={mName}
+                                onChange={(e) => setMName(e.target.value)}
+                              />
+                            </TextField>
+
+                            <div className="grid grid-cols-12 gap-2">
+                              <div className="col-span-7">
+                                <TextField isRequired fullWidth>
+                                  <Label>Match Time</Label>
+                                  <Input
+                                    variant="secondary"
+                                    type="datetime-local"
+                                    value={mTime}
+                                    onChange={(e) => setMTime(e.target.value)}
+                                  />
+                                </TextField>
+                              </div>
+                              <div className="col-span-5">
+                                <Select
+                                  selectedKey={mMap}
+                                  onSelectionChange={(k) => k && setMMap(String(k))}
+                                  fullWidth
+                                >
+                                  <Label>Map</Label>
+                                  <Select.Trigger>
+                                    <Select.Value />
+                                    <Select.Indicator />
+                                  </Select.Trigger>
+                                  <Select.Popover>
+                                    <ListBox>
+                                      {(GAME_MAPS[managingTourney.game] ||
+                                        GAME_MAPS['FREE FIRE']
+                                      ).map((mp) => (
+                                        <ListBox.Item key={mp} id={mp} textValue={mp}>
+                                          {mp}
+                                        </ListBox.Item>
+                                      ))}
+                                    </ListBox>
+                                  </Select.Popover>
+                                </Select>
+                              </div>
+                            </div>
+
+                            <TextField fullWidth>
+                              <Label>Room / Match Details (Optional)</Label>
+                              <Input
+                                variant="secondary"
+                                placeholder="e.g., Stage A - Lobby 1"
+                                value={mDetails}
+                                onChange={(e) => setMDetails(e.target.value)}
+                              />
+                            </TextField>
+
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-medium text-foreground">
+                                  Participants ({mSelectedParticipants.length} selected)
+                                </span>
+                                {eligibleParticipants.length > 0 && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onPress={() =>
+                                      setMSelectedParticipants(
+                                        mSelectedParticipants.length ===
+                                          eligibleParticipants.length
+                                          ? []
+                                          : eligibleParticipants.map((p) => p.id)
+                                      )
+                                    }
+                                  >
+                                    {mSelectedParticipants.length === eligibleParticipants.length
+                                      ? 'Clear All'
+                                      : 'Select All'}
+                                  </Button>
+                                )}
+                              </div>
+
+                              <Card variant="secondary">
+                                <Card.Content className="max-h-40 space-y-2 overflow-y-auto p-3">
+                                  {eligibleParticipants.length === 0 ? (
+                                    <p className="py-2 text-center text-xs text-muted">
+                                      {managingTourney.teamType === 'Solo'
+                                        ? 'No Final Selected solo players yet.'
+                                        : 'No teams formed in this tournament yet.'}
+                                    </p>
+                                  ) : (
+                                    eligibleParticipants.map((p) => (
+                                      <Checkbox
+                                        key={p.id}
+                                        isSelected={mSelectedParticipants.includes(p.id)}
+                                        onChange={(chk) => {
+                                          if (chk) {
+                                            setMSelectedParticipants((prev) => [...prev, p.id]);
+                                          } else {
+                                            setMSelectedParticipants((prev) =>
+                                              prev.filter((x) => x !== p.id)
+                                            );
+                                          }
+                                        }}
+                                      >
+                                        <Checkbox.Control>
+                                          <Checkbox.Indicator />
+                                        </Checkbox.Control>
+                                        <Checkbox.Content>
+                                          <Label className="text-xs font-normal text-foreground">
+                                            {p.name}
+                                          </Label>
+                                        </Checkbox.Content>
+                                      </Checkbox>
+                                    ))
+                                  )}
+                                </Card.Content>
+                              </Card>
+                            </div>
+
+                            <Button
+                              type="submit"
+                              variant="primary"
+                              fullWidth
+                              isDisabled={savingMatch}
+                            >
+                              {savingMatch && <Spinner size="sm" color="current" />}
+                              {savingMatch ? 'Creating...' : 'Create Match'}
+                            </Button>
+                          </form>
+                        </div>
+                      </div>
+                    )}
+                  </Modal.Body>
+                </>
+              )}
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
     </div>
   );
 };

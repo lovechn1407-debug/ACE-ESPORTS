@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@layer base {
+  body.admin-body {
+    background-color: var(--background);
+    color: var(--foreground);
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}

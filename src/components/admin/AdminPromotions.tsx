@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get, set, update, remove, push, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  Modal,
+  Skeleton,
+  Spinner,
+  Table,
+  TextField
+} from '@heroui/react';
+import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 
 interface Promotion {
   id: string;
@@ -14,7 +28,6 @@ const AdminPromotions: React.FC = () => {
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Form states
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState('');
@@ -70,7 +83,6 @@ const AdminPromotions: React.FC = () => {
     if (!confirm('Are you sure you want to delete this promotion?')) return;
     try {
       await remove(ref(db, `promotions/${id}`));
-      alert('Promotion deleted.');
       fetchPromotions();
     } catch (err: any) {
       alert('Delete failed: ' + err.message);
@@ -118,7 +130,6 @@ const AdminPromotions: React.FC = () => {
         await set(newRef, promoData);
       }
 
-      alert('Promotion saved successfully!');
       setShowModal(false);
       fetchPromotions();
     } catch (err: any) {
@@ -130,135 +141,162 @@ const AdminPromotions: React.FC = () => {
   };
 
   return (
-    <div className="admin-promotions-view">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>Manage Promotions</h2>
-        <button className="btn btn-success btn-sm" onClick={handleOpenAdd}>
-          <i className="bi bi-plus-circle"></i> Add Promotion
-        </button>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Promotions Slider</h1>
+          <p className="text-sm text-muted">Manage featured banners shown at the top of the player home screen.</p>
+        </div>
+        <Button variant="primary" onPress={handleOpenAdd} className="gap-1.5">
+          <Plus className="size-4" />
+          Add Promotion
+        </Button>
       </div>
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '200px' }}></div>
+        <Skeleton className="h-64 rounded-3xl" />
       ) : (
-        <div className="table-responsive card custom-card">
-          <table className="table table-dark table-hover mb-0">
-            <thead>
-              <tr>
-                <th>Image</th>
-                <th>Redirect Link</th>
-                <th>Promo ID</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {promotions.length > 0 ? (
-                promotions.map(promo => (
-                  <tr key={promo.id}>
-                    <td>
-                      <img 
-                        src={promo.imageUrl} 
-                        alt="Promo slider" 
-                        style={{ width: '120px', height: '60px', objectFit: 'cover', borderRadius: '4px' }} 
-                      />
-                    </td>
-                    <td className="align-middle">
-                      {promo.link ? (
-                        <a href={promo.link} target="_blank" rel="noopener noreferrer" className="text-info font-monospace small">
-                          {promo.link.substring(0, 45)}{promo.link.length > 45 ? '...' : ''}
-                        </a>
-                      ) : (
-                        <span className="text-secondary small">No Redirect Link</span>
-                      )}
-                    </td>
-                    <td className="align-middle font-monospace text-secondary small">{promo.id}</td>
-                    <td className="align-middle">
-                      <button className="btn btn-sm btn-info me-2" onClick={() => handleOpenEdit(promo)}>
-                        <i className="bi bi-pencil-square"></i>
-                      </button>
-                      <button className="btn btn-sm btn-danger" onClick={() => handleDelete(promo.id)}>
-                        <i className="bi bi-trash"></i>
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="text-center text-secondary py-3">No promotions found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Card variant="default" className="p-2">
+          <Table variant="secondary">
+            <Table.ScrollContainer>
+              <Table.Content aria-label="Promotions table">
+                <Table.Header>
+                  <Table.Column isRowHeader>Banner Preview</Table.Column>
+                  <Table.Column>Redirect Link</Table.Column>
+                  <Table.Column>Promo ID</Table.Column>
+                  <Table.Column className="text-right">Actions</Table.Column>
+                </Table.Header>
+                <Table.Body
+                  renderEmptyState={() => (
+                    <div className="py-10 text-center text-sm text-muted">
+                      No promotional banners uploaded yet.
+                    </div>
+                  )}
+                >
+                  {promotions.map((promo) => (
+                    <Table.Row key={promo.id}>
+                      <Table.Cell>
+                        <img
+                          src={promo.imageUrl}
+                          alt="Promo slider"
+                          className="h-14 w-28 rounded-lg object-cover"
+                        />
+                      </Table.Cell>
+                      <Table.Cell>
+                        {promo.link ? (
+                          <a
+                            href={promo.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline"
+                          >
+                            <span className="max-w-xs truncate">{promo.link}</span>
+                            <ExternalLink className="size-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="text-xs text-muted">No redirect link</span>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Chip size="sm" variant="soft" className="font-mono">
+                          {promo.id}
+                        </Chip>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => handleOpenEdit(promo)}
+                            aria-label="Edit promotion"
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="danger-soft"
+                            onPress={() => handleDelete(promo.id)}
+                            aria-label="Delete promotion"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Content>
+            </Table.ScrollContainer>
+          </Table>
+        </Card>
       )}
 
-      {/* Add/Edit Modal */}
-      {showModal && (
-        <div 
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
-        >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '450px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0">{editId ? 'Edit Promotion' : 'Add New Promotion'}</h5>
-              <button className="btn-close btn-close-white" onClick={() => setShowModal(false)}></button>
-            </div>
+      <Modal isOpen={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
+        <Modal.Backdrop>
+          <Modal.Container size="md">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>{editId ? 'Edit Promotion' : 'Add New Promotion'}</Modal.Heading>
+              </Modal.Header>
+              <form onSubmit={handleSubmit}>
+                <Modal.Body className="flex flex-col gap-4">
+                  {msg && (
+                    <Alert status={msg.type}>
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Description>{msg.text}</Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  )}
 
-            <form onSubmit={handleSubmit}>
-              {msg && <div className={`alert alert-${msg.type} py-2 small`}>{msg.text}</div>}
+                  <TextField fullWidth>
+                    <Label>Slide Image URL</Label>
+                    <Input
+                      variant="secondary"
+                      type="url"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </TextField>
 
-              <div className="form-group">
-                <label className="form-label">Slide Image URL</label>
-                <input 
-                  type="url" 
-                  className="form-control"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
+                  <TextField fullWidth>
+                    <Label>Redirect Link (Optional)</Label>
+                    <Input
+                      variant="secondary"
+                      type="url"
+                      value={link}
+                      onChange={(e) => setLink(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </TextField>
 
-              <div className="form-group">
-                <label className="form-label">Redirect Link (Optional)</label>
-                <input 
-                  type="url" 
-                  className="form-control"
-                  value={link}
-                  onChange={(e) => setLink(e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
-
-              <div className="form-group mb-4">
-                <label className="form-label">Or Upload Slide Image File</label>
-                <input 
-                  type="file" 
-                  className="form-control"
-                  accept="image/*"
-                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                />
-              </div>
-
-              <div className="d-flex gap-2">
-                <button 
-                  type="button" 
-                  className="btn-custom btn-custom-secondary flex-grow-1" 
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className="btn-custom btn-custom-primary flex-grow-1"
-                  disabled={uploading}
-                >
-                  {uploading ? 'Saving...' : 'Save'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Or Upload Slide Image File</Label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-muted file:mr-3 file:rounded-xl file:border-0 file:bg-surface-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground hover:file:bg-default"
+                    />
+                  </div>
+                </Modal.Body>
+                <Modal.Footer>
+                  <Button variant="secondary" onPress={() => setShowModal(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" isDisabled={uploading}>
+                    {uploading ? <Spinner size="sm" color="current" /> : 'Save Promotion'}
+                  </Button>
+                </Modal.Footer>
+              </form>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
     </div>
   );
 };

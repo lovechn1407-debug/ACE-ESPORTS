@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get, update } from 'firebase/database';
 import { db } from '../../firebase';
+import {
+  Button,
+  Card,
+  Input,
+  SearchField,
+  Skeleton,
+  Spinner,
+  Table
+} from '@heroui/react';
+import { Save } from 'lucide-react';
 
 interface UserItem {
   uid: string;
@@ -28,7 +38,6 @@ const AdminLeaderboard: React.FC = () => {
           leaderboardRank: val.leaderboardRank,
           leaderboardDisplayEarnings: val.leaderboardDisplayEarnings
         }));
-        // Sort alphabetically by name
         list.sort((a, b) => a.displayName.localeCompare(b.displayName));
         setUsers(list);
       }
@@ -43,27 +52,34 @@ const AdminLeaderboard: React.FC = () => {
     fetchUsers();
   }, []);
 
-  const handleFieldChange = (uid: string, field: 'leaderboardRank' | 'leaderboardDisplayEarnings', value: string) => {
-    setUsers(prev => prev.map(u => {
-      if (u.uid === uid) {
-        const parsed = value === '' ? undefined : parseFloat(value);
-        return {
-          ...u,
-          [field]: parsed
-        };
-      }
-      return u;
-    }));
+  const handleFieldChange = (
+    uid: string,
+    field: 'leaderboardRank' | 'leaderboardDisplayEarnings',
+    value: string
+  ) => {
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (u.uid === uid) {
+          const parsed = value === '' ? undefined : parseFloat(value);
+          return { ...u, [field]: parsed };
+        }
+        return u;
+      })
+    );
   };
 
   const handleSave = async () => {
-    if (!confirm('Are you sure you want to save all leaderboard rank modifications?')) return;
+    if (!confirm('Save all leaderboard rank modifications?')) return;
     setSaving(true);
     const updates: any = {};
 
-    users.forEach(u => {
-      updates[`users/${u.uid}/leaderboardRank`] = u.leaderboardRank != null && u.leaderboardRank > 0 ? u.leaderboardRank : null;
-      updates[`users/${u.uid}/leaderboardDisplayEarnings`] = u.leaderboardDisplayEarnings != null && u.leaderboardDisplayEarnings >= 0 ? u.leaderboardDisplayEarnings : null;
+    users.forEach((u) => {
+      updates[`users/${u.uid}/leaderboardRank`] =
+        u.leaderboardRank != null && u.leaderboardRank > 0 ? u.leaderboardRank : null;
+      updates[`users/${u.uid}/leaderboardDisplayEarnings`] =
+        u.leaderboardDisplayEarnings != null && u.leaderboardDisplayEarnings >= 0
+          ? u.leaderboardDisplayEarnings
+          : null;
     });
 
     try {
@@ -77,86 +93,94 @@ const AdminLeaderboard: React.FC = () => {
     }
   };
 
-  const filtered = users.filter(u => 
-    u.displayName.toLowerCase().includes(search.toLowerCase()) || 
-    u.email.toLowerCase().includes(search.toLowerCase())
+  const filtered = users.filter(
+    (u) =>
+      u.displayName.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
-    <div className="admin-leaderboard-view">
-      <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <h2>Leaderboard Management</h2>
-        <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving Changes...' : 'Save Rankings'}
-        </button>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Rank Leaderboard
+          </h1>
+          <p className="text-sm text-muted">
+            Assign featured podium ranks and display earnings shown on the player Hall of Fame.
+          </p>
+        </div>
+
+        <Button variant="primary" onPress={handleSave} isDisabled={saving} className="gap-1.5">
+          {saving ? <Spinner size="sm" color="current" /> : <Save className="size-4" />}
+          {saving ? 'Saving...' : 'Save Rankings'}
+        </Button>
       </div>
 
-      <div className="card custom-card p-3 mb-4">
-        <div className="form-group mb-0">
-          <input 
-            type="text" 
-            className="form-control"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search players by name or email..."
-          />
-        </div>
-      </div>
+      <SearchField value={search} onChange={setSearch} aria-label="Search players" variant="secondary">
+        <SearchField.Group>
+          <SearchField.SearchIcon />
+          <SearchField.Input placeholder="Search players by name or email..." />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+      </SearchField>
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <Skeleton className="h-72 rounded-3xl" />
       ) : (
-        <div className="card custom-card">
-          <div className="table-responsive">
-            <table className="table table-dark table-hover mb-0">
-              <thead>
-                <tr>
-                  <th>Player Account</th>
-                  <th>Leaderboard Rank (#)</th>
-                  <th>Display Earnings (₹)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.length > 0 ? (
-                  filtered.map(u => (
-                    <tr key={u.uid}>
-                      <td className="align-middle text-start">
-                        <div className="fw-bold">{u.displayName}</div>
-                        <small className="text-secondary">{u.email}</small>
-                      </td>
-                      <td className="align-middle">
-                        <input 
-                          type="number" 
-                          className="form-control form-control-sm"
-                          style={{ width: '120px' }}
+        <Card variant="default" className="p-2">
+          <Table variant="secondary">
+            <Table.ScrollContainer>
+              <Table.Content aria-label="Leaderboard ranking editor">
+                <Table.Header>
+                  <Table.Column isRowHeader>Player Account</Table.Column>
+                  <Table.Column>Leaderboard Rank (#)</Table.Column>
+                  <Table.Column>Display Earnings (₹)</Table.Column>
+                </Table.Header>
+                <Table.Body
+                  renderEmptyState={() => (
+                    <div className="py-10 text-center text-sm text-muted">No players found.</div>
+                  )}
+                >
+                  {filtered.map((u) => (
+                    <Table.Row key={u.uid}>
+                      <Table.Cell>
+                        <div className="font-medium text-foreground">{u.displayName}</div>
+                        <div className="text-xs text-muted">{u.email}</div>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Input
+                          variant="secondary"
+                          type="number"
+                          className="w-28"
                           value={u.leaderboardRank ?? ''}
-                          onChange={(e) => handleFieldChange(u.uid, 'leaderboardRank', e.target.value)}
+                          onChange={(e) =>
+                            handleFieldChange(u.uid, 'leaderboardRank', e.target.value)
+                          }
                           placeholder="e.g. 1"
-                          min="1"
+                          min={1}
                         />
-                      </td>
-                      <td className="align-middle">
-                        <input 
-                          type="number" 
-                          className="form-control form-control-sm"
-                          style={{ width: '160px' }}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Input
+                          variant="secondary"
+                          type="number"
+                          className="w-40"
                           value={u.leaderboardDisplayEarnings ?? ''}
-                          onChange={(e) => handleFieldChange(u.uid, 'leaderboardDisplayEarnings', e.target.value)}
+                          onChange={(e) =>
+                            handleFieldChange(u.uid, 'leaderboardDisplayEarnings', e.target.value)
+                          }
                           placeholder="e.g. 5000"
-                          min="0"
+                          min={0}
                         />
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={3} className="text-center text-secondary py-3">No users found.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                      </Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Content>
+            </Table.ScrollContainer>
+          </Table>
+        </Card>
       )}
     </div>
   );

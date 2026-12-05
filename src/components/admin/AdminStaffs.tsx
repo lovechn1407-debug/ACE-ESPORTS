@@ -4,10 +4,25 @@ import { ref, set, update, onValue } from 'firebase/database';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { db, firebaseConfig } from '../../firebase';
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Input,
+  Label,
+  Modal,
+  Skeleton,
+  Spinner,
+  Table,
+  TextField,
+} from '@heroui/react';
+import { Lock, Plus, ShieldCheck, ShieldOff, Unlock } from 'lucide-react';
 
 interface StaffMember {
   uid: string;
-  id: string; // Username ID
+  id: string;
   password?: string;
   accessibleMenus: string[];
   active: boolean;
@@ -34,7 +49,7 @@ const MENU_LABELS: Record<string, string> = {
   reports: 'Match Disputes',
   theme: 'Live Theme Editor',
   settings: 'Global Configs',
-  staffs: 'Manage Staffs'
+  staffs: 'Manage Staffs',
 };
 
 const AdminStaffs: React.FC = () => {
@@ -42,16 +57,15 @@ const AdminStaffs: React.FC = () => {
   const [staffs, setStaffs] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Form Modals states
   const [showModal, setShowModal] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [selectedStaffUid, setSelectedStaffUid] = useState('');
-  
-  // Inputs
+
   const [staffIdInput, setStaffIdInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [permissions, setPermissions] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
   useEffect(() => {
     if (!org) return;
@@ -61,7 +75,7 @@ const AdminStaffs: React.FC = () => {
         const data = snapshot.val();
         const list = Object.entries(data).map(([uid, val]: any) => ({
           uid,
-          ...val
+          ...val,
         }));
         setStaffs(list);
       } else {
@@ -77,9 +91,9 @@ const AdminStaffs: React.FC = () => {
     setSelectedStaffUid('');
     setStaffIdInput('');
     setPasswordInput('');
-    // Init all permissions as false
+    setFeedback(null);
     const initPerms: Record<string, boolean> = {};
-    Object.keys(MENU_LABELS).forEach(k => {
+    Object.keys(MENU_LABELS).forEach((k) => {
       initPerms[k] = false;
     });
     setPermissions(initPerms);
@@ -91,9 +105,10 @@ const AdminStaffs: React.FC = () => {
     setSelectedStaffUid(staff.uid);
     setStaffIdInput(staff.id);
     setPasswordInput(staff.password || '');
+    setFeedback(null);
     const initPerms: Record<string, boolean> = {};
-    Object.keys(MENU_LABELS).forEach(k => {
-      initPerms[k] = staff.accessibleMenus.includes(k);
+    Object.keys(MENU_LABELS).forEach((k) => {
+      initPerms[k] = (staff.accessibleMenus || []).includes(k);
     });
     setPermissions(initPerms);
     setShowModal(true);
@@ -101,63 +116,76 @@ const AdminStaffs: React.FC = () => {
 
   const handleToggleActive = async (staff: StaffMember) => {
     if (!org) return;
+    setFeedback(null);
     try {
       const staffRef = ref(db, `organisations/${org}/staffs/${staff.uid}`);
       await update(staffRef, { active: !staff.active });
-      alert(`Staff status successfully updated to ${!staff.active ? 'Active' : 'Suspended'}.`);
+      setFeedback({
+        status: 'success',
+        text: `@${staff.id} status updated to ${!staff.active ? 'Active' : 'Suspended'}.`,
+      });
     } catch (err: any) {
-      alert('Failed to update staff status: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed to update staff status: ' + err.message });
     }
   };
 
-  const handleCheckboxChange = (menuKey: string) => {
-    setPermissions(prev => ({
+  const handleCheckboxChange = (menuKey: string, checked: boolean) => {
+    setPermissions((prev) => ({
       ...prev,
-      [menuKey]: !prev[menuKey]
+      [menuKey]: checked,
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!org) return;
-    
+
     const finalStaffId = staffIdInput.trim().toLowerCase();
     if (!finalStaffId) {
-      alert('Staff ID is required.');
+      setFeedback({ status: 'danger', text: 'Staff ID is required.' });
       return;
     }
 
-    if (!editMode && staffs.some(s => s.id === finalStaffId)) {
-      alert('Staff ID username already exists. Please choose a different one.');
+    if (!editMode && staffs.some((s) => s.id === finalStaffId)) {
+      setFeedback({
+        status: 'danger',
+        text: 'Staff ID username already exists. Please choose a different one.',
+      });
       return;
     }
 
     if (!passwordInput.trim() || passwordInput.trim().length < 6) {
-      alert('Password is required and must be at least 6 characters.');
+      setFeedback({
+        status: 'danger',
+        text: 'Password is required and must be at least 6 characters.',
+      });
       return;
     }
 
     setSaving(true);
-    const selectedMenus = Object.keys(permissions).filter(k => permissions[k]);
+    setFeedback(null);
+    const selectedMenus = Object.keys(permissions).filter((k) => permissions[k]);
 
     try {
       if (editMode) {
-        // Edit existing staff permissions and password record
         const staffRef = ref(db, `organisations/${org}/staffs/${selectedStaffUid}`);
         await update(staffRef, {
           password: passwordInput.trim(),
-          accessibleMenus: selectedMenus
+          accessibleMenus: selectedMenus,
         });
-        alert('Staff permissions updated successfully!');
+        setFeedback({ status: 'success', text: 'Staff permissions updated successfully!' });
       } else {
-        // Create new Firebase Auth user under the hood using secondary app instance
         const staffEmail = `${finalStaffId}@${org}.esports.com`;
         const secondaryApp = initializeApp(firebaseConfig, 'SecondaryAuthApp');
         const secondaryAuth = getAuth(secondaryApp);
-        
+
         let newUid = '';
         try {
-          const cred = await createUserWithEmailAndPassword(secondaryAuth, staffEmail, passwordInput.trim());
+          const cred = await createUserWithEmailAndPassword(
+            secondaryAuth,
+            staffEmail,
+            passwordInput.trim()
+          );
           newUid = cred.user.uid;
         } catch (authErr: any) {
           if (authErr.code === 'auth/email-already-in-use') {
@@ -168,183 +196,202 @@ const AdminStaffs: React.FC = () => {
           await deleteApp(secondaryApp);
         }
 
-        // Save staff configuration record in RTDB under their Auth UID key
         const staffRef = ref(db, `organisations/${org}/staffs/${newUid}`);
         await set(staffRef, {
           id: finalStaffId,
           password: passwordInput.trim(),
           accessibleMenus: selectedMenus,
           active: true,
-          createdAt: Date.now()
+          createdAt: Date.now(),
         });
-        alert('Staff account created successfully!');
+        setFeedback({ status: 'success', text: 'Staff account created successfully!' });
       }
       setShowModal(false);
     } catch (err: any) {
-      alert('Failed to save staff: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed to save staff: ' + err.message });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="admin-staffs-view">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>Staff Management</h2>
-        <button className="btn btn-success btn-sm" onClick={handleOpenCreate}>
-          <i className="bi bi-plus-circle me-1"></i> Create Staff
-        </button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Staff Management</h1>
+          <p className="text-sm text-muted">
+            Create scoped staff credentials and control access across admin sections.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onPress={handleOpenCreate}>
+          <Plus size={16} />
+          Create Staff
+        </Button>
       </div>
 
+      {feedback && (
+        <Alert status={feedback.status}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{feedback.text}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <Skeleton className="h-72 rounded-2xl" />
       ) : (
-        <div className="table-responsive card custom-card">
-          <table className="table table-dark table-hover mb-0">
-            <thead>
-              <tr>
-                <th>Staff Username / ID</th>
-                <th>Menu Access Permissions</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {staffs.length > 0 ? (
-                staffs.map((staff) => {
-                  return (
-                    <tr key={staff.uid}>
-                      <td className="align-middle fw-bold text-accent">@{staff.id}</td>
-                      <td className="align-middle">
-                        <div className="d-flex flex-wrap gap-1">
-                          {staff.accessibleMenus && staff.accessibleMenus.length > 0 ? (
-                            staff.accessibleMenus.map((menu) => (
-                              <span key={menu} className="badge bg-secondary text-capitalize" style={{ fontSize: '0.72rem' }}>
-                                {MENU_LABELS[menu] || menu}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-secondary small">No menus permitted</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="align-middle">
-                        <span className={`badge bg-${staff.active ? 'success' : 'danger'}`}>
-                          {staff.active ? 'Active' : 'Suspended'}
-                        </span>
-                      </td>
-                      <td className="align-middle">
-                        <button 
-                          className="btn btn-sm btn-outline-info me-2" 
-                          onClick={() => handleOpenEdit(staff)}
-                          title="Edit staff access rules"
-                        >
-                          <i className="bi bi-shield-lock-fill me-1"></i> Edit Rules
-                        </button>
-                        <button 
-                          className={`btn btn-sm btn-outline-${staff.active ? 'danger' : 'success'}`}
-                          onClick={() => handleToggleActive(staff)}
-                          title={staff.active ? 'Suspend Staff Account' : 'Activate Staff Account'}
-                        >
-                          <i className={`bi bi-${staff.active ? 'lock-fill' : 'unlock-fill'} me-1`}></i>
-                          {staff.active ? 'Suspend' : 'Activate'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={4} className="text-center text-secondary py-4">No staff accounts created yet.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Create / Edit Modal Dialog */}
-      {showModal && (
-        <div 
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
-        >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '580px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0">{editMode ? 'Edit Staff Rules' : 'Create Staff Member'}</h5>
-              <button className="btn-close btn-close-white" onClick={() => setShowModal(false)}></button>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div className="row g-2 mb-3">
-                <div className="col-md-6">
-                  <label className="form-label text-start">Staff Username / ID</label>
-                  <input 
-                    type="text" 
-                    className="form-control" 
-                    value={staffIdInput} 
-                    onChange={(e) => setStaffIdInput(e.target.value)} 
-                    placeholder="e.g. support_john" 
-                    required 
-                    disabled={editMode}
-                  />
-                </div>
-                <div className="col-md-6">
-                  <label className="form-label text-start">Password (min 6 characters)</label>
-                  <input 
-                    type="text" 
-                    className="form-control" 
-                    value={passwordInput} 
-                    onChange={(e) => setPasswordInput(e.target.value)} 
-                    placeholder="Enter password" 
-                    required 
-                    minLength={6}
-                  />
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="form-label text-start d-block fw-bold mb-2">Configure Accessible Menus</label>
-                <div className="row g-2 bg-dark bg-opacity-25 p-3 rounded border border-secondary border-opacity-10">
-                  {Object.entries(MENU_LABELS).map(([key, label]) => (
-                    <div className="col-6 col-md-4" key={key}>
-                      <div className="form-check text-start">
-                        <input 
-                          type="checkbox" 
-                          className="form-check-input" 
-                          id={`permCheck_${key}`}
-                          checked={permissions[key] || false}
-                          onChange={() => handleCheckboxChange(key)}
-                        />
-                        <label className="form-check-label small text-white-50" htmlFor={`permCheck_${key}`}>
-                          {label}
-                        </label>
+        <Card>
+          <Card.Content className="p-0 sm:p-2">
+            <Table variant="secondary">
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Staff members table">
+                  <Table.Header>
+                    <Table.Column isRowHeader>Staff ID</Table.Column>
+                    <Table.Column>Menu Access Permissions</Table.Column>
+                    <Table.Column>Status</Table.Column>
+                    <Table.Column className="text-right">Actions</Table.Column>
+                  </Table.Header>
+                  <Table.Body
+                    renderEmptyState={() => (
+                      <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                        <ShieldOff size={28} />
+                        <p className="text-sm">No staff accounts created yet.</p>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="d-flex gap-2">
-                <button 
-                  type="button" 
-                  className="btn-custom btn-custom-secondary flex-grow-1" 
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className="btn-custom btn-custom-primary flex-grow-1"
-                  disabled={saving}
-                >
-                  {saving ? 'Saving...' : 'Confirm'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+                    )}
+                  >
+                    {staffs.map((staff) => (
+                      <Table.Row key={staff.uid}>
+                        <Table.Cell className="font-mono font-semibold text-accent">
+                          @{staff.id}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="flex max-w-md flex-wrap gap-1.5">
+                            {staff.accessibleMenus && staff.accessibleMenus.length > 0 ? (
+                              staff.accessibleMenus.map((menu) => (
+                                <Chip key={menu} variant="soft" size="sm">
+                                  {MENU_LABELS[menu] || menu}
+                                </Chip>
+                              ))
+                            ) : (
+                              <span className="text-xs text-muted">No menus permitted</span>
+                            )}
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Chip
+                            color={staff.active ? 'success' : 'danger'}
+                            variant="soft"
+                            size="sm"
+                          >
+                            {staff.active ? 'Active' : 'Suspended'}
+                          </Chip>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onPress={() => handleOpenEdit(staff)}
+                            >
+                              <ShieldCheck size={14} />
+                              Edit Rules
+                            </Button>
+                            <Button
+                              variant={staff.active ? 'danger-soft' : 'primary'}
+                              size="sm"
+                              onPress={() => handleToggleActive(staff)}
+                            >
+                              {staff.active ? <Lock size={14} /> : <Unlock size={14} />}
+                              {staff.active ? 'Suspend' : 'Activate'}
+                            </Button>
+                          </div>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          </Card.Content>
+        </Card>
       )}
+
+      <Modal isOpen={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
+        <Modal.Backdrop>
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>
+                  {editMode ? 'Edit Staff Rules' : 'Create Staff Member'}
+                </Modal.Heading>
+              </Modal.Header>
+              <form onSubmit={handleSubmit}>
+                <Modal.Body className="space-y-5">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <TextField isRequired isDisabled={editMode} fullWidth>
+                      <Label>Staff Username / ID</Label>
+                      <Input
+                        variant="secondary"
+                        value={staffIdInput}
+                        onChange={(e) => setStaffIdInput(e.target.value)}
+                        placeholder="e.g. support_john"
+                      />
+                    </TextField>
+
+                    <TextField isRequired fullWidth>
+                      <Label>Password (min 6 characters)</Label>
+                      <Input
+                        variant="secondary"
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        placeholder="Enter password"
+                        minLength={6}
+                      />
+                    </TextField>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <p className="text-sm font-medium text-foreground">Configure Accessible Menus</p>
+                    <Card variant="secondary">
+                      <Card.Content className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3">
+                        {Object.entries(MENU_LABELS).map(([key, label]) => (
+                          <Checkbox
+                            key={key}
+                            isSelected={Boolean(permissions[key])}
+                            onChange={(checked) => handleCheckboxChange(key, checked)}
+                          >
+                            <Checkbox.Control>
+                              <Checkbox.Indicator />
+                            </Checkbox.Control>
+                            <Checkbox.Content>
+                              <Label className="text-xs font-normal text-foreground">{label}</Label>
+                            </Checkbox.Content>
+                          </Checkbox>
+                        ))}
+                      </Card.Content>
+                    </Card>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onPress={() => setShowModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" isDisabled={saving}>
+                    {saving && <Spinner size="sm" color="current" />}
+                    {saving ? 'Saving...' : 'Confirm'}
+                  </Button>
+                </Modal.Footer>
+              </form>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
     </div>
   );
 };

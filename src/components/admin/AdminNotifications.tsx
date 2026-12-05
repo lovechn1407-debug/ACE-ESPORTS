@@ -1,6 +1,21 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ref, get, push, set, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Spinner,
+  Table,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
+import { Bell, Globe, History, Send, Upload, UserCheck } from 'lucide-react';
 
 interface NotificationLog {
   id: string;
@@ -20,15 +35,13 @@ const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminNotifications: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'global' | 'individual'>('global');
-  
-  // Global form states
+
   const [globalTitle, setGlobalTitle] = useState('');
   const [globalMsg, setGlobalMsg] = useState('');
   const [globalImageUrl, setGlobalImageUrl] = useState('');
   const [globalFile, setGlobalFile] = useState<File | null>(null);
   const [globalLoading, setGlobalLoading] = useState(false);
 
-  // Individual form states
   const [indTitle, setIndTitle] = useState('');
   const [indMsg, setIndMsg] = useState('');
   const [indImageUrl, setIndImageUrl] = useState('');
@@ -36,18 +49,16 @@ const AdminNotifications: React.FC = () => {
   const [selectedUserUid, setSelectedUserUid] = useState('');
   const [indLoading, setIndLoading] = useState(false);
 
-  // Users autocomplete list
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [userSearch, setUserSearch] = useState('');
-  
-  // Global history
+
   const [history, setHistory] = useState<NotificationLog[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
   const globalFileRef = useRef<HTMLInputElement>(null);
   const indFileRef = useRef<HTMLInputElement>(null);
 
-  // Load sent global notification logs
   const fetchGlobalHistory = async () => {
     setHistoryLoading(true);
     try {
@@ -55,7 +66,7 @@ const AdminNotifications: React.FC = () => {
       if (snap.exists()) {
         const list = Object.entries(snap.val()).map(([id, val]: any) => ({
           id,
-          ...val
+          ...val,
         }));
         list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         setHistory(list);
@@ -69,7 +80,6 @@ const AdminNotifications: React.FC = () => {
     }
   };
 
-  // Load all users for individual notification autocomplete
   const fetchUsers = async () => {
     try {
       const snap = await get(ref(db, 'users'));
@@ -77,7 +87,7 @@ const AdminNotifications: React.FC = () => {
         const list = Object.entries(snap.val()).map(([uid, val]: any) => ({
           uid,
           displayName: val.displayName || 'Player',
-          email: val.email || 'N/A'
+          email: val.email || 'N/A',
         }));
         setUsers(list);
       }
@@ -96,20 +106,20 @@ const AdminNotifications: React.FC = () => {
     formData.append('image', file);
     const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
       method: 'POST',
-      body: formData
+      body: formData,
     });
     const data = await resp.json();
     if (data.success) {
       return data.data.url;
-    } else {
-      throw new Error(data.error?.message || 'Image upload failed.');
     }
+    throw new Error(data.error?.message || 'Image upload failed.');
   };
 
   const handleSendGlobal = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFeedback(null);
     if (!globalTitle.trim() || !globalMsg.trim()) {
-      alert('Title and Message description are required.');
+      setFeedback({ status: 'danger', text: 'Title and Message details are required.' });
       return;
     }
     setGlobalLoading(true);
@@ -118,16 +128,16 @@ const AdminNotifications: React.FC = () => {
       if (globalFile) {
         finalImgUrl = await handleUploadImage(globalFile);
       }
-      
+
       const newRef = push(ref(db, 'notifications'));
       await set(newRef, {
         title: globalTitle.trim(),
         message: globalMsg.trim(),
         imageUrl: finalImgUrl || null,
-        timestamp: serverTimestamp()
+        timestamp: serverTimestamp(),
       });
 
-      alert('Global notification broadcasted successfully!');
+      setFeedback({ status: 'success', text: 'Global notification broadcasted successfully!' });
       setGlobalTitle('');
       setGlobalMsg('');
       setGlobalImageUrl('');
@@ -135,7 +145,7 @@ const AdminNotifications: React.FC = () => {
       if (globalFileRef.current) globalFileRef.current.value = '';
       fetchGlobalHistory();
     } catch (err: any) {
-      alert('Broadcast failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Broadcast failed: ' + err.message });
     } finally {
       setGlobalLoading(false);
     }
@@ -143,12 +153,13 @@ const AdminNotifications: React.FC = () => {
 
   const handleSendIndividual = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFeedback(null);
     if (!selectedUserUid) {
-      alert('Please select a target user.');
+      setFeedback({ status: 'danger', text: 'Please select a target player from the search results.' });
       return;
     }
     if (!indTitle.trim() || !indMsg.trim()) {
-      alert('Title and Message description are required.');
+      setFeedback({ status: 'danger', text: 'Title and Message details are required.' });
       return;
     }
     setIndLoading(true);
@@ -163,10 +174,10 @@ const AdminNotifications: React.FC = () => {
         title: indTitle.trim(),
         message: indMsg.trim(),
         imageUrl: finalImgUrl || null,
-        timestamp: serverTimestamp()
+        timestamp: serverTimestamp(),
       });
 
-      alert('Individual notification sent successfully!');
+      setFeedback({ status: 'success', text: 'Individual notification delivered successfully!' });
       setIndTitle('');
       setIndMsg('');
       setIndImageUrl('');
@@ -175,236 +186,337 @@ const AdminNotifications: React.FC = () => {
       setUserSearch('');
       if (indFileRef.current) indFileRef.current.value = '';
     } catch (err: any) {
-      alert('Deduction/delivery failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Delivery failed: ' + err.message });
     } finally {
       setIndLoading(false);
     }
   };
 
-  const filteredUsers = users.filter(u => 
-    u.displayName.toLowerCase().includes(userSearch.toLowerCase()) || 
-    u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
-    u.uid.toLowerCase().includes(userSearch.toLowerCase())
-  ).slice(0, 5);
+  const filteredUsers = users
+    .filter(
+      (u) =>
+        u.displayName.toLowerCase().includes(userSearch.toLowerCase()) ||
+        u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
+        u.uid.toLowerCase().includes(userSearch.toLowerCase())
+    )
+    .slice(0, 6);
 
   return (
-    <div className="admin-notifications-view text-start">
-      <h2 className="mb-4">Announcements &amp; Alerts</h2>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Announcements &amp; Alerts
+        </h1>
+        <p className="text-sm text-muted">
+          Broadcast organization-wide announcements or send targeted alerts to individual players.
+        </p>
+      </div>
 
-      {/* Tabs */}
-      <ul className="nav nav-tabs mb-4">
-        <li className="nav-item">
-          <button 
-            className={`nav-link ${activeTab === 'global' ? 'active' : ''}`}
-            onClick={() => setActiveTab('global')}
-          >
-            <i className="bi bi-globe me-2"></i>Global Broadcaster
-          </button>
-        </li>
-        <li className="nav-item">
-          <button 
-            className={`nav-link ${activeTab === 'individual' ? 'active' : ''}`}
-            onClick={() => setActiveTab('individual')}
-          >
-            <i className="bi bi-person-badge me-2"></i>Individual Alert
-          </button>
-        </li>
-      </ul>
+      {feedback && (
+        <Alert status={feedback.status}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{feedback.text}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
 
-      <div className="row g-4">
-        <div className="col-lg-6">
-          {activeTab === 'global' ? (
-            <form onSubmit={handleSendGlobal} className="card custom-card p-4">
-              <h5 className="mb-3 text-white">Broadcast Global Notification</h5>
-              
-              <div className="form-group mb-3">
-                <label className="form-label">Alert Title</label>
-                <input 
-                  type="text" 
-                  className="form-control"
-                  value={globalTitle}
-                  onChange={(e) => setGlobalTitle(e.target.value)}
-                  placeholder="e.g. Server Maintenance Scheduled"
-                  required
-                />
-              </div>
+      <Tabs
+        selectedKey={activeTab}
+        onSelectionChange={(key) => {
+          setActiveTab(String(key) as 'global' | 'individual');
+          setFeedback(null);
+        }}
+      >
+        <Tabs.ListContainer>
+          <Tabs.List aria-label="Notification delivery mode">
+            <Tabs.Tab id="global">
+              <span className="inline-flex items-center gap-2">
+                <Globe size={15} />
+                Global Broadcaster
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="individual">
+              <span className="inline-flex items-center gap-2">
+                <UserCheck size={15} />
+                Individual Alert
+              </span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.ListContainer>
 
-              <div className="form-group mb-3">
-                <label className="form-label">Message Details</label>
-                <textarea 
-                  className="form-control"
-                  value={globalMsg}
-                  onChange={(e) => setGlobalMsg(e.target.value)}
-                  placeholder="Write message content here..."
-                  style={{ minHeight: '100px' }}
-                  required
-                />
-              </div>
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <Tabs.Panel id="global">
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <Bell size={17} className="text-accent" />
+                    Broadcast Global Notification
+                  </Card.Title>
+                  <Card.Description>
+                    Appears in the notification feed for all registered users.
+                  </Card.Description>
+                </Card.Header>
+                <Card.Content>
+                  <form onSubmit={handleSendGlobal} className="space-y-4">
+                    <TextField isRequired fullWidth>
+                      <Label>Alert Title</Label>
+                      <Input
+                        variant="secondary"
+                        value={globalTitle}
+                        onChange={(e) => setGlobalTitle(e.target.value)}
+                        placeholder="e.g. Server Maintenance Scheduled"
+                      />
+                    </TextField>
 
-              <div className="form-group mb-3">
-                <label className="form-label">Banner Image URL (Optional)</label>
-                <input 
-                  type="url" 
-                  className="form-control"
-                  value={globalImageUrl}
-                  onChange={(e) => setGlobalImageUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
+                    <TextField isRequired fullWidth>
+                      <Label>Message Details</Label>
+                      <TextArea
+                        variant="secondary"
+                        rows={4}
+                        value={globalMsg}
+                        onChange={(e) => setGlobalMsg(e.target.value)}
+                        placeholder="Write message content here..."
+                      />
+                    </TextField>
 
-              <div className="form-group mb-4">
-                <label className="form-label">Or Upload Banner File</label>
-                <input 
-                  ref={globalFileRef}
-                  type="file" 
-                  className="form-control"
-                  accept="image/*"
-                  onChange={(e) => setGlobalFile(e.target.files?.[0] || null)}
-                />
-              </div>
+                    <TextField fullWidth>
+                      <Label>Banner Image URL (Optional)</Label>
+                      <Input
+                        variant="secondary"
+                        type="url"
+                        value={globalImageUrl}
+                        onChange={(e) => setGlobalImageUrl(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </TextField>
 
-              <button type="submit" className="btn-custom btn-custom-primary w-100" disabled={globalLoading}>
-                {globalLoading ? 'Broadcasting...' : 'Broadcast Alert'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSendIndividual} className="card custom-card p-4">
-              <h5 className="mb-3 text-white">Send Individual Alert</h5>
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        <Upload size={14} className="text-muted" />
+                        Or Upload Banner File
+                      </label>
+                      <input
+                        ref={globalFileRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setGlobalFile(e.target.files?.[0] || null)}
+                        className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
+                      />
+                    </div>
 
-              {/* User search & selection autocomplete */}
-              <div className="form-group mb-3 position-relative">
-                <label className="form-label">Target Player Search</label>
-                <input 
-                  type="text" 
-                  className="form-control"
-                  value={userSearch}
-                  onChange={(e) => {
-                    setUserSearch(e.target.value);
-                    if (selectedUserUid) setSelectedUserUid('');
-                  }}
-                  placeholder="Search by name, email or UID..."
-                  required={!selectedUserUid}
-                />
-                
-                {userSearch.trim() && !selectedUserUid && (
-                  <div className="list-group position-absolute w-100 z-3 mt-1 shadow-lg bg-dark text-white border border-secondary">
-                    {filteredUsers.length > 0 ? (
-                      filteredUsers.map(u => (
-                        <button
-                          key={u.uid}
-                          type="button"
-                          className="list-group-item list-group-item-action bg-dark text-white border-0 border-bottom border-secondary border-opacity-25"
-                          onClick={() => {
-                            setSelectedUserUid(u.uid);
-                            setUserSearch(`${u.displayName} (${u.email})`);
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      isDisabled={globalLoading}
+                    >
+                      {globalLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
+                      {globalLoading ? 'Broadcasting...' : 'Broadcast Alert'}
+                    </Button>
+                  </form>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+
+            <Tabs.Panel id="individual">
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <UserCheck size={17} className="text-accent" />
+                    Send Individual Alert
+                  </Card.Title>
+                  <Card.Description>
+                    Deliver a direct inbox alert to a specific player account.
+                  </Card.Description>
+                </Card.Header>
+                <Card.Content>
+                  <form onSubmit={handleSendIndividual} className="space-y-4">
+                    <div className="space-y-2">
+                      <TextField isRequired fullWidth>
+                        <Label>Target Player Search</Label>
+                        <Input
+                          variant="secondary"
+                          value={userSearch}
+                          onChange={(e) => {
+                            setUserSearch(e.target.value);
+                            if (selectedUserUid) setSelectedUserUid('');
                           }}
-                        >
-                          <div className="fw-bold">{u.displayName}</div>
-                          <small className="text-secondary">{u.uid}</small>
-                        </button>
-                      ))
-                    ) : (
-                      <div className="list-group-item bg-dark text-secondary border-0 small">No players found.</div>
-                    )}
+                          placeholder="Search by name, email or UID..."
+                        />
+                      </TextField>
+
+                      {selectedUserUid && (
+                        <Chip color="success" variant="soft" size="sm">
+                          Selected UID: {selectedUserUid}
+                        </Chip>
+                      )}
+
+                      {userSearch.trim() && !selectedUserUid && (
+                        <Card variant="secondary">
+                          <Card.Content className="p-2">
+                            {filteredUsers.length > 0 ? (
+                              <ListBox
+                                aria-label="Matching players"
+                                selectionMode="single"
+                                onSelectionChange={(keys) => {
+                                  const uid = String(Array.from(keys)[0] || '');
+                                  const picked = filteredUsers.find((u) => u.uid === uid);
+                                  if (picked) {
+                                    setSelectedUserUid(picked.uid);
+                                    setUserSearch(`${picked.displayName} (${picked.email})`);
+                                  }
+                                }}
+                              >
+                                {filteredUsers.map((u) => (
+                                  <ListBox.Item key={u.uid} id={u.uid} textValue={u.displayName}>
+                                    <div className="flex flex-col">
+                                      <span className="text-sm font-medium text-foreground">
+                                        {u.displayName}
+                                      </span>
+                                      <span className="text-xs text-muted">
+                                        {u.email} · {u.uid}
+                                      </span>
+                                    </div>
+                                  </ListBox.Item>
+                                ))}
+                              </ListBox>
+                            ) : (
+                              <p className="px-3 py-2 text-xs text-muted">No players found.</p>
+                            )}
+                          </Card.Content>
+                        </Card>
+                      )}
+                    </div>
+
+                    <TextField isRequired fullWidth>
+                      <Label>Alert Title</Label>
+                      <Input
+                        variant="secondary"
+                        value={indTitle}
+                        onChange={(e) => setIndTitle(e.target.value)}
+                        placeholder="e.g. Deposit Completed Successfully"
+                      />
+                    </TextField>
+
+                    <TextField isRequired fullWidth>
+                      <Label>Message Details</Label>
+                      <TextArea
+                        variant="secondary"
+                        rows={4}
+                        value={indMsg}
+                        onChange={(e) => setIndMsg(e.target.value)}
+                        placeholder="Write message content here..."
+                      />
+                    </TextField>
+
+                    <TextField fullWidth>
+                      <Label>Attached Image URL (Optional)</Label>
+                      <Input
+                        variant="secondary"
+                        type="url"
+                        value={indImageUrl}
+                        onChange={(e) => setIndImageUrl(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </TextField>
+
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        <Upload size={14} className="text-muted" />
+                        Or Upload File Image
+                      </label>
+                      <input
+                        ref={indFileRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setIndFile(e.target.files?.[0] || null)}
+                        className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
+                      />
+                    </div>
+
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      isDisabled={indLoading}
+                    >
+                      {indLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
+                      {indLoading ? 'Sending Alert...' : 'Send Alert'}
+                    </Button>
+                  </form>
+                </Card.Content>
+              </Card>
+            </Tabs.Panel>
+          </div>
+
+          <div className="lg:col-span-6">
+            <Card className="h-full">
+              <Card.Header>
+                <Card.Title className="flex items-center gap-2">
+                  <History size={17} className="text-accent" />
+                  Broadcast History Logs
+                </Card.Title>
+                <Card.Description>
+                  Most recent global announcements sent to players.
+                </Card.Description>
+              </Card.Header>
+              <Card.Content>
+                {historyLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Spinner size="lg" />
                   </div>
+                ) : history.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                    <History size={28} />
+                    <p className="text-sm">No announcements broadcasted yet.</p>
+                  </div>
+                ) : (
+                  <Table variant="secondary">
+                    <Table.ScrollContainer className="max-h-[440px]">
+                      <Table.Content aria-label="Broadcast history logs">
+                        <Table.Header>
+                          <Table.Column>Time</Table.Column>
+                          <Table.Column isRowHeader>Title</Table.Column>
+                          <Table.Column>Details</Table.Column>
+                        </Table.Header>
+                        <Table.Body>
+                          {history.map((h) => (
+                            <Table.Row key={h.id}>
+                              <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                                {h.timestamp
+                                  ? new Date(h.timestamp).toLocaleDateString(undefined, {
+                                      month: 'short',
+                                      day: 'numeric',
+                                    })
+                                  : 'N/A'}
+                              </Table.Cell>
+                              <Table.Cell className="font-medium text-foreground">
+                                {h.title}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <span
+                                  className="block max-w-[200px] truncate text-xs text-muted"
+                                  title={h.message}
+                                >
+                                  {h.message}
+                                </span>
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
                 )}
-              </div>
-
-              <div className="form-group mb-3">
-                <label className="form-label">Alert Title</label>
-                <input 
-                  type="text" 
-                  className="form-control"
-                  value={indTitle}
-                  onChange={(e) => setIndTitle(e.target.value)}
-                  placeholder="e.g. Deposit Completed Successfully"
-                  required
-                />
-              </div>
-
-              <div className="form-group mb-3">
-                <label className="form-label">Message Details</label>
-                <textarea 
-                  className="form-control"
-                  value={indMsg}
-                  onChange={(e) => setIndMsg(e.target.value)}
-                  placeholder="Write message content here..."
-                  style={{ minHeight: '100px' }}
-                  required
-                />
-              </div>
-
-              <div className="form-group mb-3">
-                <label className="form-label">Attached Image URL (Optional)</label>
-                <input 
-                  type="url" 
-                  className="form-control"
-                  value={indImageUrl}
-                  onChange={(e) => setIndImageUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
-
-              <div className="form-group mb-4">
-                <label className="form-label">Or Upload File Image</label>
-                <input 
-                  ref={indFileRef}
-                  type="file" 
-                  className="form-control"
-                  accept="image/*"
-                  onChange={(e) => setIndFile(e.target.files?.[0] || null)}
-                />
-              </div>
-
-              <button type="submit" className="btn-custom btn-custom-accent w-100" disabled={indLoading}>
-                {indLoading ? 'Sending Alert...' : 'Send Alert'}
-              </button>
-            </form>
-          )}
-        </div>
-
-        <div className="col-lg-6">
-          <div className="card custom-card p-4">
-            <h5 className="mb-3 text-white">Broadcast History Logs</h5>
-
-            {historyLoading ? (
-              <div className="text-center py-5">
-                <div className="spinner-border text-warning"></div>
-              </div>
-            ) : history.length === 0 ? (
-              <div className="text-center text-secondary py-5">
-                <i className="bi bi-clock-history fs-2 d-block mb-2"></i>
-                No announcements broadcasted yet.
-              </div>
-            ) : (
-              <div className="table-responsive" style={{ maxHeight: '420px', overflowY: 'auto' }}>
-                <table className="table table-dark table-striped small align-middle">
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th>Title</th>
-                      <th>Details</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map(h => (
-                      <tr key={h.id}>
-                        <td className="text-nowrap text-secondary">
-                          {h.timestamp ? new Date(h.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'N/A'}
-                        </td>
-                        <td className="fw-bold">{h.title}</td>
-                        <td className="text-truncate" style={{ maxWidth: '180px' }} title={h.message}>
-                          {h.message}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+              </Card.Content>
+            </Card>
           </div>
         </div>
-      </div>
+      </Tabs>
     </div>
   );
 };

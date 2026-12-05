@@ -2,6 +2,17 @@ import React, { useEffect, useState, useRef } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { Chart, registerables } from 'chart.js';
+import { Card, Chip, Skeleton } from '@heroui/react';
+import {
+  CheckCircle2,
+  Clock,
+  Flag,
+  Gamepad2,
+  Images,
+  Trophy,
+  Users,
+  XOctagon
+} from 'lucide-react';
 
 Chart.register(...registerables);
 
@@ -19,24 +30,27 @@ const AdminDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const chartRef = useRef<HTMLCanvasElement>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
+  const [chartReadyData, setChartReadyData] = useState<{ labels: string[]; data: number[] } | null>(null);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const usersSnap = await get(ref(db, 'users'));
-        const gamesSnap = await get(ref(db, 'games'));
-        const promosSnap = await get(ref(db, 'promotions'));
-        const tourneysSnap = await get(ref(db, 'tournaments'));
+        const [usersSnap, gamesSnap, promosSnap, tourneysSnap, withdrawalsSnap] = await Promise.all([
+          get(ref(db, 'users')),
+          get(ref(db, 'games')),
+          get(ref(db, 'promotions')),
+          get(ref(db, 'tournaments')),
+          get(ref(db, 'withdrawals'))
+        ]);
 
-        const withdrawalsSnap = await get(ref(db, 'withdrawals'));
         let pendingSize = 0;
         let completedSize = 0;
         let rejectedSize = 0;
         if (withdrawalsSnap.exists()) {
           Object.values(withdrawalsSnap.val()).forEach((w: any) => {
-            if (w && w.status === 'pending') pendingSize++;
-            else if (w && w.status === 'completed') completedSize++;
-            else if (w && w.status === 'rejected') rejectedSize++;
+            if (w?.status === 'pending') pendingSize++;
+            else if (w?.status === 'completed') completedSize++;
+            else if (w?.status === 'rejected') rejectedSize++;
           });
         }
 
@@ -50,9 +64,8 @@ const AdminDashboard: React.FC = () => {
           });
         }
 
-        const totalUsers = usersSnap.exists() ? usersSnap.size : 0;
         setStats({
-          totalUsers,
+          totalUsers: usersSnap.exists() ? usersSnap.size : 0,
           activeTournaments: activeCount,
           finishedTournaments: finishedCount,
           pendingWithdrawals: pendingSize,
@@ -62,23 +75,27 @@ const AdminDashboard: React.FC = () => {
           totalPromotions: promosSnap.exists() ? promosSnap.size : 0
         });
 
-        // Generate Chart
         if (usersSnap.exists()) {
           const usersList: any[] = [];
           usersSnap.forEach((child) => {
             usersList.push(child.val());
           });
 
-          const days = Array(7).fill(0).map((_, i) => {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            return d;
-          }).reverse();
+          const days = Array(7)
+            .fill(0)
+            .map((_, i) => {
+              const d = new Date();
+              d.setDate(d.getDate() - i);
+              return d;
+            })
+            .reverse();
 
-          const labels = days.map(d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+          const labels = days.map((d) =>
+            d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          );
           const data = Array(7).fill(0);
 
-          usersList.forEach(user => {
+          usersList.forEach((user) => {
             if (user.createdAt) {
               const signupDate = new Date(user.createdAt);
               for (let i = 0; i < 7; i++) {
@@ -92,42 +109,7 @@ const AdminDashboard: React.FC = () => {
             }
           });
 
-          if (chartInstanceRef.current) {
-            chartInstanceRef.current.destroy();
-          }
-
-          if (chartRef.current) {
-            chartInstanceRef.current = new Chart(chartRef.current, {
-              type: 'bar',
-              data: {
-                labels,
-                datasets: [{
-                  label: 'New Users',
-                  data,
-                  backgroundColor: 'rgba(250, 204, 21, 0.7)',
-                  borderColor: 'rgb(250, 204, 21)',
-                  borderWidth: 1
-                }]
-              },
-              options: {
-                responsive: true,
-                plugins: {
-                  legend: { display: false }
-                },
-                scales: {
-                  y: {
-                    beginAtZero: true,
-                    grid: { color: 'rgba(148, 163, 184, 0.1)' },
-                    ticks: { color: '#94A3B8', stepSize: 1 }
-                  },
-                  x: {
-                    grid: { color: 'rgba(148, 163, 184, 0.1)' },
-                    ticks: { color: '#94A3B8' }
-                  }
-                }
-              }
-            });
-          }
+          setChartReadyData({ labels, data });
         }
       } catch (err) {
         console.error('Error loading dashboard stats:', err);
@@ -137,114 +119,175 @@ const AdminDashboard: React.FC = () => {
     };
 
     fetchStats();
+  }, []);
+
+  useEffect(() => {
+    if (loading || !chartReadyData || !chartRef.current) return;
+
+    if (chartInstanceRef.current) {
+      chartInstanceRef.current.destroy();
+    }
+
+    chartInstanceRef.current = new Chart(chartRef.current, {
+      type: 'bar',
+      data: {
+        labels: chartReadyData.labels,
+        datasets: [
+          {
+            label: 'New Users',
+            data: chartReadyData.data,
+            backgroundColor: 'rgba(59, 130, 246, 0.72)',
+            borderColor: 'rgb(96, 165, 250)',
+            borderRadius: 6,
+            borderWidth: 1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(148, 163, 184, 0.08)' },
+            ticks: { color: '#94A3B8', stepSize: 1 }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#94A3B8' }
+          }
+        }
+      }
+    });
 
     return () => {
       if (chartInstanceRef.current) {
         chartInstanceRef.current.destroy();
       }
     };
-  }, []);
+  }, [loading, chartReadyData]);
+
+  const kpis = [
+    {
+      label: 'Total Players',
+      value: stats.totalUsers,
+      icon: Users,
+      chip: 'Registered',
+      color: 'accent' as const
+    },
+    {
+      label: 'Active Matches',
+      value: stats.activeTournaments,
+      icon: Trophy,
+      chip: 'Upcoming / Live',
+      color: 'success' as const
+    },
+    {
+      label: 'Pending Payouts',
+      value: stats.pendingWithdrawals,
+      icon: Clock,
+      chip: 'Needs review',
+      color: 'warning' as const
+    },
+    {
+      label: 'Completed Payouts',
+      value: stats.completedWithdrawals,
+      icon: CheckCircle2,
+      chip: 'Settled',
+      color: 'success' as const
+    },
+    {
+      label: 'Rejected Payouts',
+      value: stats.rejectedWithdrawals,
+      icon: XOctagon,
+      chip: 'Refunded',
+      color: 'danger' as const
+    },
+    {
+      label: 'Esport Games',
+      value: stats.totalGames,
+      icon: Gamepad2,
+      chip: 'Catalog',
+      color: 'default' as const
+    },
+    {
+      label: 'Promotions',
+      value: stats.totalPromotions,
+      icon: Images,
+      chip: 'Banners',
+      color: 'default' as const
+    },
+    {
+      label: 'Finished Matches',
+      value: stats.finishedTournaments,
+      icon: Flag,
+      chip: 'Completed',
+      color: 'default' as const
+    }
+  ];
 
   return (
-    <div className="admin-dashboard-view">
-      <h2 className="mb-4">Dashboard Overview</h2>
-      
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Dashboard Overview
+          </h1>
+          <p className="text-sm text-muted">
+            Live tournament activity, player growth, and payout health across your platform.
+          </p>
+        </div>
+      </div>
+
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 rounded-3xl" />
+          ))}
+        </div>
       ) : (
         <>
-          {/* Stats Cards Row */}
-          <div className="row">
-            {/* Row 1 */}
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-primary shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Total Users</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.totalUsers}</p>
-                  <i className="bi bi-people-fill dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-info shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Active/Upcoming Tournaments</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.activeTournaments}</p>
-                  <i className="bi bi-trophy-fill dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-warning shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Pending Withdrawals</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.pendingWithdrawals}</p>
-                  <i className="bi bi-hourglass-split dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-success shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Completed Withdrawals</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.completedWithdrawals}</p>
-                  <i className="bi bi-check-circle-fill dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            {/* Row 2 */}
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-dark shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Rejected Withdrawals</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.rejectedWithdrawals}</p>
-                  <i className="bi bi-x-octagon-fill dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-secondary shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Total Games</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.totalGames}</p>
-                  <i className="bi bi-controller dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-secondary shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Total Promotions</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.totalPromotions}</p>
-                  <i className="bi bi-images dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-3 col-md-6 mb-4">
-              <div className="card text-bg-secondary shadow-sm h-100">
-                <div className="card-body">
-                  <h5 className="card-title">Finished Tournaments</h5>
-                  <p className="card-text fs-3 fw-bold mb-0">{stats.finishedTournaments}</p>
-                  <i className="bi bi-flag-fill dash-card-icon"></i>
-                </div>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {kpis.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card key={item.label} variant="default" className="gap-3">
+                  <Card.Header className="flex-row items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted">{item.label}</span>
+                    <Chip size="sm" variant="soft" color={item.color}>
+                      {item.chip}
+                    </Chip>
+                  </Card.Header>
+                  <Card.Content className="flex-row items-end justify-between">
+                    <span className="text-3xl font-semibold tracking-tight text-foreground">
+                      {item.value.toLocaleString('en-IN')}
+                    </span>
+                    <Icon className="size-5 text-muted" />
+                  </Card.Content>
+                </Card>
+              );
+            })}
           </div>
 
-          {/* Signups Chart */}
-          <div className="card custom-card p-4 mb-4">
-            <h5 className="card-title mb-3">New User Signups (Last 7 Days)</h5>
-            <div style={{ height: '300px', position: 'relative' }}>
-              <canvas ref={chartRef}></canvas>
-            </div>
-          </div>
+          <Card variant="default" className="gap-4">
+            <Card.Header className="flex-row items-center justify-between">
+              <div>
+                <Card.Title>New Player Signups</Card.Title>
+                <Card.Description>Daily registrations over the last 7 days</Card.Description>
+              </div>
+              <Chip size="sm" variant="soft" color="accent">
+                7 Days
+              </Chip>
+            </Card.Header>
+            <Card.Content>
+              <div className="relative h-72 w-full">
+                <canvas ref={chartRef}></canvas>
+              </div>
+            </Card.Content>
+          </Card>
         </>
       )}
     </div>

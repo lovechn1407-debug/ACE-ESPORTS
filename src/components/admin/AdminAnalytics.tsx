@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
+import { Button, Card, Chip, Skeleton, Spinner, Table } from '@heroui/react';
+import { Activity, Clock, RefreshCw, Wallet } from 'lucide-react';
 
 interface SpenderItem {
   uid: string;
@@ -27,26 +29,23 @@ const AdminAnalytics: React.FC = () => {
   const [spenders, setSpenders] = useState<SpenderItem[]>([]);
   const [activePlayers, setActivePlayers] = useState<ActiveItem[]>([]);
   const [inactiveUsers, setInactiveUsers] = useState<InactiveItem[]>([]);
-  
+
   const [loading, setLoading] = useState(true);
 
   const fetchAnalytics = async () => {
     setLoading(true);
     try {
-      // 1. Fetch all users
       const usersSnap = await get(ref(db, 'users'));
       const usersData = usersSnap.exists() ? usersSnap.val() : {};
 
-      // Helper to get name/email
       const getUserMeta = (uid: string) => {
         const u = usersData[uid];
         return {
           name: u?.displayName || 'Player',
-          email: u?.email || 'N/A'
+          email: u?.email || 'N/A',
         };
       };
 
-      // 2. Fetch completed deposits for Top Spenders
       const depositsSnap = await get(ref(db, 'deposits'));
       const spendersMap: Record<string, number> = {};
       if (depositsSnap.exists()) {
@@ -65,15 +64,14 @@ const AdminAnalytics: React.FC = () => {
         .slice(0, 10);
       setSpenders(sortedSpenders);
 
-      // 3. Fetch tournaments to determine Most Active Players
       const tournamentsSnap = await get(ref(db, 'tournaments'));
       const activeMap: Record<string, number> = {};
       if (tournamentsSnap.exists()) {
-        tournamentsSnap.forEach(child => {
+        tournamentsSnap.forEach((child) => {
           const t = child.val();
           const regs = t.registeredPlayers;
           if (regs) {
-            Object.keys(regs).forEach(uid => {
+            Object.keys(regs).forEach((uid) => {
               activeMap[uid] = (activeMap[uid] || 0) + 1;
             });
           }
@@ -88,7 +86,6 @@ const AdminAnalytics: React.FC = () => {
         .slice(0, 10);
       setActivePlayers(sortedActive);
 
-      // 4. Determine Inactive Users (lastLogin older than 15 days or missing)
       const fifteenDaysAgo = Date.now() - 15 * 24 * 60 * 60 * 1000;
       const inactiveList: InactiveItem[] = [];
       Object.entries(usersData).forEach(([uid, u]: any) => {
@@ -97,14 +94,12 @@ const AdminAnalytics: React.FC = () => {
             uid,
             name: u.displayName || 'Player',
             email: u.email || 'N/A',
-            lastLogin: u.lastLogin
+            lastLogin: u.lastLogin,
           });
         }
       });
-      // Sort: never logged in first, then oldest logins
       inactiveList.sort((a, b) => (a.lastLogin || 0) - (b.lastLogin || 0));
-      setInactiveUsers(inactiveList.slice(0, 15)); // Show top 15 inactive players
-
+      setInactiveUsers(inactiveList.slice(0, 15));
     } catch (err) {
       console.error('Error computing analytics:', err);
     } finally {
@@ -117,124 +112,180 @@ const AdminAnalytics: React.FC = () => {
   }, []);
 
   return (
-    <div className="admin-analytics-view text-start">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>Performance &amp; User Analytics</h2>
-        <button className="btn btn-outline-warning btn-sm" onClick={fetchAnalytics} disabled={loading}>
-          <i className="bi bi-arrow-clockwise me-1"></i> Refresh Data
-        </button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Performance &amp; User Analytics
+          </h1>
+          <p className="text-sm text-muted">
+            Top spenders, most active tournament players, and 15+ day inactive accounts.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onPress={fetchAnalytics}
+          isDisabled={loading}
+        >
+          {loading ? <Spinner size="sm" /> : <RefreshCw size={15} />}
+          Refresh Data
+        </Button>
       </div>
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '400px' }}></div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-96 rounded-2xl" />
+          ))}
+        </div>
       ) : (
-        <div className="row g-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Top Spenders Card */}
-          <div className="col-md-6 col-lg-4">
-            <div className="card custom-card h-100 p-4">
-              <div className="d-flex align-items-center justify-content-between mb-3 border-bottom border-secondary border-opacity-25 pb-2">
-                <h5 className="m-0 text-white">Top Deposit Spenders</h5>
-                <i className="bi bi-wallet2 text-success fs-5"></i>
+          <Card className="h-full">
+            <Card.Header className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <Card.Title>Top Deposit Spenders</Card.Title>
+                <Card.Description>Completed deposits leaderboard</Card.Description>
               </div>
+              <Chip color="success" variant="soft" size="sm">
+                <Wallet size={14} />
+              </Chip>
+            </Card.Header>
+            <Card.Content>
               {spenders.length === 0 ? (
-                <div className="text-secondary text-center py-4 small">No deposit logs found.</div>
+                <p className="py-8 text-center text-sm text-muted">
+                  No deposit logs found.
+                </p>
               ) : (
-                <div className="table-responsive">
-                  <table className="table table-dark table-striped table-sm mb-0 small">
-                    <thead>
-                      <tr>
-                        <th>Player Name</th>
-                        <th className="text-end">Deposits</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {spenders.map(s => (
-                        <tr key={s.uid}>
-                          <td className="text-truncate" style={{ maxWidth: '140px' }} title={s.name}>
-                            <div className="fw-bold">{s.name}</div>
-                            <small className="text-secondary">{s.email}</small>
-                          </td>
-                          <td className="text-end align-middle fw-bold text-success">₹{s.totalDeposit.toLocaleString('en-IN')}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table variant="secondary">
+                  <Table.ScrollContainer>
+                    <Table.Content aria-label="Top deposit spenders">
+                      <Table.Header>
+                        <Table.Column isRowHeader>Player</Table.Column>
+                        <Table.Column className="text-right">Deposits</Table.Column>
+                      </Table.Header>
+                      <Table.Body>
+                        {spenders.map((s) => (
+                          <Table.Row key={s.uid}>
+                            <Table.Cell>
+                              <div className="max-w-[160px] truncate font-medium text-foreground" title={s.name}>
+                                {s.name}
+                              </div>
+                              <div className="max-w-[160px] truncate text-xs text-muted">
+                                {s.email}
+                              </div>
+                            </Table.Cell>
+                            <Table.Cell className="text-right font-semibold text-success tabular-nums">
+                              ₹{s.totalDeposit.toLocaleString('en-IN')}
+                            </Table.Cell>
+                          </Table.Row>
+                        ))}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
+                </Table>
               )}
-            </div>
-          </div>
+            </Card.Content>
+          </Card>
 
           {/* Most Active Players Card */}
-          <div className="col-md-6 col-lg-4">
-            <div className="card custom-card h-100 p-4">
-              <div className="d-flex align-items-center justify-content-between mb-3 border-bottom border-secondary border-opacity-25 pb-2">
-                <h5 className="m-0 text-white">Most Active Players</h5>
-                <i className="bi bi-activity text-warning fs-5"></i>
+          <Card className="h-full">
+            <Card.Header className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <Card.Title>Most Active Players</Card.Title>
+                <Card.Description>Highest tournament participation</Card.Description>
               </div>
+              <Chip color="warning" variant="soft" size="sm">
+                <Activity size={14} />
+              </Chip>
+            </Card.Header>
+            <Card.Content>
               {activePlayers.length === 0 ? (
-                <div className="text-secondary text-center py-4 small">No tournament activities recorded.</div>
+                <p className="py-8 text-center text-sm text-muted">
+                  No tournament activities recorded.
+                </p>
               ) : (
-                <div className="table-responsive">
-                  <table className="table table-dark table-striped table-sm mb-0 small">
-                    <thead>
-                      <tr>
-                        <th>Player Name</th>
-                        <th className="text-end">Matches Joined</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activePlayers.map(p => (
-                        <tr key={p.uid}>
-                          <td className="text-truncate" style={{ maxWidth: '140px' }} title={p.name}>
-                            <div className="fw-bold">{p.name}</div>
-                            <small className="text-secondary">{p.email}</small>
-                          </td>
-                          <td className="text-end align-middle fw-bold text-warning">{p.matchCount} Matches</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table variant="secondary">
+                  <Table.ScrollContainer>
+                    <Table.Content aria-label="Most active players">
+                      <Table.Header>
+                        <Table.Column isRowHeader>Player</Table.Column>
+                        <Table.Column className="text-right">Matches</Table.Column>
+                      </Table.Header>
+                      <Table.Body>
+                        {activePlayers.map((p) => (
+                          <Table.Row key={p.uid}>
+                            <Table.Cell>
+                              <div className="max-w-[160px] truncate font-medium text-foreground" title={p.name}>
+                                {p.name}
+                              </div>
+                              <div className="max-w-[160px] truncate text-xs text-muted">
+                                {p.email}
+                              </div>
+                            </Table.Cell>
+                            <Table.Cell className="text-right">
+                              <Chip color="warning" variant="soft" size="sm">
+                                {p.matchCount} Matches
+                              </Chip>
+                            </Table.Cell>
+                          </Table.Row>
+                        ))}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
+                </Table>
               )}
-            </div>
-          </div>
+            </Card.Content>
+          </Card>
 
           {/* Inactive Players Card */}
-          <div className="col-md-12 col-lg-4">
-            <div className="card custom-card h-100 p-4">
-              <div className="d-flex align-items-center justify-content-between mb-3 border-bottom border-secondary border-opacity-25 pb-2">
-                <h5 className="m-0 text-white">Inactive Players (15d+)</h5>
-                <i className="bi bi-clock-history text-danger fs-5"></i>
+          <Card className="h-full">
+            <Card.Header className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <Card.Title>Inactive Players (15d+)</Card.Title>
+                <Card.Description>Accounts requiring re-engagement</Card.Description>
               </div>
+              <Chip color="danger" variant="soft" size="sm">
+                <Clock size={14} />
+              </Chip>
+            </Card.Header>
+            <Card.Content>
               {inactiveUsers.length === 0 ? (
-                <div className="text-secondary text-center py-4 small">All users are active.</div>
+                <p className="py-8 text-center text-sm text-muted">
+                  All users are active.
+                </p>
               ) : (
-                <div className="table-responsive" style={{ maxHeight: '350px', overflowY: 'auto' }}>
-                  <table className="table table-dark table-striped table-sm mb-0 small">
-                    <thead>
-                      <tr>
-                        <th>Player Details</th>
-                        <th className="text-end">Last Online</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {inactiveUsers.map(u => (
-                        <tr key={u.uid}>
-                          <td>
-                            <div className="fw-bold">{u.name}</div>
-                            <small className="text-secondary">{u.email}</small>
-                          </td>
-                          <td className="text-end align-middle text-secondary">
-                            {u.lastLogin ? new Date(u.lastLogin).toLocaleDateString() : 'Never'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table variant="secondary">
+                  <Table.ScrollContainer className="max-h-96">
+                    <Table.Content aria-label="Inactive players">
+                      <Table.Header>
+                        <Table.Column isRowHeader>Player</Table.Column>
+                        <Table.Column className="text-right">Last Online</Table.Column>
+                      </Table.Header>
+                      <Table.Body>
+                        {inactiveUsers.map((u) => (
+                          <Table.Row key={u.uid}>
+                            <Table.Cell>
+                              <div className="max-w-[160px] truncate font-medium text-foreground" title={u.name}>
+                                {u.name}
+                              </div>
+                              <div className="max-w-[160px] truncate text-xs text-muted">
+                                {u.email}
+                              </div>
+                            </Table.Cell>
+                            <Table.Cell className="text-right text-xs text-muted">
+                              {u.lastLogin ? new Date(u.lastLogin).toLocaleDateString() : 'Never'}
+                            </Table.Cell>
+                          </Table.Row>
+                        ))}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
+                </Table>
               )}
-            </div>
-          </div>
+            </Card.Content>
+          </Card>
         </div>
       )}
     </div>

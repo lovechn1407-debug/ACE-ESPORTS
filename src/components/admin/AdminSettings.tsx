@@ -1,7 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get, set, update, remove } from 'firebase/database';
 import { db } from '../../firebase';
-
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Modal,
+  Select,
+  Separator,
+  Skeleton,
+  Spinner,
+  Switch,
+  Table,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
+import {
+  Cpu,
+  DownloadCloud,
+  PencilLine,
+  Plus,
+  RefreshCw,
+  Save,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 
 interface Coupon {
   code: string;
@@ -16,7 +48,6 @@ interface Coupon {
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminSettings: React.FC = () => {
-  // Global settings state
   const [appName, setAppName] = useState('');
   const [supportContact, setSupportContact] = useState('');
   const [minWithdraw, setMinWithdraw] = useState(50);
@@ -28,14 +59,12 @@ const AdminSettings: React.FC = () => {
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [registrationMode, setRegistrationMode] = useState<'manual' | 'api'>('manual');
   const [announcementText, setAnnouncementText] = useState('');
-  
-  // Policies
+
   const [policyPrivacy, setPolicyPrivacy] = useState('');
   const [policyTerms, setPolicyTerms] = useState('');
   const [policyRefund, setPolicyRefund] = useState('');
   const [policyFairPlay, setPolicyFairPlay] = useState('');
 
-  // Update Now Configs
   const [updateForce, setUpdateForce] = useState(false);
   const [updateAppLink, setUpdateAppLink] = useState('');
   const [updateVersion, setUpdateVersion] = useState('');
@@ -43,8 +72,10 @@ const AdminSettings: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(
+    null
+  );
 
-  // Coupon states
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [showCouponModal, setShowCouponModal] = useState(false);
   const [couponCode, setCouponCode] = useState('');
@@ -60,7 +91,7 @@ const AdminSettings: React.FC = () => {
     try {
       const [settingsSnap, couponsSnap] = await Promise.all([
         get(ref(db, 'settings')),
-        get(ref(db, 'coupons'))
+        get(ref(db, 'coupons')),
       ]);
 
       if (settingsSnap.exists()) {
@@ -91,7 +122,7 @@ const AdminSettings: React.FC = () => {
       if (couponsSnap.exists()) {
         const list = Object.entries(couponsSnap.val()).map(([code, val]: any) => ({
           code,
-          ...val
+          ...val,
         }));
         setCoupons(list);
       } else {
@@ -111,6 +142,7 @@ const AdminSettings: React.FC = () => {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSettings(true);
+    setFeedback(null);
     let finalQrUrl = qrCodeUrl.trim();
 
     try {
@@ -119,7 +151,7 @@ const AdminSettings: React.FC = () => {
         formData.append('image', qrCodeFile);
         const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
           method: 'POST',
-          body: formData
+          body: formData,
         });
         const data = await resp.json();
         if (data.success) {
@@ -149,34 +181,31 @@ const AdminSettings: React.FC = () => {
           forceUpdate: updateForce,
           appLink: updateAppLink.trim(),
           appVersion: updateVersion.trim(),
-          lastHardRefresh: lastHardRefresh
-        }
+          lastHardRefresh: lastHardRefresh,
+        },
       };
 
-      // Use update to preserve other setting subkeys if any
       await update(ref(db, 'settings'), settingsData);
       setQrCodeFile(null);
-      alert('Global configurations saved successfully!');
+      setFeedback({ status: 'success', text: 'Global configurations saved successfully!' });
     } catch (err: any) {
       console.error(err);
-      alert('Save failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Save failed: ' + err.message });
     } finally {
       setSavingSettings(false);
     }
   };
 
-  // Instant toggle — writes maintenanceMode to Firebase immediately (no Save needed)
   const handleToggleMaintenance = async (value: boolean) => {
     setMaintenanceMode(value);
     try {
       await set(ref(db, 'settings/maintenanceMode'), value);
     } catch (err) {
       console.error('Failed to toggle maintenance mode:', err);
-      setMaintenanceMode(!value); // revert on failure
+      setMaintenanceMode(!value);
     }
   };
 
-  // Instant toggle — writes registrationMode to Firebase immediately (no Save needed)
   const handleToggleRegistrationMode = async (value: 'manual' | 'api') => {
     setRegistrationMode(value);
     try {
@@ -186,20 +215,24 @@ const AdminSettings: React.FC = () => {
     }
   };
 
-  // Trigger global hard refresh for all users
   const handleTriggerHardRefresh = async () => {
-    if (!confirm('This will immediately force clear browser caches and refresh the page for all active users. Are you sure you want to trigger this?')) return;
+    if (
+      !confirm(
+        'This will immediately force clear browser caches and refresh the page for all active users. Are you sure you want to trigger this?'
+      )
+    ) {
+      return;
+    }
     try {
       const now = Date.now();
       setLastHardRefresh(now);
       await set(ref(db, 'settings/updateConfig/lastHardRefresh'), now);
-      alert('Hard Refresh command broadcasted successfully!');
+      setFeedback({ status: 'success', text: 'Hard Refresh command broadcasted successfully!' });
     } catch (err: any) {
-      alert('Failed to broadcast refresh command: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Failed to broadcast refresh command: ' + err.message });
     }
   };
 
-  // Coupons creation
   const handleOpenAddCoupon = () => {
     setCouponCode('');
     setCouponDiscType('flat');
@@ -214,11 +247,12 @@ const AdminSettings: React.FC = () => {
     e.preventDefault();
     const code = couponCode.toUpperCase().trim();
     if (!code) {
-      alert('Code is required.');
+      setFeedback({ status: 'danger', text: 'Coupon code is required.' });
       return;
     }
 
     setCouponSaving(true);
+    setFeedback(null);
     try {
       const couponData = {
         discountType: couponDiscType,
@@ -226,15 +260,15 @@ const AdminSettings: React.FC = () => {
         minEntryFee: Number(couponMinFee) || 0,
         maxUses: Number(couponMaxUses) || 100,
         timesUsed: 0,
-        status: couponStatus
+        status: couponStatus,
       };
 
       await set(ref(db, `coupons/${code}`), couponData);
-      alert('Coupon created successfully!');
+      setFeedback({ status: 'success', text: `Coupon "${code}" created successfully!` });
       setShowCouponModal(false);
       fetchAllData();
     } catch (err: any) {
-      alert('Save failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Save failed: ' + err.message });
     } finally {
       setCouponSaving(false);
     }
@@ -244,374 +278,575 @@ const AdminSettings: React.FC = () => {
     if (!confirm(`Are you sure you want to delete coupon "${code}"?`)) return;
     try {
       await remove(ref(db, `coupons/${code}`));
-      alert('Coupon deleted.');
+      setFeedback({ status: 'success', text: `Coupon "${code}" deleted.` });
       fetchAllData();
     } catch (err: any) {
-      alert('Delete failed: ' + err.message);
+      setFeedback({ status: 'danger', text: 'Delete failed: ' + err.message });
     }
   };
 
   return (
-    <div className="admin-settings-view">
-      <h2 className="mb-4">Global Site Settings</h2>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Global Site Settings
+        </h1>
+        <p className="text-sm text-muted">
+          Configure wallet limits, UPI payment destination, registration checks, and promo coupons.
+        </p>
+      </div>
+
+      {feedback && (
+        <Alert status={feedback.status}>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{feedback.text}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <Skeleton className="h-96 rounded-2xl" />
       ) : (
-        <div className="row g-4 text-start">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Settings form */}
-          <div className="col-lg-7">
-            <form onSubmit={handleSaveSettings} className="card custom-card p-4">
-              <h5 className="mb-3 text-white">General Parameters</h5>
-
-              <div className="row g-2 mb-3">
-                <div className="col-md-6">
-                  <label className="form-label">Application Name</label>
-                  <input type="text" className="form-control form-control-sm" value={appName} onChange={(e) => setAppName(e.target.value)} required />
-                </div>
-                <div className="col-md-6">
-                  <label className="form-label">WhatsApp Helpline Contact</label>
-                  <input type="text" className="form-control form-control-sm" value={supportContact} onChange={(e) => setSupportContact(e.target.value)} required />
-                </div>
-              </div>
-
-              <div className="row g-2 mb-3">
-                <div className="col-md-4">
-                  <label className="form-label">Min Withdraw (₹)</label>
-                  <input type="number" className="form-control form-control-sm" value={minWithdraw} onChange={(e) => setMinWithdraw(Number(e.target.value))} required />
-                </div>
-                <div className="col-md-4">
-                  <label className="form-label">Signup Welcome Cash (₹)</label>
-                  <input type="number" className="form-control form-control-sm" value={signupBonus} onChange={(e) => setSignupBonus(Number(e.target.value))} required />
-                </div>
-                <div className="col-md-4">
-                  <label className="form-label">Referral Reward Cash (₹)</label>
-                  <input type="number" className="form-control form-control-sm" value={referralBonus} onChange={(e) => setReferralBonus(Number(e.target.value))} required />
-                </div>
-              </div>
-
-              <div className="form-group mb-3">
-                <label className="form-label">Admin UPI ID</label>
-                <input type="text" className="form-control form-control-sm" value={upiDetails} onChange={(e) => setUpiDetails(e.target.value)} required />
-              </div>
-
-              <div className="row g-2 mb-3">
-                <div className="col-md-7">
-                  <label className="form-label">UPI QR Code Image URL</label>
-                  <input type="url" className="form-control form-control-sm" value={qrCodeUrl} onChange={(e) => setQrCodeUrl(e.target.value)} />
-                </div>
-                <div className="col-md-5">
-                  <label className="form-label">Or Upload New QR File</label>
-                  <input type="file" className="form-control form-control-sm" accept="image/*" onChange={(e) => setQrCodeFile(e.target.files?.[0] || null)} />
-                </div>
-              </div>
-
-              <hr className="border-secondary border-opacity-30" />
-
-              <div className="form-check form-switch mb-3">
-                <input 
-                  type="checkbox" 
-                  className="form-check-input" 
-                  role="switch" 
-                  id="maintModeCheck"
-                  checked={maintenanceMode}
-                  onChange={(e) => handleToggleMaintenance(e.target.checked)}
-                />
-                <label className="form-check-label fw-bold" htmlFor="maintModeCheck" style={{ color: maintenanceMode ? '#ef4444' : '#facc15' }}>
-                  {maintenanceMode
-                    ? <><i className="bi bi-shield-fill-exclamation me-2"></i>Maintenance Mode is ACTIVE — Users are blocked</>  
-                    : <><i className="bi bi-shield-check me-2"></i>Enable Site Maintenance Mode (Blocks Users Panel)</>}
-                </label>
-              </div>
-
-              <div className="form-group mb-3">
-                <label className="form-label">Global Notification/Announcement Headline</label>
-                <textarea 
-                  className="form-control" 
-                  value={announcementText} 
-                  onChange={(e) => setAnnouncementText(e.target.value)}
-                  placeholder="e.g. Join the Diwali Grand Cup and win up to ₹5000 cash prizes today!" 
-                  style={{ minHeight: '60px', fontSize: '0.85rem' }}
-                />
-              </div>
-
-              <hr className="border-secondary border-opacity-30" />
-
-              {/* Registration Mode Toggle */}
-              <div className="mb-4">
-                <h6 className="text-white mb-1">Tournament Registration Mode</h6>
-                <p className="text-secondary mb-3" style={{ fontSize: '0.78rem' }}>
-                  Controls how players register for matches — <strong className="text-white">API mode</strong> fetches the player's nickname, level, rank and ban status from the game server automatically.
-                </p>
-                <div className="reg-mode-toggle-group">
-                  <button
-                    type="button"
-                    className={`reg-mode-btn ${registrationMode === 'manual' ? 'active' : ''}`}
-                    onClick={() => handleToggleRegistrationMode('manual')}
-                  >
-                    <i className="bi bi-pencil-square me-2"></i>
-                    <span>
-                      <strong>Manual</strong>
-                      <small className="d-block">Player types IGN &amp; UID manually</small>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`reg-mode-btn ${registrationMode === 'api' ? 'active api' : ''}`}
-                    onClick={() => handleToggleRegistrationMode('api')}
-                  >
-                    <i className="bi bi-cpu me-2"></i>
-                    <span>
-                      <strong>API Verify</strong>
-                      <small className="d-block">Auto-fetch via UID lookup API</small>
-                    </span>
-                  </button>
-                </div>
-                {registrationMode === 'api' && (
-                  <div className="mt-2 p-2 bg-success bg-opacity-10 border border-success border-opacity-25 rounded-2 small text-success">
-                    <i className="bi bi-check-circle-fill me-1"></i>
-                    API mode active — players must verify their UID before registering.
+          <div className="lg:col-span-7">
+            <Card>
+              <Card.Header>
+                <Card.Title className="flex items-center gap-2">
+                  <Settings size={17} className="text-accent" />
+                  General Parameters &amp; Controls
+                </Card.Title>
+              </Card.Header>
+              <Card.Content>
+                <form onSubmit={handleSaveSettings} className="space-y-6">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <TextField isRequired fullWidth>
+                      <Label>Application Name</Label>
+                      <Input
+                        variant="secondary"
+                        value={appName}
+                        onChange={(e) => setAppName(e.target.value)}
+                      />
+                    </TextField>
+                    <TextField isRequired fullWidth>
+                      <Label>WhatsApp Helpline Contact</Label>
+                      <Input
+                        variant="secondary"
+                        value={supportContact}
+                        onChange={(e) => setSupportContact(e.target.value)}
+                      />
+                    </TextField>
                   </div>
-                )}
-              </div>
-              <hr className="border-secondary border-opacity-30" />
-              
-              {/* App Update & Refresh Manager */}
-              <div className="mb-4">
-                <h6 className="text-white mb-2"><i className="bi bi-cloud-arrow-down-fill text-warning me-2"></i>App Update &amp; Refresh Manager</h6>
-                <p className="text-secondary" style={{ fontSize: '0.78rem' }}>
-                  Manage client app updates and cache maintenance operations.
-                </p>
 
-                <div className="form-check form-switch mb-3">
-                  <input 
-                    type="checkbox" 
-                    className="form-check-input" 
-                    role="switch" 
-                    id="forceUpdateCheck"
-                    checked={updateForce}
-                    onChange={(e) => setUpdateForce(e.target.checked)}
-                  />
-                  <label className="form-check-label fw-semibold text-light small" htmlFor="forceUpdateCheck">
-                    {updateForce 
-                      ? <><span className="text-danger"><i className="bi bi-exclamation-triangle-fill me-1"></i>Force Update Banner is ACTIVE</span></>
-                      : <>Enable Force Update Overlay (Blocks user panel)</>
-                    }
-                  </label>
-                </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <TextField isRequired fullWidth>
+                      <Label>Min Withdraw (₹)</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        value={String(minWithdraw)}
+                        onChange={(e) => setMinWithdraw(Number(e.target.value))}
+                      />
+                    </TextField>
+                    <TextField isRequired fullWidth>
+                      <Label>Signup Welcome Cash (₹)</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        value={String(signupBonus)}
+                        onChange={(e) => setSignupBonus(Number(e.target.value))}
+                      />
+                    </TextField>
+                    <TextField isRequired fullWidth>
+                      <Label>Referral Reward Cash (₹)</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        value={String(referralBonus)}
+                        onChange={(e) => setReferralBonus(Number(e.target.value))}
+                      />
+                    </TextField>
+                  </div>
 
-                <div className="row g-2 mb-3">
-                  <div className="col-md-8">
-                    <label className="form-label small text-secondary">New App Download Link (URL)</label>
-                    <input 
-                      type="url" 
-                      className="form-control form-control-sm" 
-                      placeholder="e.g. https://play.google.com/store/apps/details?id=..." 
-                      value={updateAppLink}
-                      onChange={(e) => setUpdateAppLink(e.target.value)}
+                  <TextField isRequired fullWidth>
+                    <Label>Admin UPI ID</Label>
+                    <Input
+                      variant="secondary"
+                      value={upiDetails}
+                      onChange={(e) => setUpiDetails(e.target.value)}
                     />
+                  </TextField>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                    <div className="sm:col-span-7">
+                      <TextField fullWidth>
+                        <Label>UPI QR Code Image URL</Label>
+                        <Input
+                          variant="secondary"
+                          type="url"
+                          value={qrCodeUrl}
+                          onChange={(e) => setQrCodeUrl(e.target.value)}
+                        />
+                      </TextField>
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-5">
+                      <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        <Upload size={14} className="text-muted" />
+                        Or Upload QR File
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setQrCodeFile(e.target.files?.[0] || null)}
+                        className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-xs text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-default file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                      />
+                    </div>
                   </div>
-                  <div className="col-md-4">
-                    <label className="form-label small text-secondary">Target Version Code</label>
-                    <input 
-                      type="text" 
-                      className="form-control form-control-sm" 
-                      placeholder="e.g. 1.2.0" 
-                      value={updateVersion}
-                      onChange={(e) => setUpdateVersion(e.target.value)}
+
+                  <Separator />
+
+                  <Card variant="secondary">
+                    <Card.Content className="flex flex-row items-center justify-between gap-4 p-4">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                          {maintenanceMode ? (
+                            <ShieldAlert size={16} className="text-danger" />
+                          ) : (
+                            <ShieldCheck size={16} className="text-warning" />
+                          )}
+                          Site Maintenance Mode
+                        </div>
+                        <p className="text-xs text-muted">
+                          {maintenanceMode
+                            ? 'ACTIVE — User portal is currently blocked.'
+                            : 'Toggle to temporarily block the user panel for maintenance.'}
+                        </p>
+                      </div>
+                      <Switch
+                        isSelected={maintenanceMode}
+                        onChange={handleToggleMaintenance}
+                        aria-label="Toggle maintenance mode"
+                      >
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                      </Switch>
+                    </Card.Content>
+                  </Card>
+
+                  <TextField fullWidth>
+                    <Label>Global Notification / Announcement Headline</Label>
+                    <TextArea
+                      variant="secondary"
+                      rows={2}
+                      value={announcementText}
+                      onChange={(e) => setAnnouncementText(e.target.value)}
+                      placeholder="e.g. Join the Diwali Grand Cup and win up to ₹5000 cash prizes today!"
                     />
+                  </TextField>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-foreground">
+                        Tournament Registration Mode
+                      </h2>
+                      <p className="text-xs text-muted">
+                        API mode verifies nickname, level, rank, and ban status via UID lookup
+                        before joining.
+                      </p>
+                    </div>
+                    <Tabs
+                      selectedKey={registrationMode}
+                      onSelectionChange={(k) =>
+                        handleToggleRegistrationMode(String(k) as 'manual' | 'api')
+                      }
+                    >
+                      <Tabs.ListContainer>
+                        <Tabs.List aria-label="Tournament registration mode">
+                          <Tabs.Tab id="manual">
+                            <span className="inline-flex items-center gap-2">
+                              <PencilLine size={14} />
+                              Manual IGN / UID
+                            </span>
+                            <Tabs.Indicator />
+                          </Tabs.Tab>
+                          <Tabs.Tab id="api">
+                            <span className="inline-flex items-center gap-2">
+                              <Cpu size={14} />
+                              API Verify
+                            </span>
+                            <Tabs.Indicator />
+                          </Tabs.Tab>
+                        </Tabs.List>
+                      </Tabs.ListContainer>
+                    </Tabs>
+
+                    {registrationMode === 'api' && (
+                      <Alert status="success">
+                        <Alert.Indicator />
+                        <Alert.Content>
+                          <Alert.Description>
+                            API mode active — players must verify their UID before registering.
+                          </Alert.Description>
+                        </Alert.Content>
+                      </Alert>
+                    )}
                   </div>
-                </div>
 
-                <div className="p-3 bg-dark bg-opacity-40 rounded-3 border border-secondary border-opacity-25 mt-3 text-start">
-                  <h6 className="text-white small mb-1" style={{ fontSize: '0.8rem' }}><i className="bi bi-arrow-clockwise text-warning me-2"></i>Maintenance: Force Hard Refresh</h6>
-                  <p className="text-secondary mb-3" style={{ fontSize: '0.72rem', lineHeight: '1.4' }}>
-                    Clicking this triggers an instant service reload on all connected players' browsers. It clears old site assets from browser cache storage and updates their panel automatically.
-                  </p>
-                  <button 
-                    type="button" 
-                    className="btn btn-warning btn-sm fw-bold px-3"
-                    onClick={handleTriggerHardRefresh}
+                  <Separator />
+
+                  <div className="space-y-4">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <DownloadCloud size={16} className="text-accent" />
+                        App Update &amp; Refresh Manager
+                      </h2>
+                      <p className="text-xs text-muted">
+                        Manage client app updates and force cache invalidation.
+                      </p>
+                    </div>
+
+                    <Card variant="secondary">
+                      <Card.Content className="flex flex-row items-center justify-between gap-4 p-4">
+                        <div className="space-y-0.5">
+                          <div className="text-sm font-medium text-foreground">
+                            Force Update Overlay
+                          </div>
+                          <p className="text-xs text-muted">
+                            {updateForce
+                              ? 'Force Update Banner is ACTIVE on user panel.'
+                              : 'Enable overlay requiring users to download latest app build.'}
+                          </p>
+                        </div>
+                        <Switch
+                          isSelected={updateForce}
+                          onChange={setUpdateForce}
+                          aria-label="Force update overlay"
+                        >
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch>
+                      </Card.Content>
+                    </Card>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                      <div className="sm:col-span-8">
+                        <TextField fullWidth>
+                          <Label>New App Download Link (URL)</Label>
+                          <Input
+                            variant="secondary"
+                            type="url"
+                            placeholder="https://play.google.com/store/apps/details?id=..."
+                            value={updateAppLink}
+                            onChange={(e) => setUpdateAppLink(e.target.value)}
+                          />
+                        </TextField>
+                      </div>
+                      <div className="sm:col-span-4">
+                        <TextField fullWidth>
+                          <Label>Target Version Code</Label>
+                          <Input
+                            variant="secondary"
+                            placeholder="e.g. 1.2.0"
+                            value={updateVersion}
+                            onChange={(e) => setUpdateVersion(e.target.value)}
+                          />
+                        </TextField>
+                      </div>
+                    </div>
+
+                    <Card variant="secondary">
+                      <Card.Content className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div className="space-y-0.5">
+                          <div className="text-sm font-medium text-foreground">
+                            Maintenance: Force Hard Refresh
+                          </div>
+                          <p className="max-w-md text-xs text-muted">
+                            Triggers an instant reload across all active player sessions and clears
+                            stale assets.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onPress={handleTriggerHardRefresh}
+                        >
+                          <RefreshCw size={14} />
+                          Broadcast Hard Refresh
+                        </Button>
+                      </Card.Content>
+                    </Card>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-4">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      Agreement &amp; Policy Editor
+                    </h2>
+
+                    <TextField fullWidth>
+                      <Label>Privacy Policy</Label>
+                      <TextArea
+                        variant="secondary"
+                        rows={3}
+                        className="font-mono text-xs"
+                        value={policyPrivacy}
+                        onChange={(e) => setPolicyPrivacy(e.target.value)}
+                      />
+                    </TextField>
+
+                    <TextField fullWidth>
+                      <Label>Terms and Conditions</Label>
+                      <TextArea
+                        variant="secondary"
+                        rows={3}
+                        className="font-mono text-xs"
+                        value={policyTerms}
+                        onChange={(e) => setPolicyTerms(e.target.value)}
+                      />
+                    </TextField>
+
+                    <TextField fullWidth>
+                      <Label>Refund &amp; Cancellation Policy</Label>
+                      <TextArea
+                        variant="secondary"
+                        rows={3}
+                        className="font-mono text-xs"
+                        value={policyRefund}
+                        onChange={(e) => setPolicyRefund(e.target.value)}
+                      />
+                    </TextField>
+
+                    <TextField fullWidth>
+                      <Label>Fair Play Rules</Label>
+                      <TextArea
+                        variant="secondary"
+                        rows={3}
+                        className="font-mono text-xs"
+                        value={policyFairPlay}
+                        onChange={(e) => setPolicyFairPlay(e.target.value)}
+                      />
+                    </TextField>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    isDisabled={savingSettings}
                   >
-                    <i className="bi bi-lightning-charge-fill me-1"></i> Broadcast Hard Refresh
-                  </button>
-                </div>
-              </div>
-
-              <hr className="border-secondary border-opacity-30" />
-              <h6 className="text-white mb-3">Agreement & Policy Editor</h6>
-              
-              <div className="form-group mb-2">
-                <label className="form-label small text-secondary">Privacy Policy</label>
-                <textarea className="form-control font-monospace" value={policyPrivacy} onChange={(e) => setPolicyPrivacy(e.target.value)} style={{ minHeight: '70px', fontSize: '0.75rem' }} />
-              </div>
-              <div className="form-group mb-2">
-                <label className="form-label small text-secondary">Terms and Conditions</label>
-                <textarea className="form-control font-monospace" value={policyTerms} onChange={(e) => setPolicyTerms(e.target.value)} style={{ minHeight: '70px', fontSize: '0.75rem' }} />
-              </div>
-              <div className="form-group mb-2">
-                <label className="form-label small text-secondary">Refund & Cancellation Policy</label>
-                <textarea className="form-control font-monospace" value={policyRefund} onChange={(e) => setPolicyRefund(e.target.value)} style={{ minHeight: '70px', fontSize: '0.75rem' }} />
-              </div>
-              <div className="form-group mb-3">
-                <label className="form-label small text-secondary">Fair Play Rules</label>
-                <textarea className="form-control font-monospace" value={policyFairPlay} onChange={(e) => setPolicyFairPlay(e.target.value)} style={{ minHeight: '70px', fontSize: '0.75rem' }} />
-              </div>
-
-              <button className="btn-custom btn-custom-primary w-100" type="submit" disabled={savingSettings}>
-                {savingSettings ? 'Saving Settings...' : 'Save Settings'}
-              </button>
-            </form>
+                    {savingSettings ? (
+                      <Spinner size="sm" color="current" />
+                    ) : (
+                      <Save size={15} />
+                    )}
+                    {savingSettings ? 'Saving Settings...' : 'Save Settings'}
+                  </Button>
+                </form>
+              </Card.Content>
+            </Card>
           </div>
 
           {/* Coupons Card */}
-          <div className="col-lg-5 text-start">
-            <div className="card custom-card p-4">
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="m-0 text-white">Promo Coupons</h5>
-                <button className="btn btn-success btn-xs py-1 px-2 text-xs" onClick={handleOpenAddCoupon}>
+          <div className="lg:col-span-5">
+            <Card>
+              <Card.Header className="flex flex-row items-center justify-between gap-3">
+                <div>
+                  <Card.Title className="flex items-center gap-2">
+                    <Tag size={17} className="text-accent" />
+                    Promo Coupons
+                  </Card.Title>
+                  <Card.Description>Entry fee discount codes for tournaments</Card.Description>
+                </div>
+                <Button variant="primary" size="sm" onPress={handleOpenAddCoupon}>
+                  <Plus size={15} />
                   Add
-                </button>
-              </div>
-
-              <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
-                <table className="table table-dark table-striped mb-0 small">
-                  <thead>
-                    <tr>
-                      <th>Code</th>
-                      <th>Discount</th>
-                      <th>Uses</th>
-                      <th>Del</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {coupons.length > 0 ? (
-                      coupons.map(cp => (
-                        <tr key={cp.code}>
-                          <td className="align-middle fw-bold text-warning">{cp.code}</td>
-                          <td className="align-middle">
-                            {cp.discountType === 'percentage' ? `${cp.discountValue}%` : `₹${cp.discountValue}`}
-                          </td>
-                          <td className="align-middle">{cp.timesUsed}/{cp.maxUses}</td>
-                          <td className="align-middle">
-                            <button className="btn btn-sm btn-link text-danger p-0" onClick={() => handleDeleteCoupon(cp.code)}>
-                              <i className="bi bi-trash"></i>
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={4} className="text-center text-secondary py-3">No coupons found.</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                </Button>
+              </Card.Header>
+              <Card.Content className="p-0 sm:p-2">
+                <Table variant="secondary">
+                  <Table.ScrollContainer className="max-h-[540px]">
+                    <Table.Content aria-label="Promo coupons table">
+                      <Table.Header>
+                        <Table.Column isRowHeader>Code</Table.Column>
+                        <Table.Column>Discount</Table.Column>
+                        <Table.Column>Uses</Table.Column>
+                        <Table.Column className="text-right">Action</Table.Column>
+                      </Table.Header>
+                      <Table.Body
+                        renderEmptyState={() => (
+                          <div className="py-10 text-center text-sm text-muted">
+                            No coupons found.
+                          </div>
+                        )}
+                      >
+                        {coupons.map((cp) => (
+                          <Table.Row key={cp.code}>
+                            <Table.Cell className="font-mono font-semibold text-warning">
+                              {cp.code}
+                            </Table.Cell>
+                            <Table.Cell>
+                              <Chip variant="soft" color="accent" size="sm">
+                                {cp.discountType === 'percentage'
+                                  ? `${cp.discountValue}%`
+                                  : `₹${cp.discountValue}`}
+                              </Chip>
+                            </Table.Cell>
+                            <Table.Cell className="text-xs text-muted tabular-nums">
+                              {cp.timesUsed}/{cp.maxUses}
+                            </Table.Cell>
+                            <Table.Cell className="text-right">
+                              <Button
+                                isIconOnly
+                                variant="danger-soft"
+                                size="sm"
+                                aria-label={`Delete ${cp.code}`}
+                                onPress={() => handleDeleteCoupon(cp.code)}
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            </Table.Cell>
+                          </Table.Row>
+                        ))}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
+                </Table>
+              </Card.Content>
+            </Card>
           </div>
         </div>
       )}
 
-      {/* Add Coupon Modal */}
-      {showCouponModal && (
-        <div 
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
-        >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '400px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0">Add Coupon Code</h5>
-              <button className="btn-close btn-close-white" onClick={() => setShowCouponModal(false)}></button>
-            </div>
+      <Modal isOpen={showCouponModal} onOpenChange={(open) => !open && setShowCouponModal(false)}>
+        <Modal.Backdrop>
+          <Modal.Container size="sm">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>Add Coupon Code</Modal.Heading>
+              </Modal.Header>
+              <form onSubmit={handleSaveCoupon}>
+                <Modal.Body className="space-y-4">
+                  <TextField isRequired fullWidth>
+                    <Label>Coupon Code (Uppercase)</Label>
+                    <Input
+                      variant="secondary"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                      placeholder="e.g. WELCOME50"
+                    />
+                  </TextField>
 
-            <form onSubmit={handleSaveCoupon} className="text-start">
-              <div className="form-group">
-                <label className="form-label">Coupon Code (Uppercase)</label>
-                <input 
-                  type="text" 
-                  className="form-control"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. WELCOME50"
-                  required
-                />
-              </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Select
+                      selectedKey={couponDiscType}
+                      onSelectionChange={(k) =>
+                        k && setCouponDiscType(String(k) as 'percentage' | 'flat')
+                      }
+                      fullWidth
+                    >
+                      <Label>Discount Type</Label>
+                      <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                      </Select.Trigger>
+                      <Select.Popover>
+                        <ListBox>
+                          <ListBox.Item id="flat" textValue="Flat Cash (₹)">
+                            Flat Cash (₹)
+                          </ListBox.Item>
+                          <ListBox.Item id="percentage" textValue="Percentage (%)">
+                            Percentage (%)
+                          </ListBox.Item>
+                        </ListBox>
+                      </Select.Popover>
+                    </Select>
 
-              <div className="row g-2 mb-3">
-                <div className="col-6">
-                  <label className="form-label">Discount Type</label>
-                  <select className="form-select form-select-sm" value={couponDiscType} onChange={(e: any) => setCouponDiscType(e.target.value)}>
-                    <option value="flat">Flat Cash (₹)</option>
-                    <option value="percentage">Percentage (%)</option>
-                  </select>
-                </div>
-                <div className="col-6">
-                  <label className="form-label">Discount Value</label>
-                  <input 
-                    type="number" 
-                    className="form-control form-control-sm"
-                    value={couponDiscVal}
-                    onChange={(e) => setCouponDiscVal(Number(e.target.value))}
-                    min="1"
-                    required
-                  />
-                </div>
-              </div>
+                    <TextField isRequired fullWidth>
+                      <Label>Discount Value</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        min={1}
+                        value={String(couponDiscVal)}
+                        onChange={(e) => setCouponDiscVal(Number(e.target.value))}
+                      />
+                    </TextField>
+                  </div>
 
-              <div className="row g-2 mb-4">
-                <div className="col-6">
-                  <label className="form-label">Min Match Fee (₹)</label>
-                  <input 
-                    type="number" 
-                    className="form-control form-control-sm"
-                    value={couponMinFee}
-                    onChange={(e) => setCouponMinFee(Number(e.target.value))}
-                    min="0"
-                    required
-                  />
-                </div>
-                <div className="col-6">
-                  <label className="form-label">Max Uses Limit</label>
-                  <input 
-                    type="number" 
-                    className="form-control form-control-sm"
-                    value={couponMaxUses}
-                    onChange={(e) => setCouponMaxUses(Number(e.target.value))}
-                    min="1"
-                    required
-                  />
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <TextField isRequired fullWidth>
+                      <Label>Min Match Fee (₹)</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        min={0}
+                        value={String(couponMinFee)}
+                        onChange={(e) => setCouponMinFee(Number(e.target.value))}
+                      />
+                    </TextField>
 
-              <div className="form-group mb-4">
-                <label className="form-label">Coupon Status</label>
-                <select className="form-select form-select-sm" value={couponStatus} onChange={(e: any) => setCouponStatus(e.target.value)}>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
+                    <TextField isRequired fullWidth>
+                      <Label>Max Uses Limit</Label>
+                      <Input
+                        variant="secondary"
+                        type="number"
+                        min={1}
+                        value={String(couponMaxUses)}
+                        onChange={(e) => setCouponMaxUses(Number(e.target.value))}
+                      />
+                    </TextField>
+                  </div>
 
-              <div className="d-flex gap-2">
-                <button 
-                  type="button" 
-                  className="btn-custom btn-custom-secondary flex-grow-1" 
-                  onClick={() => setShowCouponModal(false)}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className="btn-custom btn-custom-primary flex-grow-1"
-                  disabled={couponSaving}
-                >
-                  {couponSaving ? 'Creating...' : 'Create'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                  <Select
+                    selectedKey={couponStatus}
+                    onSelectionChange={(k) =>
+                      k && setCouponStatus(String(k) as 'active' | 'inactive')
+                    }
+                    fullWidth
+                  >
+                    <Label>Coupon Status</Label>
+                    <Select.Trigger>
+                      <Select.Value />
+                      <Select.Indicator />
+                    </Select.Trigger>
+                    <Select.Popover>
+                      <ListBox>
+                        <ListBox.Item id="active" textValue="Active">
+                          Active
+                        </ListBox.Item>
+                        <ListBox.Item id="inactive" textValue="Inactive">
+                          Inactive
+                        </ListBox.Item>
+                      </ListBox>
+                    </Select.Popover>
+                  </Select>
+                </Modal.Body>
+                <Modal.Footer className="gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onPress={() => setShowCouponModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" isDisabled={couponSaving}>
+                    {couponSaving && <Spinner size="sm" color="current" />}
+                    {couponSaving ? 'Creating...' : 'Create'}
+                  </Button>
+                </Modal.Footer>
+              </form>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
     </div>
   );
 };

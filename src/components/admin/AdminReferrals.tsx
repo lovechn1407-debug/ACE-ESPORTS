@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ref, get, set, update, runTransaction, push, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
 import { useSettings } from '../../contexts/SettingsContext';
-
+import { Button, Card, Chip, Skeleton, Table, Tabs } from '@heroui/react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 
 interface Referral {
   id: string;
@@ -26,16 +27,17 @@ const AdminReferrals: React.FC = () => {
     try {
       const snapshot = await get(ref(db, 'pendingReferrals'));
       if (snapshot.exists()) {
-        const list = Object.entries(snapshot.val()).map(([id, val]: any) => ({
-          id,
-          ...val
-        })).filter((r: any) => {
-          if (activeTab === 'pending') return r.status === 'pending';
-          if (activeTab === 'completed') return r.status === 'completed';
-          return r.status === 'rejected';
-        });
+        const list = Object.entries(snapshot.val())
+          .map(([id, val]: any) => ({
+            id,
+            ...val
+          }))
+          .filter((r: any) => {
+            if (activeTab === 'pending') return r.status === 'pending';
+            if (activeTab === 'completed') return r.status === 'completed';
+            return r.status === 'rejected';
+          });
 
-        // Sort newest first
         list.sort((a, b) => b.timestamp - a.timestamp);
         setReferrals(list);
       } else {
@@ -52,15 +54,17 @@ const AdminReferrals: React.FC = () => {
     fetchReferrals();
   }, [activeTab]);
 
-  // Approve Referral Credit Payout
   const handleApproveReferral = async (refItem: Referral) => {
     const bonus = settings.referralBonus ?? 5;
-    if (!confirm(`Are you sure you want to approve this referral? This will credit a reward of ₹${bonus} to the referrer (${refItem.referrerEmail}).`)) return;
+    if (
+      !confirm(
+        `Approve this referral and credit ₹${bonus} to ${refItem.referrerEmail}?`
+      )
+    )
+      return;
 
     setActionLoading(true);
-
     try {
-      // Transaction to credit referrer
       const referrerRef = ref(db, `users/${refItem.referrerUid}`);
       await runTransaction(referrerRef, (prof) => {
         if (prof) {
@@ -73,13 +77,11 @@ const AdminReferrals: React.FC = () => {
         return prof;
       });
 
-      // Update status
       const updates: any = {};
       updates[`pendingReferrals/${refItem.id}/status`] = 'completed';
       updates[`pendingReferrals/${refItem.id}/processedAt`] = serverTimestamp();
       await update(ref(db), updates);
 
-      // Create transaction log
       const txKey = push(ref(db, `transactions/${refItem.referrerUid}`)).key;
       await set(ref(db, `transactions/${refItem.referrerUid}/${txKey}`), {
         type: 'referral_bonus',
@@ -89,7 +91,6 @@ const AdminReferrals: React.FC = () => {
         balanceAfter: (await get(ref(db, `users/${refItem.referrerUid}/balance`))).val()
       });
 
-      // Send Notification to referrer
       const notifKey = push(ref(db, `users/${refItem.referrerUid}/notifications`)).key;
       await set(ref(db, `users/${refItem.referrerUid}/notifications/${notifKey}`), {
         title: 'Referral Bonus Credited',
@@ -97,7 +98,6 @@ const AdminReferrals: React.FC = () => {
         timestamp: serverTimestamp()
       });
 
-      alert('Referral bonus approved and credited successfully.');
       fetchReferrals();
     } catch (err: any) {
       console.error(err);
@@ -107,18 +107,14 @@ const AdminReferrals: React.FC = () => {
     }
   };
 
-  // Reject Referral Linkage
   const handleRejectReferral = async (refItem: Referral) => {
-    if (!confirm('Are you sure you want to reject this referral request? No bonus will be paid.')) return;
+    if (!confirm('Reject this referral request? No bonus will be paid.')) return;
     setActionLoading(true);
-
     try {
       const updates: any = {};
       updates[`pendingReferrals/${refItem.id}/status`] = 'rejected';
       updates[`pendingReferrals/${refItem.id}/processedAt`] = serverTimestamp();
       await update(ref(db), updates);
-
-      alert('Referral request rejected.');
       fetchReferrals();
     } catch (err: any) {
       console.error(err);
@@ -129,81 +125,119 @@ const AdminReferrals: React.FC = () => {
   };
 
   return (
-    <div className="admin-referrals-view">
-      <h2 className="mb-4">Referral Audits</h2>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Referral Audits</h1>
+          <p className="text-sm text-muted">Review and approve invite bonuses before crediting wallets.</p>
+        </div>
 
-      {/* Tabs */}
-      <div className="custom-tabs-container">
-        <button className={`tab-btn ${activeTab === 'pending' ? 'active' : ''}`} onClick={() => setActiveTab('pending')}>
-          Pending
-        </button>
-        <button className={`tab-btn ${activeTab === 'completed' ? 'active' : ''}`} onClick={() => setActiveTab('completed')}>
-          Completed
-        </button>
-        <button className={`tab-btn ${activeTab === 'rejected' ? 'active' : ''}`} onClick={() => setActiveTab('rejected')}>
-          Rejected
-        </button>
+        <Tabs
+          selectedKey={activeTab}
+          onSelectionChange={(key) => setActiveTab(key as 'pending' | 'completed' | 'rejected')}
+        >
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Referral status tabs">
+              <Tabs.Tab id="pending">
+                Pending
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="completed">
+                Completed
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="rejected">
+                Rejected
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
       </div>
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <Skeleton className="h-64 rounded-3xl" />
       ) : (
-        <div className="card custom-card">
-          <div className="table-responsive">
-            <table className="table table-dark table-hover mb-0">
-              <thead>
-                <tr>
-                  <th>Date Linked</th>
-                  <th>Inviter (Referrer) Email</th>
-                  <th>Invited Player Email</th>
-                  <th>Bonus Amount</th>
-                  {activeTab === 'pending' && <th>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {referrals.length > 0 ? (
-                  referrals.map(r => {
-                    const dateStr = new Date(r.timestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-                    return (
-                      <tr key={r.id}>
-                        <td className="align-middle small">{dateStr}</td>
-                        <td className="align-middle text-start">{r.referrerEmail}</td>
-                        <td className="align-middle text-start">{r.referredEmail}</td>
-                        <td className="align-middle fw-bold text-accent">₹{settings.referralBonus ?? 5}</td>
-                        {activeTab === 'pending' && (
-                          <td className="align-middle">
-                            <button 
-                              className="btn btn-sm btn-success me-2" 
-                              onClick={() => handleApproveReferral(r)}
-                              disabled={actionLoading}
-                              title="Approve Bonus"
-                            >
-                              <i className="bi bi-check-circle"></i>
-                            </button>
-                            <button 
-                              className="btn btn-sm btn-danger" 
-                              onClick={() => handleRejectReferral(r)}
-                              disabled={actionLoading}
-                              title="Reject Linkage"
-                            >
-                              <i className="bi bi-x-circle"></i>
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={activeTab === 'pending' ? 5 : 4} className="text-center text-secondary py-3">
+        <Card variant="default" className="p-2">
+          <Table variant="secondary">
+            <Table.ScrollContainer>
+              <Table.Content aria-label="Referrals audit table">
+                <Table.Header>
+                  <Table.Column isRowHeader>Date Linked</Table.Column>
+                  <Table.Column>Inviter (Referrer)</Table.Column>
+                  <Table.Column>Invited Player</Table.Column>
+                  <Table.Column>Bonus</Table.Column>
+                  <Table.Column className="text-right">
+                    {activeTab === 'pending' ? 'Actions' : 'Status'}
+                  </Table.Column>
+                </Table.Header>
+                <Table.Body
+                  renderEmptyState={() => (
+                    <div className="py-10 text-center text-sm text-muted">
                       No {activeTab} referrals found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                    </div>
+                  )}
+                >
+                  {referrals.map((r) => (
+                    <Table.Row key={r.id}>
+                      <Table.Cell className="text-xs text-muted">
+                        {new Date(r.timestamp).toLocaleString([], {
+                          dateStyle: 'short',
+                          timeStyle: 'short'
+                        })}
+                      </Table.Cell>
+                      <Table.Cell className="font-medium text-foreground">
+                        {r.referrerEmail}
+                      </Table.Cell>
+                      <Table.Cell className="text-muted">{r.referredEmail}</Table.Cell>
+                      <Table.Cell>
+                        <Chip size="sm" variant="soft" color="warning">
+                          ₹{settings.referralBonus ?? 5}
+                        </Chip>
+                      </Table.Cell>
+                      <Table.Cell>
+                        {activeTab === 'pending' ? (
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isDisabled={actionLoading}
+                              onPress={() => handleApproveReferral(r)}
+                              className="gap-1"
+                            >
+                              <CheckCircle2 className="size-3.5" />
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger-soft"
+                              isDisabled={actionLoading}
+                              onPress={() => handleRejectReferral(r)}
+                              className="gap-1"
+                            >
+                              <XCircle className="size-3.5" />
+                              Reject
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end">
+                            <Chip
+                              size="sm"
+                              variant="soft"
+                              color={activeTab === 'completed' ? 'success' : 'danger'}
+                            >
+                              {activeTab}
+                            </Chip>
+                          </div>
+                        )}
+                      </Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Content>
+            </Table.ScrollContainer>
+          </Table>
+        </Card>
       )}
     </div>
   );

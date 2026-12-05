@@ -507,6 +507,19 @@ const AdminApp: React.FC = () => {
   const [staffVerifyLoading, setStaffVerifyLoading] = useState(false);
 
   useEffect(() => {
+    document.documentElement.classList.add('dark');
+    document.body.classList.add('admin-body', 'dark');
+    const bsLink = document.getElementById('legacy-bootstrap-css') as HTMLLinkElement | null;
+    if (bsLink) bsLink.disabled = true;
+
+    return () => {
+      document.documentElement.classList.remove('dark');
+      document.body.classList.remove('admin-body', 'dark');
+      if (bsLink) bsLink.disabled = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const verifyStaff = async () => {
       if (!currentUser || !loggedInStaff || !org) {
         setIsVerifiedStaff(false);

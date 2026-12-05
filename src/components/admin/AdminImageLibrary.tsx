@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ref, get, push, remove } from 'firebase/database';
 import { db } from '../../firebase';
+import { Button, Card, Chip, Skeleton, Spinner, Tabs } from '@heroui/react';
+import { Check, Copy, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -16,17 +18,14 @@ const AdminImageLibrary: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Avatar Library
   const [avatarLibrary, setAvatarLibrary] = useState<LibraryItem[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
 
-  // Match Banner Library
   const [bannerLibrary, setBannerLibrary] = useState<LibraryItem[]>([]);
   const [bannerUploading, setBannerUploading] = useState(false);
   const bannerFileRef = useRef<HTMLInputElement>(null);
 
-  // Profile Banner Library
   const [profileBanners, setProfileBanners] = useState<LibraryItem[]>([]);
   const [profileBannerUploading, setProfileBannerUploading] = useState(false);
   const profileBannerFileRef = useRef<HTMLInputElement>(null);
@@ -83,8 +82,7 @@ const AdminImageLibrary: React.FC = () => {
     e: React.ChangeEvent<HTMLInputElement>,
     dbPath: string,
     setUploading: React.Dispatch<React.SetStateAction<boolean>>,
-    inputRef: React.RefObject<HTMLInputElement | null>,
-    successMsg: string
+    inputRef: React.RefObject<HTMLInputElement | null>
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -93,7 +91,6 @@ const AdminImageLibrary: React.FC = () => {
       const url = await uploadToImgbb(file);
       await push(ref(db, dbPath), url);
       await fetchAllLibraries();
-      alert(successMsg);
     } catch (err: any) {
       alert('Error: ' + (err.message || 'Upload failed'));
     } finally {
@@ -122,255 +119,183 @@ const AdminImageLibrary: React.FC = () => {
     }
   };
 
-  const showAvatars = activeFilter === 'all' || activeFilter === 'avatars';
-  const showBanners = activeFilter === 'all' || activeFilter === 'banners';
-  const showProfileBanners = activeFilter === 'all' || activeFilter === 'profileBanners';
+  const sections = [
+    {
+      key: 'avatars' as const,
+      title: 'Avatar Library',
+      description: 'Profile avatars available for players to select in their profile.',
+      items: avatarLibrary,
+      dbPath: 'uploads/avatars',
+      uploading: avatarUploading,
+      setUploading: setAvatarUploading,
+      inputRef: avatarFileRef,
+      uploadLabel: 'Upload Avatar',
+      aspectClass: 'aspect-square',
+      gridClass: 'grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9'
+    },
+    {
+      key: 'banners' as const,
+      title: 'Match Banner Library',
+      description: 'Wide banners available when creating or editing tournament matches.',
+      items: bannerLibrary,
+      dbPath: 'uploads/banners',
+      uploading: bannerUploading,
+      setUploading: setBannerUploading,
+      inputRef: bannerFileRef,
+      uploadLabel: 'Upload Match Banner',
+      aspectClass: 'aspect-video',
+      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    },
+    {
+      key: 'profileBanners' as const,
+      title: 'Profile Banner Library',
+      description: 'Background banners players can equip on their profile card.',
+      items: profileBanners,
+      dbPath: 'uploads/profileBanners',
+      uploading: profileBannerUploading,
+      setUploading: setProfileBannerUploading,
+      inputRef: profileBannerFileRef,
+      uploadLabel: 'Upload Profile Banner',
+      aspectClass: 'aspect-video',
+      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    }
+  ];
+
+  const visibleSections = sections.filter(
+    (s) => activeFilter === 'all' || activeFilter === s.key
+  );
 
   return (
-    <div className="admin-image-library-view text-start">
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="m-0 text-white fw-bold d-flex align-items-center gap-2">
-            <i className="bi bi-collection-fill text-warning"></i> Image Library
-          </h2>
-          <p className="text-secondary small m-0 mt-1">
-            Manage avatars, match banners, and profile background banners used across the platform.
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Image Library</h1>
+          <p className="text-sm text-muted">
+            Central media assets for avatars, match banners, and profile backgrounds.
           </p>
         </div>
 
-        <div className="btn-group btn-group-sm" role="group" aria-label="Library filter">
-          {[
-            { id: 'all', label: `All (${avatarLibrary.length + bannerLibrary.length + profileBanners.length})` },
-            { id: 'avatars', label: `Avatars (${avatarLibrary.length})` },
-            { id: 'banners', label: `Match Banners (${bannerLibrary.length})` },
-            { id: 'profileBanners', label: `Profile Banners (${profileBanners.length})` }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`btn ${activeFilter === tab.id ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary text-light'}`}
-              onClick={() => setActiveFilter(tab.id as LibraryCategory)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          selectedKey={activeFilter}
+          onSelectionChange={(k) => setActiveFilter(k as LibraryCategory)}
+        >
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Image category filter">
+              <Tabs.Tab id="all">
+                All ({avatarLibrary.length + bannerLibrary.length + profileBanners.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="avatars">
+                Avatars ({avatarLibrary.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="banners">
+                Match Banners ({bannerLibrary.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="profileBanners">
+                Profile Banners ({profileBanners.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
       </div>
 
       {loading ? (
-        <div className="text-center py-5">
-          <div className="spinner-border text-warning" role="status"></div>
-          <p className="text-secondary small mt-2">Loading image libraries...</p>
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-48 rounded-3xl" />
+          <Skeleton className="h-48 rounded-3xl" />
         </div>
       ) : (
-        <>
-          {/* Avatar Library */}
-          {showAvatars && (
-            <div className="card custom-card p-4 mb-4">
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div className="flex flex-col gap-5">
+          {visibleSections.map((sec) => (
+            <Card key={sec.key} variant="default" className="gap-4">
+              <Card.Header className="flex-row flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h5 className="m-0 text-white">Avatar Library</h5>
-                  <small className="text-secondary">
-                    Images uploaded here are available for users to pick as their profile photo.
-                  </small>
+                  <div className="flex items-center gap-2">
+                    <Card.Title>{sec.title}</Card.Title>
+                    <Chip size="sm" variant="soft">
+                      {sec.items.length}
+                    </Chip>
+                  </div>
+                  <Card.Description>{sec.description}</Card.Description>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-success btn-sm"
-                  onClick={() => avatarFileRef.current?.click()}
-                  disabled={avatarUploading}
+
+                <Button
+                  size="sm"
+                  variant="primary"
+                  isDisabled={sec.uploading}
+                  onPress={() => sec.inputRef.current?.click()}
+                  className="gap-1.5"
                 >
-                  {avatarUploading ? (
-                    <><span className="spinner-border spinner-border-sm me-1"></span>Uploading...</>
+                  {sec.uploading ? (
+                    <Spinner size="sm" color="current" />
                   ) : (
-                    <><i className="bi bi-cloud-upload-fill me-1"></i>Upload Avatar</>
+                    <Upload className="size-3.5" />
                   )}
-                </button>
+                  {sec.uploading ? 'Uploading...' : sec.uploadLabel}
+                </Button>
+
                 <input
-                  ref={avatarFileRef}
+                  ref={sec.inputRef}
                   type="file"
                   accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={(e) =>
-                    handleUpload(e, 'uploads/avatars', setAvatarUploading, avatarFileRef, 'Image added to avatar library!')
-                  }
+                  className="hidden"
+                  onChange={(e) => handleUpload(e, sec.dbPath, sec.setUploading, sec.inputRef)}
                 />
-              </div>
+              </Card.Header>
 
-              {avatarLibrary.length === 0 ? (
-                <div className="text-center text-secondary py-4">
-                  <i className="bi bi-images fs-2 d-block mb-2"></i>
-                  No avatars in the library yet. Upload some for users to choose from.
-                </div>
-              ) : (
-                <div className="avatar-library-admin-grid">
-                  {avatarLibrary.map((img) => (
-                    <div key={img.id} className="avatar-library-admin-item position-relative">
-                      <img src={img.url} alt="Library Avatar" />
-                      <button
-                        type="button"
-                        className="avatar-library-delete-btn"
-                        style={{ right: 34, background: 'rgba(15, 23, 42, 0.85)' }}
-                        onClick={() => handleCopyUrl(img.id, img.url)}
-                        title="Copy URL"
+              <Card.Content>
+                {sec.items.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-sm text-muted">
+                    <ImageIcon className="size-8 opacity-50" />
+                    <span>No images uploaded in {sec.title} yet.</span>
+                  </div>
+                ) : (
+                  <div className={`grid gap-3 ${sec.gridClass}`}>
+                    {sec.items.map((img) => (
+                      <div
+                        key={img.id}
+                        className={`group relative overflow-hidden rounded-2xl bg-surface-secondary ${sec.aspectClass}`}
                       >
-                        <i className={`bi ${copiedId === img.id ? 'bi-check-lg text-success' : 'bi-link-45deg'}`}></i>
-                      </button>
-                      <button
-                        type="button"
-                        className="avatar-library-delete-btn"
-                        onClick={() => handleDelete('uploads/avatars', img.id, 'avatar')}
-                        title="Remove"
-                      >
-                        <i className="bi bi-trash-fill"></i>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Match Banner Library */}
-          {showBanners && (
-            <div className="card custom-card p-4 mb-4">
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                  <h5 className="m-0 text-white">Match Banner Library</h5>
-                  <small className="text-secondary">
-                    Banners uploaded here can be selected when configuring tournament match images.
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-success btn-sm"
-                  onClick={() => bannerFileRef.current?.click()}
-                  disabled={bannerUploading}
-                >
-                  {bannerUploading ? (
-                    <><span className="spinner-border spinner-border-sm me-1"></span>Uploading...</>
-                  ) : (
-                    <><i className="bi bi-cloud-upload-fill me-1"></i>Upload Match Banner</>
-                  )}
-                </button>
-                <input
-                  ref={bannerFileRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={(e) =>
-                    handleUpload(e, 'uploads/banners', setBannerUploading, bannerFileRef, 'Banner added to library!')
-                  }
-                />
-              </div>
-
-              {bannerLibrary.length === 0 ? (
-                <div className="text-center text-secondary py-4">
-                  <i className="bi bi-image fs-2 d-block mb-2"></i>
-                  No match banners yet. Upload wide/landscape images for matches.
-                </div>
-              ) : (
-                <div className="banner-library-admin-grid">
-                  {bannerLibrary.map((img) => (
-                    <div key={img.id} className="banner-library-admin-item position-relative">
-                      <img src={img.url} alt="Match Banner" />
-                      <button
-                        type="button"
-                        className="avatar-library-delete-btn"
-                        style={{ right: 34, background: 'rgba(15, 23, 42, 0.85)' }}
-                        onClick={() => handleCopyUrl(img.id, img.url)}
-                        title="Copy URL"
-                      >
-                        <i className={`bi ${copiedId === img.id ? 'bi-check-lg text-success' : 'bi-link-45deg'}`}></i>
-                      </button>
-                      <button
-                        type="button"
-                        className="avatar-library-delete-btn"
-                        onClick={() => handleDelete('uploads/banners', img.id, 'match banner')}
-                        title="Remove"
-                      >
-                        <i className="bi bi-trash-fill"></i>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Profile Banner Library */}
-          {showProfileBanners && (
-            <div className="card custom-card p-4">
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                  <h5 className="m-0 text-white">Profile Banner Library</h5>
-                  <small className="text-secondary">
-                    Banners uploaded here are available for users to pick as their profile backgrounds.
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-success btn-sm"
-                  onClick={() => profileBannerFileRef.current?.click()}
-                  disabled={profileBannerUploading}
-                >
-                  {profileBannerUploading ? (
-                    <><span className="spinner-border spinner-border-sm me-1"></span>Uploading...</>
-                  ) : (
-                    <><i className="bi bi-cloud-upload-fill me-1"></i>Upload Profile Banner</>
-                  )}
-                </button>
-                <input
-                  ref={profileBannerFileRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={(e) =>
-                    handleUpload(
-                      e,
-                      'uploads/profileBanners',
-                      setProfileBannerUploading,
-                      profileBannerFileRef,
-                      'Profile banner added to library!'
-                    )
-                  }
-                />
-              </div>
-
-              {profileBanners.length === 0 ? (
-                <div className="text-center text-secondary py-4">
-                  <i className="bi bi-image fs-2 d-block mb-2"></i>
-                  No profile banners yet. Upload wide/landscape images for user profiles.
-                </div>
-              ) : (
-                <div className="banner-library-admin-grid">
-                  {profileBanners.map((img) => (
-                    <div key={img.id} className="banner-library-admin-item position-relative">
-                      <img src={img.url} alt="Profile Banner" />
-                      <button
-                        type="button"
-                        className="avatar-library-delete-btn"
-                        style={{ right: 34, background: 'rgba(15, 23, 42, 0.85)' }}
-                        onClick={() => handleCopyUrl(img.id, img.url)}
-                        title="Copy URL"
-                      >
-                        <i className={`bi ${copiedId === img.id ? 'bi-check-lg text-success' : 'bi-link-45deg'}`}></i>
-                      </button>
-                      <button
-                        type="button"
-                        className="avatar-library-delete-btn"
-                        onClick={() => handleDelete('uploads/profileBanners', img.id, 'profile banner')}
-                        title="Remove"
-                      >
-                        <i className="bi bi-trash-fill"></i>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </>
+                        <img
+                          src={img.url}
+                          alt={sec.title}
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/70 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => handleCopyUrl(img.id, img.url)}
+                            aria-label="Copy image URL"
+                          >
+                            {copiedId === img.id ? (
+                              <Check className="size-3.5 text-success" />
+                            ) : (
+                              <Copy className="size-3.5" />
+                            )}
+                          </Button>
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="danger"
+                            onPress={() => handleDelete(sec.dbPath, img.id, sec.title)}
+                            aria-label="Delete image"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card.Content>
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );
