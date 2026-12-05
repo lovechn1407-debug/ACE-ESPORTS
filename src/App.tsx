@@ -4,6 +4,7 @@ import { auth, db } from './firebase';
 import { ref, onValue, get, set } from 'firebase/database';
 import { useAuth } from './contexts/AuthContext';
 import { useSettings } from './contexts/SettingsContext';
+import { syncPortalStylesheets } from './utils/stylesheetManager';
 import MasterPanel from './components/admin/MasterPanel';
 
 // Common Components
@@ -508,20 +509,17 @@ const AdminApp: React.FC = () => {
 
   useLayoutEffect(() => {
     document.documentElement.classList.add('dark');
+    document.documentElement.setAttribute('data-theme', 'dark');
     document.body.classList.add('admin-body', 'dark');
-    const bsLink = document.getElementById('legacy-bootstrap-css') as HTMLLinkElement | null;
-    const idxLink = document.getElementById('legacy-index-css') as HTMLLinkElement | null;
-    const heroLink = document.getElementById('admin-heroui-css') as HTMLLinkElement | null;
-    if (bsLink) bsLink.disabled = true;
-    if (idxLink) idxLink.disabled = true;
-    if (heroLink) heroLink.disabled = false;
+    document.body.setAttribute('data-theme', 'dark');
+    syncPortalStylesheets(true);
 
     return () => {
       document.documentElement.classList.remove('dark');
+      document.documentElement.removeAttribute('data-theme');
       document.body.classList.remove('admin-body', 'dark');
-      if (bsLink) bsLink.disabled = false;
-      if (idxLink) idxLink.disabled = false;
-      if (heroLink) heroLink.disabled = true;
+      document.body.removeAttribute('data-theme');
+      syncPortalStylesheets(false);
     };
   }, []);
 
