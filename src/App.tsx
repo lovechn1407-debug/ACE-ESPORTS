@@ -55,6 +55,7 @@ const PlayerApp: React.FC = () => {
   
   // Policy Modal
   const [policyModal, setPolicyModal] = useState<{ title: string; content: string } | null>(null);
+  const [showBannedPopup, setShowBannedPopup] = useState(false);
 
   // Deep-link triggers from Home to Tournaments modal
   const [initialSelectedTournamentId, setInitialSelectedTournamentId] = useState<string | null>(null);
@@ -353,24 +354,45 @@ const PlayerApp: React.FC = () => {
             width: '100%',
             background: '#DC2626',
             color: '#FFFFFF',
-            padding: '9px 14px',
-            fontSize: '0.8rem',
+            padding: '8px 12px',
+            fontSize: '0.82rem',
             fontWeight: 600,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
+            justifyContent: 'space-between',
             gap: '8px',
-            textAlign: 'center',
             borderRadius: 0,
             zIndex: 1025,
             boxShadow: '0 2px 10px rgba(220, 38, 38, 0.35)',
           }}
         >
-          <i className="bi bi-exclamation-octagon-fill" style={{ flexShrink: 0 }}></i>
-          <span>
-            Your account has been blocked
-            {userProfile.blockReason ? ` — Reason: ${userProfile.blockReason}` : ' by administration.'}
-          </span>
+          <span style={{ width: '28px', flexShrink: 0 }} aria-hidden="true" />
+          <div className="d-flex align-items-center justify-content-center gap-2 text-center" style={{ flex: 1 }}>
+            <i className="bi bi-exclamation-octagon-fill" style={{ flexShrink: 0 }}></i>
+            <span>Your account has been banned.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBannedPopup(true)}
+            aria-label="View ban reason and appeal helpline"
+            title="View ban details and support helpline"
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '6px',
+              border: '1px solid rgba(255, 255, 255, 0.35)',
+              background: 'rgba(0, 0, 0, 0.2)',
+              color: '#FFFFFF',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+              padding: 0,
+            }}
+          >
+            <i className="bi bi-chevron-right" style={{ fontSize: '0.9rem' }}></i>
+          </button>
         </div>
       )}
 
@@ -534,6 +556,98 @@ const PlayerApp: React.FC = () => {
               {policyModal.content}
             </div>
             <button className="btn-custom btn-custom-secondary w-100 mt-4" onClick={() => setPolicyModal(null)}>Close</button>
+          </div>
+        </div>
+      )}
+
+      {/* OVERLAY: Banned Account Details & Appeal Helpline Modal */}
+      {isBlocked && showBannedPopup && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)' }}
+          onClick={() => setShowBannedPopup(false)}
+        >
+          <div
+            className="custom-card p-4 mx-3 text-start"
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h5 className="modal-title m-0 d-flex align-items-center gap-2 text-danger">
+                <i className="bi bi-shield-exclamation"></i>
+                <span>Account Banned</span>
+              </h5>
+              <button
+                type="button"
+                className="btn-close btn-close-white"
+                aria-label="Close"
+                onClick={() => setShowBannedPopup(false)}
+              ></button>
+            </div>
+
+            <div
+              className="p-3 rounded mb-3"
+              style={{
+                background: 'rgba(220, 38, 38, 0.12)',
+                border: '1px solid rgba(220, 38, 38, 0.35)',
+              }}
+            >
+              <div className="small text-uppercase fw-semibold mb-1" style={{ color: '#FCA5A5', letterSpacing: '0.04em', fontSize: '0.72rem' }}>
+                Ban Reason
+              </div>
+              <div className="text-white small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
+                {userProfile?.blockReason?.trim() || 'Violation of platform rules / administrator action.'}
+              </div>
+            </div>
+
+            <div
+              className="p-3 rounded"
+              style={{
+                background: 'rgba(59, 130, 246, 0.1)',
+                border: '1px solid rgba(59, 130, 246, 0.3)',
+              }}
+            >
+              <div className="small text-uppercase fw-semibold mb-1 d-flex align-items-center gap-2" style={{ color: '#93C5FD', letterSpacing: '0.04em', fontSize: '0.72rem' }}>
+                <i className="bi bi-headset"></i>
+                <span>Support Helpline (Appeal)</span>
+              </div>
+              {settings.supportContact?.trim() ? (
+                <div className="d-flex flex-column gap-2">
+                  <div className="text-white small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, wordBreak: 'break-word' }}>
+                    {settings.supportContact.trim()}
+                  </div>
+                  {/^https?:\/\//i.test(settings.supportContact.trim()) && (
+                    <a
+                      href={settings.supportContact.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-sm btn-outline-info align-self-start d-inline-flex align-items-center gap-2 mt-1"
+                    >
+                      <i className="bi bi-box-arrow-up-right"></i>
+                      <span>Contact Support</span>
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="text-secondary small" style={{ lineHeight: 1.5 }}>
+                  Please contact your tournament administrator via the official support channel to appeal this ban.
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="btn-custom btn-custom-secondary w-100 mt-4"
+              onClick={() => setShowBannedPopup(false)}
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
