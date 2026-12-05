@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { isBanActive } from '../../utils/banStatus';
 
 interface HeaderProps {
   title?: string;
@@ -19,7 +20,7 @@ const Header: React.FC<HeaderProps> = ({
 }) => {
   const { userProfile, isAdmin } = useAuth();
   const { settings } = useSettings();
-  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+  const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
 
   return (
     <header className="app-header">
@@ -66,25 +67,16 @@ const Header: React.FC<HeaderProps> = ({
               className="wallet-chip"
               disabled={isBlocked}
               onClick={() => !isBlocked && onNavigateSection && onNavigateSection('wallet-section')}
-              style={
-                isBlocked
-                  ? {
-                      background: 'rgba(239, 68, 68, 0.16)',
-                      border: '1px solid rgba(239, 68, 68, 0.5)',
-                      boxShadow: 'none',
-                      cursor: 'not-allowed',
-                    }
-                  : undefined
-              }
+              style={isBlocked ? { cursor: 'not-allowed' } : undefined}
               title={isBlocked ? 'Wallet disabled: Account blocked' : 'Open Wallet'}
             >
               <i
                 className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet-fill'}
-                style={isBlocked ? { color: '#EF4444' } : undefined}
+                style={isBlocked ? { color: '#DC2626' } : undefined}
               ></i>
               <span
                 className="wallet-chip-amount"
-                style={isBlocked ? { color: '#EF4444' } : undefined}
+                style={isBlocked ? { color: '#DC2626' } : undefined}
               >
                 ₹{userProfile.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
               </span>

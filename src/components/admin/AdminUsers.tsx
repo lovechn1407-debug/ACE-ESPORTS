@@ -22,13 +22,16 @@ import {
 } from '@heroui/react';
 import {
   ArrowLeftRight,
+  Clock,
   Lock,
   Settings2,
+  ShieldAlert,
   Trash2,
   Unlock,
   Users,
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { formatBanCountdown, isBanActive, isTemporaryBanActive } from '../../utils/banStatus';
 
 interface UserProfile {
   uid: string;
@@ -41,7 +44,10 @@ interface UserProfile {
   referralCode?: string;
   referredBy?: string;
   status?: 'active' | 'blocked' | 'deleted';
+  banType?: 'permanent' | 'temporary';
+  blockUntil?: number | null;
   blockReason?: string;
+  blockedAt?: number;
   createdAt?: number;
   totalMatches?: number;
   wonMatches?: number;
@@ -82,9 +88,20 @@ const AdminUsers: React.FC = () => {
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'danger' } | null>(null);
 
   const [showBlockModal, setShowBlockModal] = useState(false);
+  const [banTypeInput, setBanTypeInput] = useState<'permanent' | 'temporary'>('permanent');
+  const [banDaysInput, setBanDaysInput] = useState('1');
+  const [banHoursInput, setBanHoursInput] = useState('0');
+  const [banMinutesInput, setBanMinutesInput] = useState('0');
   const [blockReasonInput, setBlockReasonInput] = useState('');
   const [blockModalErr, setBlockModalErr] = useState('');
   const [blockSubmitting, setBlockSubmitting] = useState(false);
+
+  const getTempBanDurationMs = () => {
+    const days = Math.max(0, parseInt(banDaysInput, 10) || 0);
+    const hours = Math.max(0, parseInt(banHoursInput, 10) || 0);
+    const minutes = Math.max(0, parseInt(banMinutesInput, 10) || 0);
+    return ((days * 24 + hours) * 60 + minutes) * 60 * 1000;
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -121,9 +138,13 @@ const AdminUsers: React.FC = () => {
 
   const handleToggleBlock = async () => {
     if (!canBlock || !selectedUser) return;
-    const isCurrentlyBlocked = selectedUser.status === 'blocked';
+    const isCurrentlyBlocked = isBanActive(selectedUser);
 
     if (!isCurrentlyBlocked) {
+      setBanTypeInput('permanent');
+      setBanDaysInput('1');
+      setBanHoursInput('0');
+      setBanMinutesInput('0');
       setBlockReasonInput('');
       setBlockModalErr('');
       setShowBlockModal(true);
@@ -137,6 +158,8 @@ const AdminUsers: React.FC = () => {
     try {
       await update(ref(db, `users/${selectedUser.uid}`), {
         status: 'active',
+        banType: null,
+        blockUntil: null,
         blockReason: null,
         blockedAt: null,
       });
@@ -151,7 +174,13 @@ const AdminUsers: React.FC = () => {
         });
       }
 
-      const updated = { ...selectedUser, status: 'active', blockReason: undefined } as UserProfile;
+      const updated = {
+        ...selectedUser,
+        status: 'active',
+        banType: undefined,
+        blockUntil: null,
+        blockReason: undefined,
+      } as UserProfile;
       setSelectedUser(updated);
       setUsers((prev) => prev.map((u) => (u.uid === selectedUser.uid ? updated : u)));
       setAdjustMsg({ text: 'Player unblocked and notified.', type: 'success' });
@@ -169,20 +198,34 @@ const AdminUsers: React.FC = () => {
       return;
     }
 
+    const durationMs = getTempBanDurationMs();
+    if (banTypeInput === 'temporary' && durationMs <= 0) {
+      setBlockModalErr('Please set a duration greater than 0 for a Time Lifting Ban.');
+      return;
+    }
+
+    const blockUntil = banTypeInput === 'temporary' ? Date.now() + durationMs : null;
+
     setBlockSubmitting(true);
     setBlockModalErr('');
     try {
       await update(ref(db, `users/${selectedUser.uid}`), {
         status: 'blocked',
+        banType: banTypeInput,
+        blockUntil,
         blockReason: reason,
         blockedAt: serverTimestamp(),
       });
 
       const notifKey = push(ref(db, `users/${selectedUser.uid}/notifications`)).key;
       if (notifKey) {
+        const message =
+          banTypeInput === 'temporary' && blockUntil
+            ? `Your account has been temporarily blocked for ${formatBanCountdown(blockUntil)} (until ${new Date(blockUntil).toLocaleString()}). Reason: ${reason}`
+            : `Your account has been permanently blocked by the administrator. Reason: ${reason}`;
         await set(ref(db, `users/${selectedUser.uid}/notifications/${notifKey}`), {
-          title: 'Account Blocked',
-          message: `Your account has been blocked by the administrator. Reason: ${reason}`,
+          title: banTypeInput === 'temporary' ? 'Temporary Account Ban' : 'Account Permanently Blocked',
+          message,
           timestamp: serverTimestamp(),
         });
       }
@@ -194,15 +237,30 @@ const AdminUsers: React.FC = () => {
         actor: loggedInStaff?.id || auth.currentUser?.email || 'admin',
         actorType: loggedInStaff ? 'staff' : 'admin',
         event: 'block_player',
-        description: `Blocked player ${selectedUser.displayName}. Reason: ${reason}`,
+        description:
+          banTypeInput === 'temporary' && blockUntil
+            ? `Temporarily banned player ${selectedUser.displayName} until ${new Date(blockUntil).toLocaleString()}. Reason: ${reason}`
+            : `Permanently blocked player ${selectedUser.displayName}. Reason: ${reason}`,
         targetUser: selectedUser.uid,
         timestamp: Date.now(),
       }).catch(() => {});
 
-      const updated = { ...selectedUser, status: 'blocked', blockReason: reason } as UserProfile;
+      const updated = {
+        ...selectedUser,
+        status: 'blocked',
+        banType: banTypeInput,
+        blockUntil,
+        blockReason: reason,
+      } as UserProfile;
       setSelectedUser(updated);
       setUsers((prev) => prev.map((u) => (u.uid === selectedUser.uid ? updated : u)));
-      setAdjustMsg({ text: 'Player blocked and notified with reason.', type: 'success' });
+      setAdjustMsg({
+        text:
+          banTypeInput === 'temporary'
+            ? 'Player temporarily banned and notified.'
+            : 'Player permanently blocked and notified.',
+        type: 'success',
+      });
       setShowBlockModal(false);
     } catch (err: any) {
       setBlockModalErr('Block failed: ' + err.message);
@@ -413,13 +471,25 @@ const AdminUsers: React.FC = () => {
                             ₹{u.balance?.toFixed(2) || '0.00'}
                           </Table.Cell>
                           <Table.Cell>
-                            <Chip
-                              color={u.status === 'blocked' ? 'danger' : 'success'}
-                              variant="soft"
-                              size="sm"
-                            >
-                              {(u.status || 'active').toUpperCase()}
-                            </Chip>
+                            {(() => {
+                              const activeBan = isBanActive(u);
+                              const tempBan = isTemporaryBanActive(u);
+                              return (
+                                <Chip
+                                  color={tempBan ? 'warning' : activeBan ? 'danger' : 'success'}
+                                  variant="soft"
+                                  size="sm"
+                                >
+                                  {tempBan
+                                    ? 'TIME BAN'
+                                    : activeBan
+                                      ? 'PERM BAN'
+                                      : u.status === 'deleted'
+                                        ? 'DELETED'
+                                        : 'ACTIVE'}
+                                </Chip>
+                              );
+                            })()}
                           </Table.Cell>
                           <Table.Cell className="text-right">
                             {canViewDetails ? (
@@ -505,11 +575,23 @@ const AdminUsers: React.FC = () => {
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-muted">Status</span>
                             <Chip
-                              color={selectedUser.status === 'blocked' ? 'danger' : 'success'}
+                              color={
+                                isTemporaryBanActive(selectedUser)
+                                  ? 'warning'
+                                  : isBanActive(selectedUser)
+                                    ? 'danger'
+                                    : 'success'
+                              }
                               variant="soft"
                               size="sm"
                             >
-                              {selectedUser.status?.toUpperCase() || 'ACTIVE'}
+                              {isTemporaryBanActive(selectedUser)
+                                ? 'TIME LIFTING BAN'
+                                : isBanActive(selectedUser)
+                                  ? 'PERMANENT BAN'
+                                  : selectedUser.status === 'deleted'
+                                    ? 'DELETED'
+                                    : 'ACTIVE'}
                             </Chip>
                           </div>
                           <div className="flex justify-between gap-2">
@@ -524,12 +606,37 @@ const AdminUsers: React.FC = () => {
                               {selectedUser.referredBy || 'N/A'}
                             </span>
                           </div>
-                          {selectedUser.status === 'blocked' && selectedUser.blockReason && (
-                            <div className="rounded-lg bg-danger/10 px-2.5 py-2 text-danger">
-                              <span className="block text-[11px] font-semibold uppercase">
-                                Block Reason
-                              </span>
-                              <span>{selectedUser.blockReason}</span>
+                          {isBanActive(selectedUser) && (
+                            <div
+                              className={`rounded-lg px-2.5 py-2 ${
+                                isTemporaryBanActive(selectedUser)
+                                  ? 'bg-warning/10 text-warning'
+                                  : 'bg-danger/10 text-danger'
+                              }`}
+                            >
+                              {isTemporaryBanActive(selectedUser) &&
+                                typeof selectedUser.blockUntil === 'number' && (
+                                  <div className="mb-1.5 border-b border-warning/20 pb-1.5">
+                                    <span className="block text-[11px] font-semibold uppercase">
+                                      Time Left ({formatBanCountdown(selectedUser.blockUntil)})
+                                    </span>
+                                    <span className="text-[11px] opacity-90">
+                                      Lifts on{' '}
+                                      {new Date(selectedUser.blockUntil).toLocaleString(undefined, {
+                                        dateStyle: 'medium',
+                                        timeStyle: 'short',
+                                      })}
+                                    </span>
+                                  </div>
+                                )}
+                              {selectedUser.blockReason && (
+                                <>
+                                  <span className="block text-[11px] font-semibold uppercase">
+                                    Block Reason
+                                  </span>
+                                  <span>{selectedUser.blockReason}</span>
+                                </>
+                              )}
                             </div>
                           )}
                         </Card.Content>
@@ -590,16 +697,16 @@ const AdminUsers: React.FC = () => {
                       <Card.Content className="flex flex-row flex-wrap gap-2">
                         {canBlock && (
                           <Button
-                            variant={selectedUser.status === 'blocked' ? 'primary' : 'danger'}
+                            variant={isBanActive(selectedUser) ? 'primary' : 'danger'}
                             size="sm"
                             onPress={handleToggleBlock}
                           >
-                            {selectedUser.status === 'blocked' ? (
+                            {isBanActive(selectedUser) ? (
                               <Unlock size={14} />
                             ) : (
                               <Lock size={14} />
                             )}
-                            {selectedUser.status === 'blocked'
+                            {isBanActive(selectedUser)
                               ? 'Unblock Player'
                               : 'Suspend / Block Player'}
                           </Button>
@@ -759,9 +866,144 @@ const AdminUsers: React.FC = () => {
                     </Alert>
                   )}
 
+                  <div className="space-y-2">
+                    <Label>Ban Type</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBanTypeInput('permanent');
+                          setBlockModalErr('');
+                        }}
+                        className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition ${
+                          banTypeInput === 'permanent'
+                            ? 'border-danger bg-danger/15 text-danger'
+                            : 'border-default bg-default/20 text-foreground hover:bg-default/30'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-semibold">
+                          <ShieldAlert size={14} />
+                          Permanent Ban
+                        </span>
+                        <span className="text-[11px] opacity-75">
+                          Blocked until manually unblocked
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBanTypeInput('temporary');
+                          setBlockModalErr('');
+                        }}
+                        className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition ${
+                          banTypeInput === 'temporary'
+                            ? 'border-warning bg-warning/15 text-warning'
+                            : 'border-default bg-default/20 text-foreground hover:bg-default/30'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-semibold">
+                          <Clock size={14} />
+                          Time Lifting Ban
+                        </span>
+                        <span className="text-[11px] opacity-75">
+                          Countdown timer auto-lifts ban
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {banTypeInput === 'temporary' && (
+                    <div className="space-y-3 rounded-xl border border-warning/35 bg-warning/10 p-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: '1h', d: '0', h: '1', m: '0' },
+                          { label: '6h', d: '0', h: '6', m: '0' },
+                          { label: '12h', d: '0', h: '12', m: '0' },
+                          { label: '1d', d: '1', h: '0', m: '0' },
+                          { label: '3d', d: '3', h: '0', m: '0' },
+                          { label: '7d', d: '7', h: '0', m: '0' },
+                          { label: '30d', d: '30', h: '0', m: '0' },
+                        ].map((preset) => (
+                          <Button
+                            key={preset.label}
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            className="h-6 px-2 text-xs"
+                            onPress={() => {
+                              setBanDaysInput(preset.d);
+                              setBanHoursInput(preset.h);
+                              setBanMinutesInput(preset.m);
+                              setBlockModalErr('');
+                            }}
+                          >
+                            {preset.label}
+                          </Button>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <TextField fullWidth>
+                          <Label className="text-xs">Days</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            variant="secondary"
+                            value={banDaysInput}
+                            onChange={(e) => {
+                              setBanDaysInput(e.target.value);
+                              setBlockModalErr('');
+                            }}
+                          />
+                        </TextField>
+                        <TextField fullWidth>
+                          <Label className="text-xs">Hours</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={23}
+                            variant="secondary"
+                            value={banHoursInput}
+                            onChange={(e) => {
+                              setBanHoursInput(e.target.value);
+                              setBlockModalErr('');
+                            }}
+                          />
+                        </TextField>
+                        <TextField fullWidth>
+                          <Label className="text-xs">Minutes</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={59}
+                            variant="secondary"
+                            value={banMinutesInput}
+                            onChange={(e) => {
+                              setBanMinutesInput(e.target.value);
+                              setBlockModalErr('');
+                            }}
+                          />
+                        </TextField>
+                      </div>
+
+                      {getTempBanDurationMs() > 0 && (
+                        <div className="text-xs text-warning tabular-nums">
+                          Timer: <strong>{formatBanCountdown(Date.now() + getTempBanDurationMs())}</strong>{' '}
+                          (lifts{' '}
+                          {new Date(Date.now() + getTempBanDurationMs()).toLocaleString(undefined, {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })}
+                          )
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <p className="text-xs text-muted">
                     Enter the reason for blocking this player. They will immediately receive a
-                    notification with this reason and see it at the top of the app.
+                    notification and can view it from the top banner.
                   </p>
 
                   <div className="flex flex-wrap gap-1.5">

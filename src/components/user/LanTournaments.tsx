@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ref, get, set, update, push, remove, onValue, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { isBanActive } from '../../utils/banStatus';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -78,7 +79,7 @@ const uploadToImgbb = async (file: File): Promise<string> => {
 
 const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
   const { currentUser, userProfile, isAdmin } = useAuth();
-  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+  const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
 
   const [tournaments, setTournaments] = useState<LanTournament[]>([]);
   const [userApps, setUserApps] = useState<Record<string, UserLanAppState>>({});

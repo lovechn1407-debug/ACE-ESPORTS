@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { isBanActive } from '../../utils/banStatus';
 
 interface BottomNavProps {
   activeSection: string;
@@ -8,7 +9,7 @@ interface BottomNavProps {
 
 const BottomNav: React.FC<BottomNavProps> = ({ activeSection, onSelectSection }) => {
   const { userProfile, isAdmin } = useAuth();
-  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+  const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
 
   return (
     <nav className="bottom-nav">

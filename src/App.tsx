@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { auth, db } from './firebase';
-import { ref, onValue, get, set } from 'firebase/database';
+import { ref, onValue, get, set, update, push, serverTimestamp } from 'firebase/database';
 import { useAuth } from './contexts/AuthContext';
 import { useSettings } from './contexts/SettingsContext';
 import { syncPortalStylesheets } from './utils/stylesheetManager';
+import { isBanActive, isTemporaryBanActive, formatBanCountdown } from './utils/banStatus';
 import MasterPanel from './components/admin/MasterPanel';
 
 // Common Components
@@ -56,12 +57,71 @@ const PlayerApp: React.FC = () => {
   // Policy Modal
   const [policyModal, setPolicyModal] = useState<{ title: string; content: string } | null>(null);
   const [showBannedPopup, setShowBannedPopup] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const autoLiftedUntilRef = useRef<number | null>(null);
 
   // Deep-link triggers from Home to Tournaments modal
   const [initialSelectedTournamentId, setInitialSelectedTournamentId] = useState<string | null>(null);
   const [initialModalType, setInitialModalType] = useState<'rules' | 'players' | 'idpass' | null>(null);
 
-  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+  const isBlocked = Boolean(isBanActive(userProfile, nowMs) && !isAdmin);
+  const isTempBan = Boolean(isTemporaryBanActive(userProfile, nowMs) && !isAdmin);
+  const tempBanCountdown =
+    isTempBan && typeof userProfile?.blockUntil === 'number'
+      ? formatBanCountdown(userProfile.blockUntil, nowMs)
+      : '';
+
+  useEffect(() => {
+    if (
+      userProfile?.status !== 'blocked' ||
+      userProfile?.banType !== 'temporary' ||
+      typeof userProfile?.blockUntil !== 'number'
+    ) {
+      return;
+    }
+
+    const tick = () => setNowMs(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [userProfile?.status, userProfile?.banType, userProfile?.blockUntil]);
+
+  useEffect(() => {
+    if (
+      !currentUser ||
+      userProfile?.status !== 'blocked' ||
+      userProfile?.banType !== 'temporary' ||
+      typeof userProfile?.blockUntil !== 'number' ||
+      nowMs < userProfile.blockUntil ||
+      autoLiftedUntilRef.current === userProfile.blockUntil
+    ) {
+      return;
+    }
+
+    autoLiftedUntilRef.current = userProfile.blockUntil;
+    (async () => {
+      try {
+        await update(ref(db, `users/${currentUser.uid}`), {
+          status: 'active',
+          banType: null,
+          blockUntil: null,
+          blockReason: null,
+          blockedAt: null,
+        });
+        const notifKey = push(ref(db, `users/${currentUser.uid}/notifications`)).key;
+        if (notifKey) {
+          await set(ref(db, `users/${currentUser.uid}/notifications/${notifKey}`), {
+            title: 'Ban Timer Expired',
+            message: 'Your temporary account suspension timer has ended. Full access has been restored.',
+            timestamp: serverTimestamp(),
+          });
+        }
+        setShowBannedPopup(false);
+      } catch (err) {
+        console.error('Failed to auto-lift expired ban:', err);
+      }
+    })();
+  }, [currentUser, userProfile?.status, userProfile?.banType, userProfile?.blockUntil, nowMs]);
 
   useEffect(() => {
     if (isBlocked && activeView === 'wallet') {
@@ -367,9 +427,18 @@ const PlayerApp: React.FC = () => {
           }}
         >
           <span style={{ width: '28px', flexShrink: 0 }} aria-hidden="true" />
-          <div className="d-flex align-items-center justify-content-center gap-2 text-center" style={{ flex: 1 }}>
+          <div className="d-flex align-items-center justify-content-center gap-2 text-center flex-wrap" style={{ flex: 1 }}>
             <i className="bi bi-exclamation-octagon-fill" style={{ flexShrink: 0 }}></i>
-            <span>Your account has been banned.</span>
+            {isTempBan ? (
+              <span>
+                Your account is banned &bull;{' '}
+                <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
+                  {tempBanCountdown}
+                </span>
+              </span>
+            ) : (
+              <span>Your account has been permanently banned.</span>
+            )}
           </div>
           <button
             type="button"
@@ -579,10 +648,26 @@ const PlayerApp: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0 d-flex align-items-center gap-2 text-danger">
-                <i className="bi bi-shield-exclamation"></i>
-                <span>Account Banned</span>
-              </h5>
+              <div className="d-flex align-items-center gap-2 flex-wrap">
+                <h5 className="modal-title m-0 d-flex align-items-center gap-2 text-danger">
+                  <i className="bi bi-shield-exclamation"></i>
+                  <span>Account Banned</span>
+                </h5>
+                <span
+                  className="badge"
+                  style={{
+                    background: isTempBan ? 'rgba(245, 158, 11, 0.2)' : 'rgba(220, 38, 38, 0.22)',
+                    color: isTempBan ? '#FCD34D' : '#FCA5A5',
+                    border: isTempBan
+                      ? '1px solid rgba(245, 158, 11, 0.45)'
+                      : '1px solid rgba(220, 38, 38, 0.45)',
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {isTempBan ? 'Time Lifting Ban' : 'Permanent Ban'}
+                </span>
+              </div>
               <button
                 type="button"
                 className="btn-close btn-close-white"
@@ -590,6 +675,41 @@ const PlayerApp: React.FC = () => {
                 onClick={() => setShowBannedPopup(false)}
               ></button>
             </div>
+
+            {isTempBan && typeof userProfile?.blockUntil === 'number' && (
+              <div
+                className="p-3 rounded mb-3 text-center"
+                style={{
+                  background: 'rgba(245, 158, 11, 0.12)',
+                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                }}
+              >
+                <div
+                  className="small text-uppercase fw-semibold mb-1 d-flex align-items-center justify-content-center gap-2"
+                  style={{ color: '#FCD34D', letterSpacing: '0.05em', fontSize: '0.72rem' }}
+                >
+                  <i className="bi bi-hourglass-split"></i>
+                  <span>Time Left Until Ban Lifts</span>
+                </div>
+                <div
+                  className="text-white fw-bold"
+                  style={{
+                    fontSize: '1.35rem',
+                    fontVariantNumeric: 'tabular-nums',
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  {tempBanCountdown}
+                </div>
+                <div className="text-secondary mt-1" style={{ fontSize: '0.72rem' }}>
+                  Lifts on{' '}
+                  {new Date(userProfile.blockUntil).toLocaleString(undefined, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </div>
+              </div>
+            )}
 
             <div
               className="p-3 rounded mb-3"

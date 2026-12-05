@@ -16,6 +16,8 @@ export interface UserProfile {
   referralCode?: string;
   referredBy?: string;
   status?: 'active' | 'blocked' | 'deleted';
+  banType?: 'permanent' | 'temporary';
+  blockUntil?: number | null;
   blockReason?: string;
   blockedAt?: number;
   totalMatches?: number;
@@ -89,6 +91,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 profileData.bonusCash = 0;
               } catch (err) {
                 console.error('Failed to auto-repair admin balance:', err);
+              }
+            }
+
+            // Auto-lift expired Time Lifting ban when timestamp is reached
+            if (
+              profileData.status === 'blocked' &&
+              profileData.banType === 'temporary' &&
+              typeof profileData.blockUntil === 'number' &&
+              profileData.blockUntil <= Date.now()
+            ) {
+              try {
+                await update(userProfileRef, {
+                  status: 'active',
+                  banType: null,
+                  blockUntil: null,
+                  blockReason: null,
+                  blockedAt: null,
+                });
+                profileData.status = 'active';
+                profileData.banType = undefined;
+                profileData.blockUntil = null;
+                profileData.blockReason = undefined;
+                profileData.blockedAt = undefined;
+              } catch (err) {
+                console.error('Failed to auto-lift expired temporary ban:', err);
               }
             }
 

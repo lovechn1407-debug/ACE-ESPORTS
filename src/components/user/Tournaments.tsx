@@ -10,6 +10,7 @@ import {
 } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { isBanActive } from '../../utils/banStatus';
 import MatchResultsModal from './MatchResultsModal';
 import type { BannedItem } from '../../utils/ffItemSearch';
 
@@ -65,7 +66,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
   initialModalType = null
 }) => {
   const { currentUser, userProfile, isAdmin } = useAuth();
-  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+  const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
 
   useEffect(() => {
     console.log('Loading matches for', gameName, 'back action:', !!onBack);
@@ -421,7 +422,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTourney || !currentUser || !userProfile) return;
-    if (userProfile.status === 'blocked') {
+    if (isBanActive(userProfile)) {
       setJoinMsg('Your account is blocked by administration and cannot join matches.');
       return;
     }
@@ -481,7 +482,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       }
       await runTransaction(userRef, (profData) => {
         if (!profData) throw new Error('User profile not found.');
-        if (profData.status === 'blocked') {
+        if (isBanActive(profData)) {
           throw new Error('Your account has been blocked by administration.');
         }
         if ((profData.balance || 0) < totalFee) throw new Error('Insufficient balance.');

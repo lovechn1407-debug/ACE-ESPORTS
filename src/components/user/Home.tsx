@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { isBanActive } from '../../utils/banStatus';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -59,7 +60,7 @@ const Home: React.FC<HomeProps> = ({
   onNavigateTab
 }) => {
   const { userProfile, isAdmin } = useAuth();
-  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+  const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [myContests, setMyContests] = useState<Tournament[]>([]);

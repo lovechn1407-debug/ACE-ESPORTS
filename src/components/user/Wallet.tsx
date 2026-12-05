@@ -3,6 +3,7 @@ import { ref, get, push, set, runTransaction, serverTimestamp, query, orderByChi
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { isBanActive } from '../../utils/banStatus';
 
 interface Transaction {
   id: string;
@@ -137,7 +138,7 @@ const Wallet: React.FC = () => {
   };
 
   const handleRechargeSubmit = async () => {
-    if (userProfile?.status === 'blocked') {
+    if (isBanActive(userProfile)) {
       setRechargeError('This account has been blocked by administration.');
       return;
     }
@@ -232,7 +233,7 @@ const Wallet: React.FC = () => {
       const userRef = ref(db, `users/${currentUser.uid}`);
       const txResult = await runTransaction(userRef, (profData) => {
         if (profData) {
-          if (profData.status === 'blocked') {
+          if (isBanActive(profData)) {
             throw new Error('This account has been blocked by administration.');
           }
           if ((profData.winningCash || 0) >= amount) {

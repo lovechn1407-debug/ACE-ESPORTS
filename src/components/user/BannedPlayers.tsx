@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
+import { isBanActive } from '../../utils/banStatus';
 
 interface BannedPlayer {
   uid: string;
@@ -38,7 +39,7 @@ const BannedPlayers: React.FC<BannedPlayersProps> = ({ onBack }) => {
         const list: BannedPlayer[] = [];
         if (snap.exists()) {
           Object.entries(snap.val()).forEach(([uid, val]: any) => {
-            if (val && val.status === 'blocked') {
+            if (val && isBanActive(val)) {
               list.push({
                 uid,
                 displayName: val.displayName || 'Unnamed Player',
