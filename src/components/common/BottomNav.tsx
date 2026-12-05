@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface BottomNavProps {
   activeSection: string;
@@ -6,6 +7,9 @@ interface BottomNavProps {
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({ activeSection, onSelectSection }) => {
+  const { userProfile, isAdmin } = useAuth();
+  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
+
   return (
     <nav className="bottom-nav">
       <button 
@@ -18,9 +22,12 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeSection, onSelectSection })
 
       <button 
         className={`nav-item ${activeSection === 'wallet-section' ? 'active' : ''}`}
-        onClick={() => onSelectSection('wallet-section')}
+        disabled={isBlocked}
+        onClick={() => !isBlocked && onSelectSection('wallet-section')}
+        style={isBlocked ? { opacity: 0.42, cursor: 'not-allowed' } : undefined}
+        title={isBlocked ? 'Wallet disabled: Account blocked' : 'Wallet'}
       >
-        <i className="bi bi-wallet-fill"></i>
+        <i className={isBlocked ? 'bi bi-lock-fill text-danger' : 'bi bi-wallet-fill'}></i>
         <span>Wallet</span>
       </button>
 

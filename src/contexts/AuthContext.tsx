@@ -16,6 +16,8 @@ export interface UserProfile {
   referralCode?: string;
   referredBy?: string;
   status?: 'active' | 'blocked' | 'deleted';
+  blockReason?: string;
+  blockedAt?: number;
   totalMatches?: number;
   wonMatches?: number;
   photoURL?: string;

@@ -64,7 +64,8 @@ const Tournaments: React.FC<TournamentsProps> = ({
   initialSelectedTournamentId = null,
   initialModalType = null
 }) => {
-  const { currentUser, userProfile } = useAuth();
+  const { currentUser, userProfile, isAdmin } = useAuth();
+  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
 
   useEffect(() => {
     console.log('Loading matches for', gameName, 'back action:', !!onBack);
@@ -393,6 +394,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
   // Open Join Form Modal
   const handleOpenJoin = (t: Tournament) => {
+    if (isBlocked) return;
     if (!currentUser) {
       alert('Please login to join.');
       return;
@@ -808,11 +810,21 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             </>
                           ) : t.status === 'upcoming' ? (
                             <button 
-                              className="btn-custom btn-custom-accent btn-sm btn-join"
+                              className={`btn-custom btn-sm btn-join ${isBlocked ? 'btn-custom-secondary btn-disabled' : 'btn-custom-accent'}`}
                               onClick={() => handleOpenJoin(t)}
-                              disabled={isFull}
+                              disabled={isFull || isBlocked}
+                              title={isBlocked ? 'Joining disabled: Account blocked' : undefined}
                             >
-                              {isFull ? 'Match Full' : `₹${t.entryFee} Join`}
+                              {isBlocked ? (
+                                <>
+                                  <i className="bi bi-lock-fill me-1"></i>
+                                  {`₹${t.entryFee} Join`}
+                                </>
+                              ) : isFull ? (
+                                'Match Full'
+                              ) : (
+                                `₹${t.entryFee} Join`
+                              )}
                             </button>
                           ) : (
                             <button 

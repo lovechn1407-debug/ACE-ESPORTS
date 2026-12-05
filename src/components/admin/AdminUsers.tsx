@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get, set, update, remove, runTransaction, push, serverTimestamp } from 'firebase/database';
-import { db } from '../../firebase';
+import { auth, db } from '../../firebase';
 import {
   Alert,
   Avatar,
@@ -17,6 +17,7 @@ import {
   Skeleton,
   Spinner,
   Table,
+  TextArea,
   TextField,
 } from '@heroui/react';
 import {
@@ -40,6 +41,7 @@ interface UserProfile {
   referralCode?: string;
   referredBy?: string;
   status?: 'active' | 'blocked' | 'deleted';
+  blockReason?: string;
   createdAt?: number;
   totalMatches?: number;
   wonMatches?: number;
@@ -79,6 +81,11 @@ const AdminUsers: React.FC = () => {
   const [adjustMsg, setAdjustMsg] = useState<{ text: string; type: 'success' | 'danger' } | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'danger' } | null>(null);
 
+  const [showBlockModal, setShowBlockModal] = useState(false);
+  const [blockReasonInput, setBlockReasonInput] = useState('');
+  const [blockModalErr, setBlockModalErr] = useState('');
+  const [blockSubmitting, setBlockSubmitting] = useState(false);
+
   const fetchUsers = async () => {
     setLoading(true);
     try {
@@ -114,24 +121,93 @@ const AdminUsers: React.FC = () => {
 
   const handleToggleBlock = async () => {
     if (!canBlock || !selectedUser) return;
-    const nextStatus = selectedUser.status === 'blocked' ? 'active' : 'blocked';
+    const isCurrentlyBlocked = selectedUser.status === 'blocked';
 
-    if (
-      !confirm(
-        `Are you sure you want to ${nextStatus === 'blocked' ? 'Block' : 'Unblock'} ${selectedUser.displayName}?`
-      )
-    ) {
+    if (!isCurrentlyBlocked) {
+      setBlockReasonInput('');
+      setBlockModalErr('');
+      setShowBlockModal(true);
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to Unblock ${selectedUser.displayName}?`)) {
       return;
     }
 
     try {
-      await update(ref(db, `users/${selectedUser.uid}`), { status: nextStatus });
-      const updated = { ...selectedUser, status: nextStatus } as UserProfile;
+      await update(ref(db, `users/${selectedUser.uid}`), {
+        status: 'active',
+        blockReason: null,
+        blockedAt: null,
+      });
+
+      const notifKey = push(ref(db, `users/${selectedUser.uid}/notifications`)).key;
+      if (notifKey) {
+        await set(ref(db, `users/${selectedUser.uid}/notifications/${notifKey}`), {
+          title: 'Account Unblocked',
+          message:
+            'Your account suspension has been lifted by the administrator. You can now join matches and use wallet features.',
+          timestamp: serverTimestamp(),
+        });
+      }
+
+      const updated = { ...selectedUser, status: 'active', blockReason: undefined } as UserProfile;
       setSelectedUser(updated);
       setUsers((prev) => prev.map((u) => (u.uid === selectedUser.uid ? updated : u)));
-      setAdjustMsg({ text: `User status updated to ${nextStatus}.`, type: 'success' });
+      setAdjustMsg({ text: 'Player unblocked and notified.', type: 'success' });
     } catch (err: any) {
       setAdjustMsg({ text: 'Action failed: ' + err.message, type: 'danger' });
+    }
+  };
+
+  const handleConfirmBlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canBlock || !selectedUser) return;
+    const reason = blockReasonInput.trim();
+    if (!reason) {
+      setBlockModalErr('Please enter a reason for blocking this player.');
+      return;
+    }
+
+    setBlockSubmitting(true);
+    setBlockModalErr('');
+    try {
+      await update(ref(db, `users/${selectedUser.uid}`), {
+        status: 'blocked',
+        blockReason: reason,
+        blockedAt: serverTimestamp(),
+      });
+
+      const notifKey = push(ref(db, `users/${selectedUser.uid}/notifications`)).key;
+      if (notifKey) {
+        await set(ref(db, `users/${selectedUser.uid}/notifications/${notifKey}`), {
+          title: 'Account Blocked',
+          message: `Your account has been blocked by the administrator. Reason: ${reason}`,
+          timestamp: serverTimestamp(),
+        });
+      }
+
+      const logRef = push(ref(db, 'adminLogs'));
+      const loggedInStaffStr = sessionStorage.getItem('loggedInStaff');
+      const loggedInStaff = loggedInStaffStr ? JSON.parse(loggedInStaffStr) : null;
+      await set(logRef, {
+        actor: loggedInStaff?.id || auth.currentUser?.email || 'admin',
+        actorType: loggedInStaff ? 'staff' : 'admin',
+        event: 'block_player',
+        description: `Blocked player ${selectedUser.displayName}. Reason: ${reason}`,
+        targetUser: selectedUser.uid,
+        timestamp: Date.now(),
+      }).catch(() => {});
+
+      const updated = { ...selectedUser, status: 'blocked', blockReason: reason } as UserProfile;
+      setSelectedUser(updated);
+      setUsers((prev) => prev.map((u) => (u.uid === selectedUser.uid ? updated : u)));
+      setAdjustMsg({ text: 'Player blocked and notified with reason.', type: 'success' });
+      setShowBlockModal(false);
+    } catch (err: any) {
+      setBlockModalErr('Block failed: ' + err.message);
+    } finally {
+      setBlockSubmitting(false);
     }
   };
 
@@ -448,6 +524,14 @@ const AdminUsers: React.FC = () => {
                               {selectedUser.referredBy || 'N/A'}
                             </span>
                           </div>
+                          {selectedUser.status === 'blocked' && selectedUser.blockReason && (
+                            <div className="rounded-lg bg-danger/10 px-2.5 py-2 text-danger">
+                              <span className="block text-[11px] font-semibold uppercase">
+                                Block Reason
+                              </span>
+                              <span>{selectedUser.blockReason}</span>
+                            </div>
+                          )}
                         </Card.Content>
                       </Card>
 
@@ -644,6 +728,94 @@ const AdminUsers: React.FC = () => {
                   </Modal.Body>
                 </>
               )}
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+
+      {/* Block Player Reason Modal */}
+      <Modal
+        isOpen={showBlockModal}
+        onOpenChange={(open) => !open && setShowBlockModal(false)}
+      >
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md">
+            <Modal.Dialog className="sm:max-w-md">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading className="flex items-center gap-2 text-danger">
+                  <Lock size={16} />
+                  Block Player — {selectedUser?.displayName}
+                </Modal.Heading>
+              </Modal.Header>
+              <form onSubmit={handleConfirmBlockSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <Modal.Body className="space-y-4 pt-2">
+                  {blockModalErr && (
+                    <Alert status="danger">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Description>{blockModalErr}</Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  )}
+
+                  <p className="text-xs text-muted">
+                    Enter the reason for blocking this player. They will immediately receive a
+                    notification with this reason and see it at the top of the app.
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      'Hacking / Cheating detected',
+                      'Teaming up in solo match',
+                      'Fake UTR / Payment fraud',
+                      'Abusive / Toxic behavior',
+                      'Multiple accounts violation',
+                    ].map((preset) => (
+                      <Button
+                        key={preset}
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        className="h-7 px-2.5 text-xs"
+                        onPress={() => {
+                          setBlockReasonInput(preset);
+                          setBlockModalErr('');
+                        }}
+                      >
+                        {preset}
+                      </Button>
+                    ))}
+                  </div>
+
+                  <TextField isRequired fullWidth>
+                    <Label>Block Reason (sent to player)</Label>
+                    <TextArea
+                      variant="secondary"
+                      rows={3}
+                      value={blockReasonInput}
+                      onChange={(e) => {
+                        setBlockReasonInput(e.target.value);
+                        setBlockModalErr('');
+                      }}
+                      placeholder="Explain why this player is being blocked..."
+                    />
+                  </TextField>
+                </Modal.Body>
+                <Modal.Footer className="gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onPress={() => setShowBlockModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="danger" isDisabled={blockSubmitting}>
+                    {blockSubmitting && <Spinner size="sm" color="current" />}
+                    {blockSubmitting ? 'Blocking...' : 'Confirm Block & Notify'}
+                  </Button>
+                </Modal.Footer>
+              </form>
             </Modal.Dialog>
           </Modal.Container>
         </Modal.Backdrop>

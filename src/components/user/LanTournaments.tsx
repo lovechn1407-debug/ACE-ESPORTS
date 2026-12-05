@@ -77,7 +77,8 @@ const uploadToImgbb = async (file: File): Promise<string> => {
 };
 
 const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
-  const { currentUser, userProfile } = useAuth();
+  const { currentUser, userProfile, isAdmin } = useAuth();
+  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
 
   const [tournaments, setTournaments] = useState<LanTournament[]>([]);
   const [userApps, setUserApps] = useState<Record<string, UserLanAppState>>({});
@@ -233,6 +234,7 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
   }, [liveMatch, activeTournament]);
 
   const openApplyModal = (t: LanTournament) => {
+    if (isBlocked) return;
     if (!currentUser) {
       alert('You must be logged in to apply.');
       return;
@@ -536,9 +538,12 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
                         {!appStatus && (
                           <button
                             type="button"
-                            className="btn-custom btn-custom-accent btn-sm"
+                            className={`btn-custom btn-sm ${isBlocked ? 'btn-custom-secondary btn-disabled' : 'btn-custom-accent'}`}
+                            disabled={isBlocked}
                             onClick={() => openApplyModal(t)}
+                            title={isBlocked ? 'Applying disabled: Account blocked' : undefined}
                           >
+                            {isBlocked && <i className="bi bi-lock-fill me-1"></i>}
                             Apply
                           </button>
                         )}

@@ -17,8 +17,9 @@ const Header: React.FC<HeaderProps> = ({
   onNavigateSection,
   onOpenNotifications,
 }) => {
-  const { userProfile } = useAuth();
+  const { userProfile, isAdmin } = useAuth();
   const { settings } = useSettings();
+  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
 
   return (
     <header className="app-header">
@@ -63,10 +64,28 @@ const Header: React.FC<HeaderProps> = ({
 
             <button
               className="wallet-chip"
-              onClick={() => onNavigateSection && onNavigateSection('wallet-section')}
+              disabled={isBlocked}
+              onClick={() => !isBlocked && onNavigateSection && onNavigateSection('wallet-section')}
+              style={
+                isBlocked
+                  ? {
+                      background: 'rgba(239, 68, 68, 0.16)',
+                      border: '1px solid rgba(239, 68, 68, 0.5)',
+                      boxShadow: 'none',
+                      cursor: 'not-allowed',
+                    }
+                  : undefined
+              }
+              title={isBlocked ? 'Wallet disabled: Account blocked' : 'Open Wallet'}
             >
-              <i className="bi bi-wallet-fill"></i>
-              <span className="wallet-chip-amount">
+              <i
+                className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet-fill'}
+                style={isBlocked ? { color: '#EF4444' } : undefined}
+              ></i>
+              <span
+                className="wallet-chip-amount"
+                style={isBlocked ? { color: '#EF4444' } : undefined}
+              >
                 ₹{userProfile.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
               </span>
             </button>

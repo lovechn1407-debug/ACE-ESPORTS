@@ -58,7 +58,8 @@ const Home: React.FC<HomeProps> = ({
   onOpenIdPass,
   onNavigateTab
 }) => {
-  const { userProfile } = useAuth();
+  const { userProfile, isAdmin } = useAuth();
+  const isBlocked = Boolean(userProfile?.status === 'blocked' && !isAdmin);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [myContests, setMyContests] = useState<Tournament[]>([]);
@@ -230,14 +231,21 @@ const Home: React.FC<HomeProps> = ({
           <span className="badge-new-neon">FREE</span>
         </div>
 
-        <div className="action-grid-card border-green" onClick={() => onNavigateTab('wallet')}>
+        <div
+          className={`action-grid-card ${isBlocked ? 'border-danger opacity-50' : 'border-green'}`}
+          onClick={() => { if (!isBlocked) onNavigateTab('wallet'); }}
+          style={isBlocked ? { cursor: 'not-allowed' } : undefined}
+          title={isBlocked ? 'Deposit disabled: Account blocked' : 'Add money to wallet'}
+        >
           <div className="card-glare"></div>
-          <div className="action-card-header text-green">
-            <i className="bi bi-wallet2"></i>
+          <div className={`action-card-header ${isBlocked ? 'text-danger' : 'text-green'}`}>
+            <i className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet2'}></i>
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Deposit</h6>
-            <p className="action-card-desc">Add money to wallet</p>
+            <p className="action-card-desc">
+              {isBlocked ? 'Disabled (Blocked)' : 'Add money to wallet'}
+            </p>
           </div>
         </div>
 
