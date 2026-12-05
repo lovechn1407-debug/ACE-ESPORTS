@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ref, get, push, set, serverTimestamp } from 'firebase/database';
+import { ref, get, push, set, remove, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
 import {
   Alert,
@@ -15,7 +15,7 @@ import {
   TextArea,
   TextField,
 } from '@heroui/react';
-import { Bell, Globe, History, Send, Upload, UserCheck } from 'lucide-react';
+import { Bell, Globe, History, Send, Trash2, Upload, UserCheck, X } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface NotificationLog {
@@ -39,7 +39,9 @@ const AdminNotifications: React.FC = () => {
   const canSendGlobal = canControl('notifications', 'sendGlobal');
   const canSendIndividual = canControl('notifications', 'sendIndividual');
 
-  const [activeTab, setActiveTab] = useState<'global' | 'individual'>('global');
+  const [activeTab, setActiveTab] = useState<'global' | 'individual'>(() =>
+    !canSendGlobal && canSendIndividual ? 'individual' : 'global'
+  );
 
   const [globalTitle, setGlobalTitle] = useState('');
   const [globalMsg, setGlobalMsg] = useState('');
@@ -68,11 +70,16 @@ const AdminNotifications: React.FC = () => {
     setHistoryLoading(true);
     try {
       const snap = await get(ref(db, 'notifications'));
-      if (snap.exists()) {
-        const list = Object.entries(snap.val()).map(([id, val]: any) => ({
-          id,
-          ...val,
-        }));
+      if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+        const list: NotificationLog[] = Object.entries(snap.val())
+          .filter(([, val]) => Boolean(val && typeof val === 'object'))
+          .map(([id, val]: any) => ({
+            id,
+            title: String(val.title ?? 'Announcement'),
+            message: String(val.message ?? ''),
+            imageUrl: typeof val.imageUrl === 'string' ? val.imageUrl : undefined,
+            timestamp: typeof val.timestamp === 'number' ? val.timestamp : undefined,
+          }));
         list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         setHistory(list);
       } else {
@@ -80,6 +87,7 @@ const AdminNotifications: React.FC = () => {
       }
     } catch (err) {
       console.error('Error fetching notification history:', err);
+      setHistory([]);
     } finally {
       setHistoryLoading(false);
     }
@@ -88,13 +96,17 @@ const AdminNotifications: React.FC = () => {
   const fetchUsers = async () => {
     try {
       const snap = await get(ref(db, 'users'));
-      if (snap.exists()) {
-        const list = Object.entries(snap.val()).map(([uid, val]: any) => ({
-          uid,
-          displayName: val.displayName || 'Player',
-          email: val.email || 'N/A',
-        }));
+      if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+        const list: UserListItem[] = Object.entries(snap.val())
+          .filter(([, val]) => Boolean(val && typeof val === 'object'))
+          .map(([uid, val]: any) => ({
+            uid: String(uid),
+            displayName: String(val.displayName || 'Player'),
+            email: String(val.email || 'N/A'),
+          }));
         setUsers(list);
+      } else {
+        setUsers([]);
       }
     } catch (err) {
       console.error('Error loading users list:', err);
@@ -199,24 +211,69 @@ const AdminNotifications: React.FC = () => {
     }
   };
 
-  const filteredUsers = users
-    .filter(
-      (u) =>
-        u.displayName.toLowerCase().includes(userSearch.toLowerCase()) ||
-        u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
-        u.uid.toLowerCase().includes(userSearch.toLowerCase())
-    )
-    .slice(0, 6);
+  const handleDeleteBroadcast = async (id: string) => {
+    if (!canSendGlobal) return;
+    if (!confirm('Remove this broadcast notification from history?')) return;
+    try {
+      await remove(ref(db, `notifications/${id}`));
+      setFeedback({ status: 'success', text: 'Broadcast removed from feed.' });
+      fetchGlobalHistory();
+    } catch (err: any) {
+      setFeedback({ status: 'danger', text: 'Delete failed: ' + err.message });
+    }
+  };
+
+  const searchLower = userSearch.trim().toLowerCase();
+  const filteredUsers = searchLower
+    ? users
+        .filter(
+          (u) =>
+            u.displayName.toLowerCase().includes(searchLower) ||
+            u.email.toLowerCase().includes(searchLower) ||
+            u.uid.toLowerCase().includes(searchLower)
+        )
+        .slice(0, 6)
+    : [];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Announcements &amp; Alerts
-        </h1>
-        <p className="text-sm text-muted">
-          Broadcast organization-wide announcements or send targeted alerts to individual players.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Announcements &amp; Alerts
+          </h1>
+          <p className="text-sm text-muted">
+            Broadcast organization-wide announcements or send targeted alerts to individual players.
+          </p>
+        </div>
+
+        <Tabs
+          selectedKey={activeTab}
+          onSelectionChange={(key) => {
+            if (!key) return;
+            setActiveTab(String(key) as 'global' | 'individual');
+            setFeedback(null);
+          }}
+        >
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Notification delivery mode">
+              <Tabs.Tab id="global">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <Globe size={15} />
+                  Global Broadcaster
+                </span>
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="individual">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <UserCheck size={15} />
+                  Individual Alert
+                </span>
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
       </div>
 
       {feedback && (
@@ -228,302 +285,305 @@ const AdminNotifications: React.FC = () => {
         </Alert>
       )}
 
-      <Tabs
-        selectedKey={activeTab}
-        onSelectionChange={(key) => {
-          setActiveTab(String(key) as 'global' | 'individual');
-          setFeedback(null);
-        }}
-      >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Notification delivery mode">
-            <Tabs.Tab id="global">
-              <span className="inline-flex items-center gap-2">
-                <Globe size={15} />
-                Global Broadcaster
-              </span>
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="individual">
-              <span className="inline-flex items-center gap-2">
-                <UserCheck size={15} />
-                Individual Alert
-              </span>
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <Tabs.Panel id="global">
-              <Card>
-                <Card.Header>
-                  <Card.Title className="flex items-center gap-2">
-                    <Bell size={17} className="text-accent" />
-                    Broadcast Global Notification
-                  </Card.Title>
-                  <Card.Description>
-                    Appears in the notification feed for all registered users.
-                  </Card.Description>
-                </Card.Header>
-                <Card.Content>
-                  <form onSubmit={handleSendGlobal} className="space-y-4">
-                    <TextField isRequired fullWidth>
-                      <Label>Alert Title</Label>
-                      <Input
-                        variant="secondary"
-                        value={globalTitle}
-                        onChange={(e) => setGlobalTitle(e.target.value)}
-                        placeholder="e.g. Server Maintenance Scheduled"
-                      />
-                    </TextField>
-
-                    <TextField isRequired fullWidth>
-                      <Label>Message Details</Label>
-                      <TextArea
-                        variant="secondary"
-                        rows={4}
-                        value={globalMsg}
-                        onChange={(e) => setGlobalMsg(e.target.value)}
-                        placeholder="Write message content here..."
-                      />
-                    </TextField>
-
-                    <TextField fullWidth>
-                      <Label>Banner Image URL (Optional)</Label>
-                      <Input
-                        variant="secondary"
-                        type="url"
-                        value={globalImageUrl}
-                        onChange={(e) => setGlobalImageUrl(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </TextField>
-
-                    <div className="space-y-1.5">
-                      <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                        <Upload size={14} className="text-muted" />
-                        Or Upload Banner File
-                      </label>
-                      <input
-                        ref={globalFileRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setGlobalFile(e.target.files?.[0] || null)}
-                        className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
-                      />
-                    </div>
-
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      fullWidth
-                      isDisabled={globalLoading || !canSendGlobal}
-                    >
-                      {globalLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
-                      {globalLoading ? 'Broadcasting...' : 'Broadcast Alert'}
-                    </Button>
-                  </form>
-                </Card.Content>
-              </Card>
-            </Tabs.Panel>
-
-            <Tabs.Panel id="individual">
-              <Card>
-                <Card.Header>
-                  <Card.Title className="flex items-center gap-2">
-                    <UserCheck size={17} className="text-accent" />
-                    Send Individual Alert
-                  </Card.Title>
-                  <Card.Description>
-                    Deliver a direct inbox alert to a specific player account.
-                  </Card.Description>
-                </Card.Header>
-                <Card.Content>
-                  <form onSubmit={handleSendIndividual} className="space-y-4">
-                    <div className="space-y-2">
-                      <TextField isRequired fullWidth>
-                        <Label>Target Player Search</Label>
-                        <Input
-                          variant="secondary"
-                          value={userSearch}
-                          onChange={(e) => {
-                            setUserSearch(e.target.value);
-                            if (selectedUserUid) setSelectedUserUid('');
-                          }}
-                          placeholder="Search by name, email or UID..."
-                        />
-                      </TextField>
-
-                      {selectedUserUid && (
-                        <Chip color="success" variant="soft" size="sm">
-                          Selected UID: {selectedUserUid}
-                        </Chip>
-                      )}
-
-                      {userSearch.trim() && !selectedUserUid && (
-                        <Card variant="secondary">
-                          <Card.Content className="p-2">
-                            {filteredUsers.length > 0 ? (
-                              <ListBox
-                                aria-label="Matching players"
-                                selectionMode="single"
-                                onSelectionChange={(keys) => {
-                                  const uid = String(Array.from(keys)[0] || '');
-                                  const picked = filteredUsers.find((u) => u.uid === uid);
-                                  if (picked) {
-                                    setSelectedUserUid(picked.uid);
-                                    setUserSearch(`${picked.displayName} (${picked.email})`);
-                                  }
-                                }}
-                              >
-                                {filteredUsers.map((u) => (
-                                  <ListBox.Item key={u.uid} id={u.uid} textValue={u.displayName}>
-                                    <div className="flex flex-col">
-                                      <span className="text-sm font-medium text-foreground">
-                                        {u.displayName}
-                                      </span>
-                                      <span className="text-xs text-muted">
-                                        {u.email} · {u.uid}
-                                      </span>
-                                    </div>
-                                  </ListBox.Item>
-                                ))}
-                              </ListBox>
-                            ) : (
-                              <p className="px-3 py-2 text-xs text-muted">No players found.</p>
-                            )}
-                          </Card.Content>
-                        </Card>
-                      )}
-                    </div>
-
-                    <TextField isRequired fullWidth>
-                      <Label>Alert Title</Label>
-                      <Input
-                        variant="secondary"
-                        value={indTitle}
-                        onChange={(e) => setIndTitle(e.target.value)}
-                        placeholder="e.g. Deposit Completed Successfully"
-                      />
-                    </TextField>
-
-                    <TextField isRequired fullWidth>
-                      <Label>Message Details</Label>
-                      <TextArea
-                        variant="secondary"
-                        rows={4}
-                        value={indMsg}
-                        onChange={(e) => setIndMsg(e.target.value)}
-                        placeholder="Write message content here..."
-                      />
-                    </TextField>
-
-                    <TextField fullWidth>
-                      <Label>Attached Image URL (Optional)</Label>
-                      <Input
-                        variant="secondary"
-                        type="url"
-                        value={indImageUrl}
-                        onChange={(e) => setIndImageUrl(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </TextField>
-
-                    <div className="space-y-1.5">
-                      <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                        <Upload size={14} className="text-muted" />
-                        Or Upload File Image
-                      </label>
-                      <input
-                        ref={indFileRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setIndFile(e.target.files?.[0] || null)}
-                        className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
-                      />
-                    </div>
-
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      fullWidth
-                      isDisabled={indLoading || !canSendIndividual}
-                    >
-                      {indLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
-                      {indLoading ? 'Sending Alert...' : 'Send Alert'}
-                    </Button>
-                  </form>
-                </Card.Content>
-              </Card>
-            </Tabs.Panel>
-          </div>
-
-          <div className="lg:col-span-6">
-            <Card className="h-full">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          {activeTab === 'global' ? (
+            <Card>
               <Card.Header>
                 <Card.Title className="flex items-center gap-2">
-                  <History size={17} className="text-accent" />
-                  Broadcast History Logs
+                  <Bell size={17} className="text-accent" />
+                  Broadcast Global Notification
                 </Card.Title>
                 <Card.Description>
-                  Most recent global announcements sent to players.
+                  Appears in the notification feed for all registered users.
                 </Card.Description>
               </Card.Header>
               <Card.Content>
-                {historyLoading ? (
-                  <div className="flex justify-center py-12">
-                    <Spinner size="lg" />
+                <form onSubmit={handleSendGlobal} className="space-y-4">
+                  <TextField isRequired fullWidth>
+                    <Label>Alert Title</Label>
+                    <Input
+                      variant="secondary"
+                      value={globalTitle}
+                      onChange={(e) => setGlobalTitle(e.target.value)}
+                      placeholder="e.g. Server Maintenance Scheduled"
+                    />
+                  </TextField>
+
+                  <TextField isRequired fullWidth>
+                    <Label>Message Details</Label>
+                    <TextArea
+                      variant="secondary"
+                      rows={4}
+                      value={globalMsg}
+                      onChange={(e) => setGlobalMsg(e.target.value)}
+                      placeholder="Write message content here..."
+                    />
+                  </TextField>
+
+                  <TextField fullWidth>
+                    <Label>Banner Image URL (Optional)</Label>
+                    <Input
+                      variant="secondary"
+                      type="text"
+                      value={globalImageUrl}
+                      onChange={(e) => setGlobalImageUrl(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </TextField>
+
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                      <Upload size={14} className="text-muted" />
+                      Or Upload Banner File
+                    </label>
+                    <input
+                      ref={globalFileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setGlobalFile(e.target.files?.[0] || null)}
+                      className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
+                    />
                   </div>
-                ) : history.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
-                    <History size={28} />
-                    <p className="text-sm">No announcements broadcasted yet.</p>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    isDisabled={globalLoading || !canSendGlobal}
+                  >
+                    {globalLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
+                    {globalLoading ? 'Broadcasting...' : 'Broadcast Alert'}
+                  </Button>
+                </form>
+              </Card.Content>
+            </Card>
+          ) : (
+            <Card>
+              <Card.Header>
+                <Card.Title className="flex items-center gap-2">
+                  <UserCheck size={17} className="text-accent" />
+                  Send Individual Alert
+                </Card.Title>
+                <Card.Description>
+                  Deliver a direct inbox alert to a specific player account.
+                </Card.Description>
+              </Card.Header>
+              <Card.Content>
+                <form onSubmit={handleSendIndividual} className="space-y-4">
+                  <div className="space-y-2">
+                    <TextField isRequired fullWidth>
+                      <Label>Target Player Search</Label>
+                      <Input
+                        variant="secondary"
+                        value={userSearch}
+                        onChange={(e) => {
+                          setUserSearch(e.target.value);
+                          if (selectedUserUid) setSelectedUserUid('');
+                        }}
+                        placeholder="Search by name, email or UID..."
+                      />
+                    </TextField>
+
+                    {selectedUserUid && (
+                      <div className="flex items-center gap-2">
+                        <Chip color="success" variant="soft" size="sm">
+                          Selected UID: {selectedUserUid}
+                        </Chip>
+                        <Button
+                          type="button"
+                          isIconOnly
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 w-6 min-w-6"
+                          aria-label="Clear selected player"
+                          onPress={() => {
+                            setSelectedUserUid('');
+                            setUserSearch('');
+                          }}
+                        >
+                          <X size={13} />
+                        </Button>
+                      </div>
+                    )}
+
+                    {searchLower && !selectedUserUid && (
+                      <Card variant="secondary">
+                        <Card.Content className="p-2">
+                          {filteredUsers.length > 0 ? (
+                            <ListBox
+                              aria-label="Matching players"
+                              selectionMode="single"
+                              selectedKeys={selectedUserUid ? new Set([selectedUserUid]) : new Set()}
+                              onSelectionChange={(keys) => {
+                                if (keys === 'all') return;
+                                const uid = String(Array.from(keys)[0] || '');
+                                const picked = filteredUsers.find((u) => u.uid === uid);
+                                if (picked) {
+                                  setSelectedUserUid(picked.uid);
+                                  setUserSearch(`${picked.displayName} (${picked.email})`);
+                                }
+                              }}
+                            >
+                              {filteredUsers.map((u) => (
+                                <ListBox.Item key={u.uid} id={u.uid} textValue={u.displayName}>
+                                  <div className="flex flex-col">
+                                    <span className="text-sm font-medium text-foreground">
+                                      {u.displayName}
+                                    </span>
+                                    <span className="text-xs text-muted">
+                                      {u.email} · {u.uid}
+                                    </span>
+                                  </div>
+                                </ListBox.Item>
+                              ))}
+                            </ListBox>
+                          ) : (
+                            <p className="px-3 py-2 text-xs text-muted">No players found.</p>
+                          )}
+                        </Card.Content>
+                      </Card>
+                    )}
                   </div>
-                ) : (
-                  <Table variant="secondary">
-                    <Table.ScrollContainer className="max-h-[440px]">
-                      <Table.Content aria-label="Broadcast history logs">
-                        <Table.Header>
-                          <Table.Column>Time</Table.Column>
-                          <Table.Column isRowHeader>Title</Table.Column>
-                          <Table.Column>Details</Table.Column>
-                        </Table.Header>
-                        <Table.Body>
-                          {history.map((h) => (
-                            <Table.Row key={h.id}>
-                              <Table.Cell className="whitespace-nowrap text-xs text-muted">
-                                {h.timestamp
-                                  ? new Date(h.timestamp).toLocaleDateString(undefined, {
+
+                  <TextField isRequired fullWidth>
+                    <Label>Alert Title</Label>
+                    <Input
+                      variant="secondary"
+                      value={indTitle}
+                      onChange={(e) => setIndTitle(e.target.value)}
+                      placeholder="e.g. Deposit Completed Successfully"
+                    />
+                  </TextField>
+
+                  <TextField isRequired fullWidth>
+                    <Label>Message Details</Label>
+                    <TextArea
+                      variant="secondary"
+                      rows={4}
+                      value={indMsg}
+                      onChange={(e) => setIndMsg(e.target.value)}
+                      placeholder="Write message content here..."
+                    />
+                  </TextField>
+
+                  <TextField fullWidth>
+                    <Label>Attached Image URL (Optional)</Label>
+                    <Input
+                      variant="secondary"
+                      type="text"
+                      value={indImageUrl}
+                      onChange={(e) => setIndImageUrl(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </TextField>
+
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                      <Upload size={14} className="text-muted" />
+                      Or Upload File Image
+                    </label>
+                    <input
+                      ref={indFileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setIndFile(e.target.files?.[0] || null)}
+                      className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
+                    />
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    isDisabled={indLoading || !canSendIndividual}
+                  >
+                    {indLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
+                    {indLoading ? 'Sending Alert...' : 'Send Alert'}
+                  </Button>
+                </form>
+              </Card.Content>
+            </Card>
+          )}
+        </div>
+
+        <div className="lg:col-span-6">
+          <Card>
+            <Card.Header>
+              <Card.Title className="flex items-center gap-2">
+                <History size={17} className="text-accent" />
+                Broadcast History Logs
+              </Card.Title>
+              <Card.Description>
+                Most recent global announcements sent to players.
+              </Card.Description>
+            </Card.Header>
+            <Card.Content>
+              {historyLoading ? (
+                <div className="flex justify-center py-12">
+                  <Spinner size="lg" />
+                </div>
+              ) : history.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                  <History size={28} />
+                  <p className="text-sm">No announcements broadcasted yet.</p>
+                </div>
+              ) : (
+                <Table variant="secondary">
+                  <Table.ScrollContainer className="max-h-[440px]">
+                    <Table.Content aria-label="Broadcast history logs">
+                      <Table.Header>
+                        <Table.Column>Time</Table.Column>
+                        <Table.Column isRowHeader>Title</Table.Column>
+                        <Table.Column>Details</Table.Column>
+                        {canSendGlobal && <Table.Column className="text-right">Action</Table.Column>}
+                      </Table.Header>
+                      <Table.Body>
+                        {history.map((h) => (
+                          <Table.Row key={h.id}>
+                            <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                              {h.timestamp
+                                ? new Date(h.timestamp).toLocaleDateString(undefined, {
                                     month: 'short',
                                     day: 'numeric',
                                   })
-                                  : 'N/A'}
-                              </Table.Cell>
-                              <Table.Cell className="font-medium text-foreground">
-                                {h.title}
-                              </Table.Cell>
-                              <Table.Cell>
-                                <span
-                                  className="block max-w-[200px] truncate text-xs text-muted"
-                                  title={h.message}
+                                : 'N/A'}
+                            </Table.Cell>
+                            <Table.Cell className="font-medium text-foreground">
+                              {h.title}
+                            </Table.Cell>
+                            <Table.Cell>
+                              <span
+                                className="block max-w-[180px] truncate text-xs text-muted"
+                                title={h.message}
+                              >
+                                {h.message}
+                              </span>
+                            </Table.Cell>
+                            {canSendGlobal && (
+                              <Table.Cell className="text-right">
+                                <Button
+                                  isIconOnly
+                                  size="sm"
+                                  variant="danger-soft"
+                                  aria-label={`Delete ${h.title}`}
+                                  onPress={() => handleDeleteBroadcast(h.id)}
                                 >
-                                  {h.message}
-                                </span>
+                                  <Trash2 size={13} />
+                                </Button>
                               </Table.Cell>
-                            </Table.Row>
-                          ))}
-                        </Table.Body>
-                      </Table.Content>
-                    </Table.ScrollContainer>
-                  </Table>
-                )}
-              </Card.Content>
-            </Card>
-          </div>
+                            )}
+                          </Table.Row>
+                        ))}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
+                </Table>
+              )}
+            </Card.Content>
+          </Card>
         </div>
-      </Tabs>
+      </div>
     </div>
   );
 };
