@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { auth, db } from './firebase';
 import { ref, onValue, get, set } from 'firebase/database';
@@ -506,16 +506,22 @@ const AdminApp: React.FC = () => {
   const [isVerifiedStaff, setIsVerifiedStaff] = useState<boolean | null>(null);
   const [staffVerifyLoading, setStaffVerifyLoading] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.add('dark');
     document.body.classList.add('admin-body', 'dark');
     const bsLink = document.getElementById('legacy-bootstrap-css') as HTMLLinkElement | null;
+    const idxLink = document.getElementById('legacy-index-css') as HTMLLinkElement | null;
+    const heroLink = document.getElementById('admin-heroui-css') as HTMLLinkElement | null;
     if (bsLink) bsLink.disabled = true;
+    if (idxLink) idxLink.disabled = true;
+    if (heroLink) heroLink.disabled = false;
 
     return () => {
       document.documentElement.classList.remove('dark');
       document.body.classList.remove('admin-body', 'dark');
       if (bsLink) bsLink.disabled = false;
+      if (idxLink) idxLink.disabled = false;
+      if (heroLink) heroLink.disabled = true;
     };
   }, []);
 

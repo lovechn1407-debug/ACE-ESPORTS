@@ -32,12 +32,10 @@
   --placeholder-bg: rgba(100, 116, 139, 0.15);
 }
 
-@layer base {
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 html {
@@ -347,7 +345,7 @@ a:hover {
   opacity: 0.7;
 }
 
-body:not(.admin-body) .alert {
+.alert {
   border-radius: 6px;
   font-size: 0.9rem;
 }
@@ -1712,44 +1710,44 @@ body:not(.admin-body) .alert {
   padding-top: 1rem;
 }
 
-body:not(.admin-body) .table-responsive {
+.table-responsive {
   overflow-x: auto;
 }
 
-body:not(.admin-body) .table {
+.table {
   background-color: var(--card-bg);
   color: var(--text-primary);
   border-color: var(--border-color);
   margin-bottom: 0;
 }
 
-body:not(.admin-body) .table > :not(caption) > * > * {
+.table > :not(caption) > * > * {
   background-color: transparent !important;
   border-bottom-color: var(--border-color);
 }
 
-body:not(.admin-body) .table th {
+.table th {
   color: var(--text-secondary);
   font-weight: 500;
   white-space: nowrap;
   padding: 0.8rem 1rem;
 }
 
-body:not(.admin-body) .table td {
+.table td {
   vertical-align: middle;
   white-space: nowrap;
   padding: 0.7rem 1rem;
 }
 
-body:not(.admin-body) .table td .text-muted {
+.table td .text-muted {
   color: var(--text-muted-custom) !important;
 }
 
-body:not(.admin-body) .table td small.text-muted {
+.table td small.text-muted {
   font-size: 0.85em;
 }
 
-body:not(.admin-body) .table-hover > tbody > tr:hover > * {
+.table-hover > tbody > tr:hover > * {
   background-color: rgba(255, 255, 255, 0.03) !important;
   color: var(--text-primary);
 }
