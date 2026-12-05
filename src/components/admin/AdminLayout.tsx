@@ -22,16 +22,20 @@ import AdminBadges from './AdminBadges';
 import AdminEarningZone from './AdminEarningZone';
 import AdminStaffs from './AdminStaffs';
 import AdminLogs from './AdminLogs';
+import AdminImageLibrary from './AdminImageLibrary';
+import AdminLanTournaments from './AdminLanTournaments';
 
 type AdminTab = 
   | 'dashboard'
   | 'games'
   | 'promotions'
   | 'tournaments'
+  | 'lanTournaments'
   | 'score'
   | 'leaderboard'
   | 'users'
   | 'badges'
+  | 'imageLibrary'
   | 'earningZone'
   | 'withdrawals'
   | 'deposits'
@@ -156,6 +160,19 @@ const AdminLayout: React.FC = () => {
         snap.forEach(c => { if (c.val()?.status === 'live') count++; });
       }
       setBadgeCounts(prev => ({ ...prev, tournaments: count }));
+    }));
+
+    // Pending LAN Tournament Round 1 applications
+    unsubs.push(onValue(ref(db, 'lanApplications'), snap => {
+      let count = 0;
+      if (snap.exists()) {
+        snap.forEach(tSnap => {
+          tSnap.forEach(uSnap => {
+            if (uSnap.val()?.status === 'pending-r1') count++;
+          });
+        });
+      }
+      setBadgeCounts(prev => ({ ...prev, lanTournaments: count }));
     }));
 
     return () => unsubs.forEach(u => u());
@@ -384,10 +401,12 @@ const AdminLayout: React.FC = () => {
     { id: 'games', label: 'Manage Games', icon: 'bi-controller' },
     { id: 'promotions', label: 'Promotions Slider', icon: 'bi-images' },
     { id: 'tournaments', label: 'Manage Matches', icon: 'bi-trophy-fill' },
+    { id: 'lanTournaments', label: 'LAN Tournaments', icon: 'bi-person-video3' },
     { id: 'score', label: 'Match Scores', icon: 'bi-list-check' },
     { id: 'leaderboard', label: 'Rank Leaderboard', icon: 'bi-bar-chart-line-fill' },
     { id: 'users', label: 'Player Accounts', icon: 'bi-people-fill' },
     { id: 'badges', label: 'Player Badges', icon: 'bi-patch-check-fill' },
+    { id: 'imageLibrary', label: 'Image Library', icon: 'bi-collection-fill' },
     { id: 'earningZone', label: 'Earning Zone', icon: 'bi-coin' },
     { id: 'withdrawals', label: 'Withdraw Requests', icon: 'bi-cash-stack' },
     { id: 'deposits', label: 'Deposit Requests', icon: 'bi-credit-card-fill' },
@@ -720,10 +739,12 @@ const AdminLayout: React.FC = () => {
           {activeTab === 'games' && <AdminGames />}
           {activeTab === 'promotions' && <AdminPromotions />}
           {activeTab === 'tournaments' && <AdminTournaments />}
+          {activeTab === 'lanTournaments' && <AdminLanTournaments />}
           {activeTab === 'score' && <AdminTournamentManagement />}
           {activeTab === 'leaderboard' && <AdminLeaderboard />}
           {activeTab === 'users' && <AdminUsers />}
           {activeTab === 'badges' && <AdminBadges />}
+          {activeTab === 'imageLibrary' && <AdminImageLibrary />}
           {activeTab === 'earningZone' && <AdminEarningZone />}
           {activeTab === 'withdrawals' && <AdminWithdrawals />}
           {activeTab === 'deposits' && <AdminDeposits />}

@@ -9,7 +9,7 @@ interface ProfileProps {
   onOpenPolicy: (type: 'privacy' | 'terms' | 'refund' | 'fairPlay' | 'refer') => void;
   onOpenMatchHistory: () => void;
   onLogout: () => void;
-  onNavigateToView: (view: 'earningZone' | 'banned') => void;
+  onNavigateToView: (view: 'earningZone' | 'banned' | 'lanTournaments') => void;
 }
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
@@ -555,6 +555,25 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </div>
           </div>
           <i className="bi bi-chevron-right text-warning"></i>
+        </button>
+
+        {/* Official LAN Tournament - Restored Feature */}
+        <button
+          className="list-group-item list-group-item-action border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center"
+          onClick={() => onNavigateToView('lanTournaments')}
+          style={{
+            background: 'linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0.01) 60%, transparent 100%)',
+            borderLeft: '3px solid #3B82F6'
+          }}
+        >
+          <div className="d-flex align-items-center">
+            <i className="bi bi-person-video3 text-info me-3" style={{ fontSize: '1.1rem' }}></i>
+            <div>
+              <span className="fw-bold" style={{ color: '#93C5FD' }}>Official LAN Tournament</span>
+              <span className="badge bg-info text-dark ms-2" style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: '3px' }}>LIVE EVENTS</span>
+            </div>
+          </div>
+          <i className="bi bi-chevron-right text-info"></i>
         </button>
 
         {/* Banned Players List - Unique Premium Style */}

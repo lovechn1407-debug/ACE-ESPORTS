@@ -25,6 +25,7 @@ import MatchHistoryModal from './components/user/MatchHistoryModal';
 import MatchResultsModal from './components/user/MatchResultsModal';
 import BannedPlayers from './components/user/BannedPlayers';
 import EarningZone from './components/user/EarningZone';
+import LanTournaments from './components/user/LanTournaments';
 import ProfileSetup from './components/user/ProfileSetup';
 
 // Admin Components
@@ -43,7 +44,7 @@ const PlayerApp: React.FC = () => {
   const [activeView, setActiveView] = useState<'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'>('home');
   const [selectedGame, setSelectedGame] = useState<{ id: string; name: string } | null>(null);
   // Sub-view within profile section
-  const [profileSubView, setProfileSubView] = useState<null | 'earningZone' | 'banned'>(null);
+  const [profileSubView, setProfileSubView] = useState<null | 'earningZone' | 'banned' | 'lanTournaments'>(null);
 
   // Overlays
   const [activeChat, setActiveChat] = useState<{ id: string; name: string } | null>(null);
@@ -400,6 +401,10 @@ const PlayerApp: React.FC = () => {
 
         {activeView === 'profile' && profileSubView === 'earningZone' && (
           <EarningZone onBack={() => setProfileSubView(null)} />
+        )}
+
+        {activeView === 'profile' && profileSubView === 'lanTournaments' && (
+          <LanTournaments onBack={() => setProfileSubView(null)} />
         )}
 
         {activeView === 'profile' && profileSubView === 'banned' && (
