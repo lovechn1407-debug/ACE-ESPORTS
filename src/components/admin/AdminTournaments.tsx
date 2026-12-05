@@ -31,14 +31,17 @@ import {
   TextField,
 } from '@heroui/react';
 import {
+  Ban,
   Calendar,
   Check,
   CornerDownRight,
+  ExternalLink,
   Eye,
   Gamepad2,
   Image as ImageIcon,
   Pencil,
   Plus,
+  Search,
   Trash2,
   Trophy,
   UploadCloud,
@@ -46,6 +49,13 @@ import {
   Users,
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import {
+  buildExternalItemSearchUrls,
+  loadFfItemCatalog,
+  searchFfItems,
+  type BannedItem,
+  type FfSearchResult,
+} from '../../utils/ffItemSearch';
 
 interface Game {
   id: string;
@@ -70,8 +80,48 @@ interface Tournament {
   roomPassword?: string;
   showIdPass?: boolean;
   prizeDistribution?: Record<string, number> | string;
+  bannedItems?: BannedItem[];
   registeredPlayers?: Record<string, any>;
 }
+
+const FfResultThumb: React.FC<{
+  urls: string[];
+  alt: string;
+  className?: string;
+  onWorkingUrl?: (url: string) => void;
+}> = ({ urls, alt, className, onWorkingUrl }) => {
+  const [idx, setIdx] = useState(0);
+  const currentUrl = urls[idx];
+
+  useEffect(() => {
+    setIdx(0);
+  }, [urls]);
+
+  if (!currentUrl) {
+    return (
+      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface text-muted">
+        <ImageIcon size={18} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={currentUrl}
+      alt={alt}
+      loading="lazy"
+      className={className || 'h-12 w-12 object-contain'}
+      onLoad={() => onWorkingUrl?.(currentUrl)}
+      onError={() => {
+        if (idx + 1 < urls.length) {
+          setIdx(idx + 1);
+        } else {
+          setIdx(urls.length);
+        }
+      }}
+    />
+  );
+};
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -164,6 +214,20 @@ const AdminTournaments: React.FC = () => {
   const [showIdPass, setShowIdPass] = useState(false);
   const [showCardPreview, setShowCardPreview] = useState(false);
   const [prizeDistStr, setPrizeDistStr] = useState('');
+  const [bannedItems, setBannedItems] = useState<BannedItem[]>([]);
+
+  // Add Banned Item modal & item search state
+  const [showBannedItemModal, setShowBannedItemModal] = useState(false);
+  const [itemSearchQuery, setItemSearchQuery] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
+  const [searchResults, setSearchResults] = useState<FfSearchResult[]>([]);
+  const [workingUrlsMap, setWorkingUrlsMap] = useState<Record<string, string>>({});
+  const [selectedSearchItemId, setSelectedSearchItemId] = useState('');
+  const [bannedImgInput, setBannedImgInput] = useState('');
+  const [bannedNameInput, setBannedNameInput] = useState('');
+  const [bannedDescInput, setBannedDescInput] = useState('');
+  const [bannedModalErr, setBannedModalErr] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'danger' | 'warning' } | null>(
@@ -408,6 +472,7 @@ const AdminTournaments: React.FC = () => {
     setRoomPassword('');
     setShowIdPass(false);
     setPrizeDistStr('1: 50\n2: 30\n3: 20');
+    setBannedItems([]);
     setMsg(null);
     setShowModal(true);
   };
@@ -436,8 +501,75 @@ const AdminTournaments: React.FC = () => {
     setRoomPassword(t.roomPassword || '');
     setShowIdPass(t.showIdPass || false);
     setPrizeDistStr(formatPrizeDistribution(t.prizeDistribution));
+    setBannedItems(Array.isArray(t.bannedItems) ? t.bannedItems : []);
     setMsg(null);
     setShowModal(true);
+  };
+
+  useEffect(() => {
+    if (!showBannedItemModal) return;
+    let active = true;
+    const trimmed = itemSearchQuery.trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      setCatalogLoading(true);
+      setCatalogError('');
+      try {
+        const catalog = await loadFfItemCatalog();
+        if (!active) return;
+        setSearchResults(searchFfItems(catalog, trimmed, 48));
+      } catch (err: any) {
+        if (!active) return;
+        setCatalogError(err?.message || 'Unable to load item archive.');
+      } finally {
+        if (active) setCatalogLoading(false);
+      }
+    }, 180);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [showBannedItemModal, itemSearchQuery]);
+
+  const handleOpenAddBannedItem = () => {
+    setItemSearchQuery('');
+    setSearchResults([]);
+    setSelectedSearchItemId('');
+    setBannedImgInput('');
+    setBannedNameInput('');
+    setBannedDescInput('');
+    setBannedModalErr('');
+    setCatalogError('');
+    setShowBannedItemModal(true);
+    // Warm up item index cache in background immediately when opening modal
+    loadFfItemCatalog().catch(() => {});
+  };
+
+  const handleConfirmBannedItem = () => {
+    const imgUrl = bannedImgInput.trim();
+    const itemName = bannedNameInput.trim();
+    if (!imgUrl) {
+      setBannedModalErr('Please search & select an item image (or enter an image URL).');
+      return;
+    }
+    if (!itemName) {
+      setBannedModalErr('Please type the banned item name.');
+      return;
+    }
+    const newItem: BannedItem = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      name: itemName,
+      imageUrl: imgUrl,
+      ...(bannedDescInput.trim() ? { description: bannedDescInput.trim() } : {}),
+      ...(selectedSearchItemId ? { itemID: selectedSearchItemId } : {}),
+    };
+    setBannedItems((prev) => [...prev, newItem]);
+    setShowBannedItemModal(false);
   };
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -539,6 +671,7 @@ const AdminTournaments: React.FC = () => {
       roomPassword: roomPassword.trim() || null,
       showIdPass,
       prizeDistribution,
+      bannedItems,
     };
 
     try {
@@ -1062,6 +1195,71 @@ const AdminTournaments: React.FC = () => {
                       />
                     </TextField>
                   </div>
+
+                  {/* Banned Items Section */}
+                  <div className="space-y-3 rounded-2xl bg-surface-secondary p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                          <Ban size={15} className="text-danger" />
+                          Banned Items ({bannedItems.length})
+                        </div>
+                        <p className="text-xs text-muted">
+                          Displayed in a 3-column grid inside the player Rules page.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onPress={handleOpenAddBannedItem}
+                      >
+                        <Plus size={14} />
+                        Add Item
+                      </Button>
+                    </div>
+
+                    {bannedItems.length > 0 && (
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {bannedItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2.5 rounded-xl bg-surface p-2.5"
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="h-10 w-10 shrink-0 rounded-lg bg-surface-secondary object-contain p-1"
+                              />
+                              <div className="min-w-0">
+                                <div className="truncate text-xs font-semibold text-foreground">
+                                  {item.name}
+                                </div>
+                                {item.description && (
+                                  <div className="truncate text-[11px] text-muted">
+                                    {item.description}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              isIconOnly
+                              size="sm"
+                              variant="danger-soft"
+                              aria-label={`Remove ${item.name}`}
+                              onPress={() =>
+                                setBannedItems((prev) => prev.filter((x) => x.id !== item.id))
+                              }
+                            >
+                              <Trash2 size={13} />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </Modal.Body>
                 <Modal.Footer className="gap-2">
                   <Button
@@ -1140,6 +1338,242 @@ const AdminTournaments: React.FC = () => {
               <Modal.Footer>
                 <Button variant="secondary" onPress={() => setShowBannerSelector(false)}>
                   Close
+                </Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+
+      {/* Add Banned Item Modal (ItemID2 + ff-item image search) */}
+      <Modal
+        isOpen={showBannedItemModal}
+        onOpenChange={(open) => !open && setShowBannedItemModal(false)}
+      >
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog className="sm:max-w-2xl">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading className="flex items-center gap-2">
+                  <Ban size={16} className="text-danger" />
+                  Add Banned Item
+                </Modal.Heading>
+              </Modal.Header>
+              <Modal.Body className="space-y-4 pt-2">
+                {bannedModalErr && (
+                  <Alert status="danger">
+                    <Alert.Indicator />
+                    <Alert.Content>
+                      <Alert.Description>{bannedModalErr}</Alert.Description>
+                    </Alert.Content>
+                  </Alert>
+                )}
+
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label>Search Item Image (ItemID2 &amp; FF-Item Index)</Label>
+                    <div className="flex items-center gap-2 text-xs">
+                      <a
+                        href={buildExternalItemSearchUrls(itemSearchQuery).itemId2Url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-accent hover:underline"
+                      >
+                        ItemID2 <ExternalLink size={11} />
+                      </a>
+                      <span className="text-muted">·</span>
+                      <a
+                        href={buildExternalItemSearchUrls(itemSearchQuery).ffItemUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-accent hover:underline"
+                      >
+                        FF-Item <ExternalLink size={11} />
+                      </a>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      variant="secondary"
+                      value={itemSearchQuery}
+                      onChange={(e) => {
+                        setItemSearchQuery(e.target.value);
+                        setBannedModalErr('');
+                      }}
+                      placeholder="Search e.g. AWM, M1887, Gloo Wall, Landmine, Flashbang, Chrono..."
+                    />
+                  </div>
+                  {!itemSearchQuery.trim() && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {['AWM', 'M1887', 'Double Vector', 'Landmine', 'Flashbang', 'Gloo Wall', 'Vest'].map(
+                        (quickTerm) => (
+                          <Button
+                            key={quickTerm}
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            className="h-7 px-2.5 text-xs"
+                            onPress={() => setItemSearchQuery(quickTerm)}
+                          >
+                            <Search size={11} />
+                            {quickTerm}
+                          </Button>
+                        )
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Search Results Gallery */}
+                {catalogError && (
+                  <Alert status="warning">
+                    <Alert.Indicator />
+                    <Alert.Content>
+                      <Alert.Description>
+                        Could not fetch remote catalog ({catalogError}). You can paste any image URL manually below.
+                      </Alert.Description>
+                    </Alert.Content>
+                  </Alert>
+                )}
+
+                {catalogLoading ? (
+                  <div className="flex items-center justify-center gap-2 rounded-2xl bg-surface-secondary py-10 text-xs text-muted">
+                    <Spinner size="sm" />
+                    Searching item catalog...
+                  </div>
+                ) : itemSearchQuery.trim() ? (
+                  searchResults.length === 0 ? (
+                    <div className="rounded-2xl bg-surface-secondary py-8 text-center text-xs text-muted">
+                      No matching items found for &ldquo;{itemSearchQuery}&rdquo;. Try another keyword or paste a custom image URL below.
+                    </div>
+                  ) : (
+                    <div className="max-h-60 overflow-y-auto rounded-2xl bg-surface-secondary p-2.5">
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                        {searchResults.map((res) => {
+                          const resolvedUrl =
+                            workingUrlsMap[res.itemID] || res.candidateUrls[0] || '';
+                          const isSelected =
+                            selectedSearchItemId === res.itemID &&
+                            bannedImgInput === resolvedUrl;
+                          return (
+                            <button
+                              key={res.itemID}
+                              type="button"
+                              onClick={() => {
+                                setSelectedSearchItemId(res.itemID);
+                                setBannedImgInput(resolvedUrl);
+                                if (!bannedNameInput.trim()) {
+                                  setBannedNameInput(res.name);
+                                }
+                                setBannedModalErr('');
+                              }}
+                              className={`relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 text-center transition-colors ${
+                                isSelected
+                                  ? 'bg-accent/20 ring-2 ring-accent'
+                                  : 'bg-surface hover:bg-surface-tertiary'
+                              }`}
+                            >
+                              <FfResultThumb
+                                urls={res.candidateUrls}
+                                alt={res.name}
+                                className="h-12 w-12 object-contain"
+                                onWorkingUrl={(okUrl) =>
+                                  setWorkingUrlsMap((prev) =>
+                                    prev[res.itemID] === okUrl
+                                      ? prev
+                                      : { ...prev, [res.itemID]: okUrl }
+                                  )
+                                }
+                              />
+                              <span className="line-clamp-2 w-full text-[11px] leading-tight font-medium text-foreground">
+                                {res.name}
+                              </span>
+                              <span className="font-mono text-[10px] text-muted">
+                                #{res.itemID}
+                              </span>
+                              {isSelected && (
+                                <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+                                  <Check size={12} />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )
+                ) : null}
+
+                {/* Selected Item Details Form */}
+                <div className="space-y-3 rounded-2xl bg-surface-secondary p-3.5">
+                  <div className="flex items-center gap-3">
+                    {bannedImgInput ? (
+                      <img
+                        src={bannedImgInput}
+                        alt={bannedNameInput || 'Selected item'}
+                        className="h-14 w-14 shrink-0 rounded-xl bg-surface object-contain p-1.5"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-surface text-muted">
+                        <ImageIcon size={20} />
+                      </div>
+                    )}
+                    <TextField fullWidth>
+                      <Label>Image URL (auto-filled when selecting an item above)</Label>
+                      <Input
+                        variant="secondary"
+                        value={bannedImgInput}
+                        onChange={(e) => {
+                          setBannedImgInput(e.target.value);
+                          setBannedModalErr('');
+                        }}
+                        placeholder="https://..."
+                      />
+                    </TextField>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField isRequired fullWidth>
+                      <Label>Item Name</Label>
+                      <Input
+                        variant="secondary"
+                        value={bannedNameInput}
+                        onChange={(e) => {
+                          setBannedNameInput(e.target.value);
+                          setBannedModalErr('');
+                        }}
+                        placeholder="e.g. AWM / Gloo Wall / Landmine"
+                      />
+                    </TextField>
+
+                    <TextField fullWidth>
+                      <Label>Additional Description (Optional)</Label>
+                      <Input
+                        variant="secondary"
+                        value={bannedDescInput}
+                        onChange={(e) => setBannedDescInput(e.target.value)}
+                        placeholder="e.g. Strictly prohibited in Clash Squad"
+                      />
+                    </TextField>
+                  </div>
+                </div>
+              </Modal.Body>
+              <Modal.Footer className="gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onPress={() => setShowBannedItemModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onPress={handleConfirmBannedItem}
+                >
+                  <Check size={14} />
+                  Confirm
                 </Button>
               </Modal.Footer>
             </Modal.Dialog>

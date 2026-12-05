@@ -11,6 +11,7 @@ import {
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import MatchResultsModal from './MatchResultsModal';
+import type { BannedItem } from '../../utils/ffItemSearch';
 
 interface TournamentsProps {
   gameId: string;
@@ -39,6 +40,7 @@ interface Tournament {
   roomId?: string;
   roomPassword?: string;
   showIdPass?: boolean;
+  bannedItems?: BannedItem[];
   registeredPlayers?: Record<string, any>;
   fullResults?: any[];
 }
@@ -78,6 +80,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
   
   // Modals visibility toggles
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [activeBannedInfo, setActiveBannedInfo] = useState<BannedItem | null>(null);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showIdPassModal, setShowIdPassModal] = useState(false);
   const [showPlayersModal, setShowPlayersModal] = useState(false);
@@ -846,7 +849,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       {/* Rules Details Modal Overlay */}
       {showDetailsModal && selectedTourney && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) setShowDetailsModal(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowDetailsModal(false); setActiveBannedInfo(null); } }}
           className="position-fixed top-0 start-0 w-100 h-100"
           style={{
             zIndex: 1050,
@@ -885,7 +888,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => setShowDetailsModal(false)}
+                onClick={() => { setShowDetailsModal(false); setActiveBannedInfo(null); }}
                 style={{
                   width: '30px', height: '30px', borderRadius: '6px',
                   background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
@@ -1057,12 +1060,149 @@ const Tournaments: React.FC<TournamentsProps> = ({
               }}>
                 {selectedTourney.description || '• Cheating / hacking is strictly prohibited.\n• Team-up leads to instant ban without refund.\n• Room ID and Password will be shared 15 mins prior.'}
               </div>
+
+              {/* Banned Items (3-column N-row grid) */}
+              {Array.isArray(selectedTourney.bannedItems) && selectedTourney.bannedItems.length > 0 && (
+                <div style={{ marginTop: '20px' }}>
+                  <h6 style={{
+                    fontSize: '0.78rem', fontWeight: 700, color: '#FCA5A5',
+                    textTransform: 'uppercase', letterSpacing: '0.04em',
+                    margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: '6px'
+                  }}>
+                    <i className="bi bi-slash-circle-fill" style={{ color: '#EF4444', fontSize: '0.85rem' }}></i>
+                    Banned Items ({selectedTourney.bannedItems.length})
+                  </h6>
+
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: '8px',
+                  }}>
+                    {selectedTourney.bannedItems.map((item, idx) => {
+                      const hasDesc = Boolean(item.description && item.description.trim());
+                      const isInfoActive = activeBannedInfo?.id === item.id;
+                      return (
+                        <div
+                          key={item.id || `${item.name}_${idx}`}
+                          onClick={() => {
+                            if (hasDesc) {
+                              setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
+                            }
+                          }}
+                          style={{
+                            position: 'relative',
+                            padding: '10px 6px 8px',
+                            borderRadius: '8px',
+                            background: isInfoActive ? 'rgba(239,68,68,0.14)' : 'rgba(239,68,68,0.06)',
+                            border: isInfoActive ? '1px solid rgba(248,113,113,0.55)' : '1px solid rgba(239,68,68,0.18)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'flex-start',
+                            gap: '6px',
+                            textAlign: 'center',
+                            cursor: hasDesc ? 'pointer' : 'default',
+                          }}
+                        >
+                          <span
+                            title="Banned"
+                            style={{
+                              position: 'absolute', top: '5px', left: '6px',
+                              color: 'rgba(248,113,113,0.75)', fontSize: '0.68rem', lineHeight: 1
+                            }}
+                          >
+                            <i className="bi bi-slash-circle"></i>
+                          </span>
+
+                          {hasDesc && (
+                            <button
+                              type="button"
+                              aria-label={`View info for ${item.name}`}
+                              title={item.description}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
+                              }}
+                              style={{
+                                position: 'absolute', top: '4px', right: '4px',
+                                width: '18px', height: '18px', borderRadius: '999px',
+                                background: isInfoActive ? '#EF4444' : 'rgba(255,255,255,0.08)',
+                                border: '1px solid rgba(255,255,255,0.14)',
+                                color: isInfoActive ? '#FFFFFF' : '#CBD5E1',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                padding: 0, cursor: 'pointer', fontSize: '0.65rem'
+                              }}
+                            >
+                              <i className="bi bi-info"></i>
+                            </button>
+                          )}
+
+                          <div style={{
+                            width: '52px', height: '52px', borderRadius: '8px',
+                            background: 'rgba(15,23,42,0.7)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            padding: '4px', marginTop: '4px'
+                          }}>
+                            <img
+                              src={item.imageUrl}
+                              alt={item.name}
+                              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                            />
+                          </div>
+
+                          <div style={{
+                            fontSize: '0.72rem', fontWeight: 600, color: '#F1F5F9',
+                            lineHeight: '1.25', wordBreak: 'break-word'
+                          }}>
+                            {item.name}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {activeBannedInfo && activeBannedInfo.description && (
+                    <div style={{
+                      marginTop: '10px', padding: '10px 12px', borderRadius: '8px',
+                      background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(248,113,113,0.3)',
+                      display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        <img
+                          src={activeBannedInfo.imageUrl}
+                          alt={activeBannedInfo.name}
+                          style={{ width: '34px', height: '34px', objectFit: 'contain', flexShrink: 0, borderRadius: '6px', background: 'rgba(15,23,42,0.7)', padding: '3px' }}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#FCA5A5' }}>
+                            {activeBannedInfo.name}
+                          </div>
+                          <div style={{ fontSize: '0.73rem', color: '#E2E8F0', lineHeight: '1.4' }}>
+                            {activeBannedInfo.description}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveBannedInfo(null)}
+                        style={{
+                          background: 'transparent', border: 'none', color: '#94A3B8',
+                          cursor: 'pointer', padding: '2px', fontSize: '0.8rem', flexShrink: 0
+                        }}
+                        aria-label="Close item note"
+                      >
+                        <i className="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             
             <div style={{ display: 'flex', gap: '8px', padding: '14px 18px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
               <button
                 className="btn-custom btn-custom-secondary w-100"
-                onClick={() => setShowDetailsModal(false)}
+                onClick={() => { setShowDetailsModal(false); setActiveBannedInfo(null); }}
                 style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
               >
                 Close Factsheet
