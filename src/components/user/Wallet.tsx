@@ -329,93 +329,72 @@ const Wallet: React.FC = () => {
     <div className="section py-3">
       {subView === 'wallet' && (
         <>
-          {/* ── Premium Wallet Card ── */}
-          <div className="premium-wallet-card">
-            <div className="wallet-card-gloss"></div>
-            
-            <div className="d-flex align-items-center justify-content-between mb-4 position-relative z-2">
-              <span className="wallet-glow-title"><i className="bi bi-wallet2 me-2"></i>My Balance</span>
-              <span className="wallet-chip">ESPORTS SECURE</span>
+          {/* ── 2026 Fintech Wallet Hero Card ── */}
+          <div className="v2-wallet-hero">
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <span className="text-secondary small fw-semibold d-flex align-items-center gap-2">
+                <i className="bi bi-wallet2 text-warning"></i> Total Balance
+              </span>
+              <span className="v2-wallet-badge">
+                <i className="bi bi-shield-check me-1"></i>ESPORTS SECURE
+              </span>
             </div>
 
-            <div className="total-balance-display position-relative z-2 mb-4">
-              <span className="balance-currency">₹</span>
-              <span className="balance-amount">
-                {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
-              </span>
-              <small className="d-block text-secondary mt-1">Combined Account Balance</small>
+            <div className="mb-4 text-start">
+              <div className="v2-wallet-total">
+                ₹{userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
+              </div>
+              <small className="text-secondary">Combined playable &amp; withdrawable balance</small>
             </div>
 
             {/* Quick Actions */}
-            <div className="d-flex gap-3 position-relative z-2 mb-4">
-              <button className="wallet-action-btn add-money-btn flex-grow-1" onClick={() => setSubView('recharge_1')}>
+            <div className="d-flex gap-2">
+              <button className="btn-custom btn-custom-accent flex-grow-1" onClick={() => setSubView('recharge_1')}>
                 <i className="bi bi-plus-circle-fill"></i> Add Cash
               </button>
-              <button className="wallet-action-btn withdraw-btn flex-grow-1" onClick={() => setShowWithdrawModal(true)}>
-                <i className="bi bi-cash-stack"></i> Withdraw
+              <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => setShowWithdrawModal(true)}>
+                <i className="bi bi-arrow-up-right-circle"></i> Withdraw
               </button>
             </div>
 
             {/* Balances Breakdown Grid */}
-            <div className="balance-breakdown-row position-relative z-2">
-              <div className="breakdown-col border-end border-secondary border-opacity-25">
-                <span className="breakdown-label">Deposit Cash</span>
-                <span className="breakdown-value">
+            <div className="v2-wallet-split">
+              <div className="v2-wallet-subtile">
+                <span className="d-block text-secondary" style={{ fontSize: '0.66rem', fontWeight: 600 }}>Deposit Cash</span>
+                <span className="fw-bold text-white" style={{ fontSize: '0.88rem' }}>
                   ₹{((userProfile?.balance || 0) - (userProfile?.winningCash || 0) - (userProfile?.bonusCash || 0)).toFixed(2)}
                 </span>
               </div>
-              <div className="breakdown-col border-end border-secondary border-opacity-25">
-                <span className="breakdown-label text-success">Winning Cash</span>
-                <span className="breakdown-value text-success">
+              <div className="v2-wallet-subtile">
+                <span className="d-block text-success" style={{ fontSize: '0.66rem', fontWeight: 600 }}>Winning Cash</span>
+                <span className="fw-bold text-success" style={{ fontSize: '0.88rem' }}>
                   ₹{userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
                 </span>
               </div>
-              <div className="breakdown-col">
-                <span className="breakdown-label text-warning">Bonus Cash</span>
-                <span className="breakdown-value text-warning">
+              <div className="v2-wallet-subtile">
+                <span className="d-block text-warning" style={{ fontSize: '0.66rem', fontWeight: 600 }}>Bonus Cash</span>
+                <span className="fw-bold text-warning" style={{ fontSize: '0.88rem' }}>
                   ₹{userProfile?.bonusCash != null ? userProfile.bonusCash.toFixed(2) : '0.00'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* ── Tabbed History Feed ── */}
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: '14px', marginTop: '24px' }}>
+          {/* ── Segmented History Feed ── */}
+          <div className="v2-segmented-bar mt-4 mb-3">
             <button
               type="button"
+              className={`v2-segmented-btn ${activeWalletTab === 'transactions' ? 'active' : ''}`}
               onClick={() => setActiveWalletTab('transactions')}
-              style={{
-                flex: 1,
-                background: 'none',
-                border: 'none',
-                borderBottom: activeWalletTab === 'transactions' ? '2.5px solid var(--accent-color)' : '2.5px solid transparent',
-                color: activeWalletTab === 'transactions' ? '#F1F5F9' : '#64748B',
-                padding: '10px 0',
-                fontSize: '0.84rem',
-                fontWeight: activeWalletTab === 'transactions' ? 700 : 500,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
             >
-              <i className="bi bi-clock-history me-1.5"></i>Transactions
+              <i className="bi bi-clock-history me-1"></i>Transactions
             </button>
             <button
               type="button"
+              className={`v2-segmented-btn ${activeWalletTab === 'withdrawals' ? 'active' : ''}`}
               onClick={() => setActiveWalletTab('withdrawals')}
-              style={{
-                flex: 1,
-                background: 'none',
-                border: 'none',
-                borderBottom: activeWalletTab === 'withdrawals' ? '2.5px solid var(--accent-color)' : '2.5px solid transparent',
-                color: activeWalletTab === 'withdrawals' ? '#F1F5F9' : '#64748B',
-                padding: '10px 0',
-                fontSize: '0.84rem',
-                fontWeight: activeWalletTab === 'withdrawals' ? 700 : 500,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
             >
-              <i className="bi bi-cash-stack me-1.5"></i>Withdraw Requests
+              <i className="bi bi-cash-stack me-1"></i>Withdrawals
             </button>
           </div>
 

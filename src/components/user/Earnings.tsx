@@ -67,37 +67,31 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
       )}
       {!onBack && <h2 className="section-title"><i className="bi bi-award-fill text-accent me-2"></i>Earnings Summary</h2>}
 
-      <div style={{
-        background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.08) 0%, rgba(250, 204, 21, 0.02) 100%)',
-        border: '1px solid rgba(250, 204, 21, 0.15)',
-        borderRadius: '10px',
-        padding: '16px',
-        marginBottom: '20px'
-      }}>
-        <div className="row text-center">
-          <div className="col-6 border-end border-secondary border-opacity-20">
+      <div className="v2-wallet-hero mb-4">
+        <div className="row text-center g-2">
+          <div className="col-6 border-end border-secondary border-opacity-25">
             <span className="text-secondary small d-block mb-1">Total Winnings</span>
-            <h3 className="fw-bold m-0" style={{ color: 'var(--accent-color)' }}>
+            <h3 className="fw-bold m-0 v2-display" style={{ color: 'var(--accent-color)' }}>
               ₹{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
             </h3>
           </div>
           <div className="col-6">
             <span className="text-secondary small d-block mb-1">Referral Rewards</span>
-            <h3 className="text-success fw-bold m-0">
+            <h3 className="text-success fw-bold m-0 v2-display">
               ₹{userProfile?.referralEarnings != null ? userProfile.referralEarnings.toFixed(2) : '0.00'}
             </h3>
           </div>
         </div>
       </div>
 
-      <h3 className="section-title mb-3" style={{ fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <h3 className="section-title mb-3" style={{ fontSize: '0.9rem' }}>
         <i className="bi bi-controller text-info"></i> Match Winnings History
       </h3>
 
       {loading ? (
-        <div className="placeholder-glow py-4 rounded-3" style={{ height: '140px' }}></div>
+        <div className="placeholder-glow py-4 rounded-4" style={{ height: '140px' }}></div>
       ) : matchEarnings.length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="d-flex flex-column gap-2">
           {matchEarnings.map((tx) => {
             const { matchName, performance } = parseMatchWinning(tx.description || '');
             const dateStr = tx.timestamp 
@@ -105,35 +99,23 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
               : 'N/A';
 
             return (
-              <div
-                key={tx.id}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.015)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                  borderRadius: '8px',
-                  padding: '12px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px'
-                }}
-              >
+              <div key={tx.id} className="v2-lb-row justify-content-between">
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                  <div className="fw-bold text-white text-truncate" style={{ fontSize: '0.84rem' }}>
                     {matchName}
                   </div>
                   {performance && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(59, 130, 246, 0.06)', border: '1px solid rgba(59, 130, 246, 0.15)', borderRadius: '3px', padding: '1px 6px', fontSize: '0.66rem', color: '#60A5FA', marginTop: '4px' }}>
+                    <div className="d-inline-flex align-items-center gap-1 rounded-pill px-2 py-0.5 mt-1" style={{ background: 'rgba(59, 130, 246, 0.14)', border: '1px solid rgba(59, 130, 246, 0.25)', fontSize: '0.68rem', color: '#93c5fd' }}>
                       <i className="bi bi-lightning-fill" style={{ fontSize: '0.6rem' }}></i> {performance}
                     </div>
                   )}
-                  <div style={{ fontSize: '0.64rem', color: '#64748B', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.66rem', color: '#64748B', marginTop: '4px' }}>
                     {dateStr}
                   </div>
                 </div>
 
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}>
+                  <strong className="v2-display" style={{ fontSize: '0.98rem', color: '#4ADE80' }}>
                     +₹{Math.abs(tx.amount).toFixed(0)}
                   </strong>
                 </div>

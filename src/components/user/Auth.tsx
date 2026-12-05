@@ -234,34 +234,41 @@ const Auth: React.FC = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #0B0F19; /* Solid deep premium dark background */
+          background-color: #060911;
+          background-image:
+            radial-gradient(ellipse 75% 45% at 50% 0%, rgba(250, 204, 21, 0.14), transparent 65%),
+            radial-gradient(ellipse 55% 45% at 90% 90%, rgba(59, 130, 246, 0.12), transparent 60%);
           position: relative;
-          padding: 2.5rem 1rem;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          padding: 2rem 1rem;
+          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
         }
 
         .auth-glass-card {
-          background: #111827; /* Solid clean slate background */
-          border: 1px solid rgba(255, 255, 255, 0.05); /* Thin elegant border */
-          border-radius: 12px;
+          background: rgba(13, 19, 34, 0.82);
+          backdrop-filter: blur(22px);
+          -webkit-backdrop-filter: blur(22px);
+          border: 1px solid rgba(255, 255, 255, 0.09);
+          border-radius: 22px;
           width: 100%;
-          max-width: 440px;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+          max-width: 430px;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           overflow: hidden;
           z-index: 10;
         }
 
         .auth-brand-logo {
-          width: 60px;
-          height: 60px;
-          border-radius: 12px;
+          width: 64px;
+          height: 64px;
+          border-radius: 16px;
           object-fit: cover;
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          border: 2px solid rgba(250, 204, 21, 0.35);
+          box-shadow: 0 8px 24px rgba(250, 204, 21, 0.15);
           margin-bottom: 1rem;
         }
 
         .auth-brand-name {
-          font-size: 1.6rem;
+          font-family: 'Space Grotesk', sans-serif;
+          font-size: 1.55rem;
           font-weight: 700;
           letter-spacing: -0.02em;
           color: #F9FAFB;
@@ -285,23 +292,23 @@ const Auth: React.FC = () => {
 
         .auth-input-field {
           width: 100%;
-          padding: 11px 16px 11px 42px;
-          background: #1F2937; /* Dark clean input background */
-          border: 1px solid #374151; /* Neutral grey border */
-          border-radius: 8px;
+          padding: 12px 16px 12px 42px;
+          background: rgba(6, 10, 19, 0.85);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
           color: #F9FAFB;
-          font-size: 0.88rem;
+          font-size: 0.9rem;
           transition: all 0.2s ease;
         }
 
         .auth-input-field:focus {
-          border-color: #4F46E5; /* Indigo primary focus accent */
+          border-color: #FACC15;
           outline: none;
-          box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+          box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.16);
         }
 
         .auth-input-field:focus + .auth-input-icon {
-          color: #6366F1;
+          color: #FACC15;
         }
 
         .auth-password-toggle {
@@ -321,31 +328,32 @@ const Auth: React.FC = () => {
         }
 
         .auth-btn-primary {
-          background: #4F46E5; /* Premium Indigo button */
-          color: #FFFFFF;
+          background: linear-gradient(135deg, #FACC15, #F59E0B);
+          color: #090D16;
           border: none;
           padding: 12px;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          font-weight: 600;
+          border-radius: 12px;
+          font-size: 0.92rem;
+          font-weight: 700;
           transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 8px 22px rgba(250, 204, 21, 0.24);
         }
 
         .auth-btn-primary:hover:not(:disabled) {
-          background: #4338CA;
+          filter: brightness(1.06);
+          transform: translateY(-1px);
         }
 
         .auth-btn-accent {
-          background: #3B82F6; /* Solid Blue button */
+          background: linear-gradient(135deg, #3B82F6, #2563EB);
           color: #FFFFFF;
           border: none;
           padding: 12px;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          font-weight: 600;
+          border-radius: 12px;
+          font-size: 0.92rem;
+          font-weight: 700;
           transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 8px 22px rgba(37, 99, 235, 0.24);
         }
 
         .auth-btn-accent:hover:not(:disabled) {

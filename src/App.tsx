@@ -85,6 +85,13 @@ const PlayerApp: React.FC = () => {
     }
   }, [settings]);
 
+  useEffect(() => {
+    document.body.classList.add('ui-v2-body');
+    return () => {
+      document.body.classList.remove('ui-v2-body');
+    };
+  }, []);
+
   if (loading || settingsLoading) {
     return <Loader fullPage />;
   }
@@ -294,7 +301,7 @@ const PlayerApp: React.FC = () => {
   };
 
   return (
-    <div className="app-container d-flex flex-column" style={{ minHeight: '100vh' }}>
+    <div className="app-container ui-v2 d-flex flex-column" style={{ minHeight: '100vh' }}>
       {settings.maintenanceMode && isAdmin && (
         <div style={{ background: '#dc2626', color: '#ffffff', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 'bold', textAlign: 'center', zIndex: 1060 }}>
           <i className="bi bi-shield-fill-exclamation me-1"></i> Maintenance Mode is LIVE (Normal users are currently blocked)
@@ -336,9 +343,11 @@ const PlayerApp: React.FC = () => {
       <main className="main-content">
         {/* Global Announcement Alert Banner */}
         {settings.announcementText && activeView === 'home' && (
-          <div className="alert alert-warning py-2 px-3 small mb-3 border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
-            <i className="bi bi-megaphone-fill text-dark animate-pulse"></i>
-            <Marquee className="text-dark fw-semibold m-0" scrollamount="4">
+          <div className="v2-ticker" role="alert">
+            <span className="v2-ticker-pill">
+              <i className="bi bi-megaphone-fill"></i> Live
+            </span>
+            <Marquee className="text-light fw-medium m-0 small" scrollamount="4">
               {settings.announcementText}
             </Marquee>
           </div>

@@ -175,99 +175,97 @@ const Home: React.FC<HomeProps> = ({
   const filteredGames = games.filter(g => selectedCategory === 'all' || g.category === selectedCategory);
 
   return (
-    <section className="section py-3 text-start">
+    <section className="section py-2 text-start">
       
-      {/* ── Floating Promotion Swiper Card Stack ── */}
+      {/* ── Hero Promotion Swiper ── */}
       {loadingPromos ? (
-        <div className="promo-slider-skeleton mb-4" style={{ height: '140px' }}></div>
+        <div className="promo-slider-skeleton mb-4" style={{ height: '150px', borderRadius: '20px' }}></div>
       ) : (
         promotions.length > 0 && (
-          <div className="promo-slider-outer mb-4">
-            <div className="promo-slider-wrapper">
-              <Swiper
-                modules={[Autoplay, EffectFade]}
-                effect="fade"
-                autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
-                loop={promotions.length > 1}
-                slidesPerView={1}
-                speed={700}
-                onSwiper={(swiper) => { swiperRef.current = swiper; }}
-              >
-                {promotions.map((promo, idx) => (
-                  <SwiperSlide key={promo.id}>
-                    <div className="promo-slide-inner rounded-2 overflow-hidden" style={{ aspectRatio: '21 / 9' }}>
-                      {promo.link ? (
-                        <a href={promo.link} target="_blank" rel="noopener noreferrer" className="d-block w-100 h-100">
-                          <img src={promo.imageUrl} alt="Promo" className="promo-slide-img" />
-                        </a>
-                      ) : (
+          <div className="v2-promo-shell mb-4">
+            <Swiper
+              modules={[Autoplay, EffectFade]}
+              effect="fade"
+              autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+              loop={promotions.length > 1}
+              slidesPerView={1}
+              speed={700}
+              onSwiper={(swiper) => { swiperRef.current = swiper; }}
+            >
+              {promotions.map((promo, idx) => (
+                <SwiperSlide key={promo.id}>
+                  <div className="promo-slide-inner position-relative" style={{ aspectRatio: '21 / 9' }}>
+                    {promo.link ? (
+                      <a href={promo.link} target="_blank" rel="noopener noreferrer" className="d-block w-100 h-100">
                         <img src={promo.imageUrl} alt="Promo" className="promo-slide-img" />
-                      )}
-                      <div className="promo-slide-overlay"></div>
-                      <div className="promo-slide-counter" style={{ background: 'rgba(0,0,0,0.5)', top: '10px', right: '10px' }}>
-                        {idx + 1} / {promotions.length}
-                      </div>
+                      </a>
+                    ) : (
+                      <img src={promo.imageUrl} alt="Promo" className="promo-slide-img" />
+                    )}
+                    <div className="promo-slide-overlay"></div>
+                    <div className="v2-promo-counter">
+                      {idx + 1} / {promotions.length}
                     </div>
-                  </SwiperSlide>
-                ))}
-              </Swiper>
-            </div>
+                  </div>
+                </SwiperSlide>
+              ))}
+            </Swiper>
           </div>
         )
       )}
 
-      {/* ── Command Action Grid (4 Colored Cards) ── */}
-      <div className="command-actions-grid mb-4">
-        <div className="action-grid-card border-purple" onClick={() => onNavigateTab('earningZone')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-purple">
-            <i className="bi bi-compass"></i>
+      {/* ── Bento Quick Actions ── */}
+      <div className="v2-bento-grid mb-4">
+        <div className="v2-bento-card v2-bento-purple" onClick={() => onNavigateTab('earningZone')}>
+          <span className="v2-pill-tag">FREE</span>
+          <div className="v2-bento-icon">
+            <i className="bi bi-stars"></i>
           </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Daily Draw</h6>
-            <p className="action-card-desc">Spin &amp; win cash reward</p>
+          <div>
+            <h6 className="v2-bento-title">Daily Draw</h6>
+            <p className="v2-bento-sub">Spin &amp; win cash</p>
           </div>
-          <span className="badge-new-neon">FREE</span>
         </div>
 
-        <div className="action-grid-card border-green" onClick={() => onNavigateTab('wallet')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-green">
+        <div className="v2-bento-card v2-bento-green" onClick={() => onNavigateTab('wallet')}>
+          <div className="v2-bento-icon">
             <i className="bi bi-wallet2"></i>
           </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Deposit</h6>
-            <p className="action-card-desc">Add money to wallet</p>
+          <div>
+            <h6 className="v2-bento-title">Add Cash</h6>
+            <p className="v2-bento-sub">Instant UPI top-up</p>
           </div>
         </div>
 
-        <div className="action-grid-card border-blue" onClick={() => onNavigateTab('leaderboard')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-blue">
-            <i className="bi bi-trophy"></i>
+        <div className="v2-bento-card v2-bento-blue" onClick={() => onNavigateTab('leaderboard')}>
+          <div className="v2-bento-icon">
+            <i className="bi bi-trophy-fill"></i>
           </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Hall of Fame</h6>
-            <p className="action-card-desc">Top earner ranking</p>
+          <div>
+            <h6 className="v2-bento-title">Hall of Fame</h6>
+            <p className="v2-bento-sub">Top earner ranks</p>
           </div>
         </div>
 
-        <div className="action-grid-card border-orange" onClick={() => onNavigateTab('profile')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-orange">
-            <i className="bi bi-people"></i>
+        <div className="v2-bento-card v2-bento-orange" onClick={() => onNavigateTab('profile')}>
+          <div className="v2-bento-icon">
+            <i className="bi bi-people-fill"></i>
           </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Referrals</h6>
-            <p className="action-card-desc">Earn ₹5 per friend</p>
+          <div>
+            <h6 className="v2-bento-title">Refer &amp; Earn</h6>
+            <p className="v2-bento-sub">Invite squadmates</p>
           </div>
         </div>
       </div>
 
       {/* ── Ticket-Style My Matches (Horizontal Scroller) ── */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2 className="section-title m-0"><i className="bi bi-controller text-accent me-2"></i>My Battles</h2>
-        <span className="badge bg-secondary bg-opacity-25 border border-secondary border-opacity-20 px-2.5 py-1 text-xs">{myContests.length} ACTIVE</span>
+      <div className="v2-section-head">
+        <h2 className="section-title m-0">
+          <i className="bi bi-controller text-accent"></i> My Battles
+        </h2>
+        <span className="badge rounded-pill px-3 py-1.5" style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.7rem' }}>
+          {myContests.length} ACTIVE
+        </span>
       </div>
 
       {loadingContests ? (
@@ -352,20 +350,20 @@ const Home: React.FC<HomeProps> = ({
 
                   {/* Actions Grid */}
                   <div className="d-flex gap-2">
-                    <button className="btn btn-xs btn-outline-secondary py-1 px-2 text-xs flex-grow-1" onClick={() => onViewTournamentDetails(t.id, t.gameId, gameName)}>
+                    <button className="btn-custom btn-custom-secondary btn-sm flex-grow-1" onClick={() => onViewTournamentDetails(t.id, t.gameId, gameName)}>
                       Rules
                     </button>
-                    <button className="btn btn-xs btn-primary py-1 px-2 text-xs flex-grow-1" onClick={() => onOpenPlayers(t.id, t.name, t.gameId, gameName)}>
+                    <button className="btn-custom btn-custom-primary btn-sm flex-grow-1" onClick={() => onOpenPlayers(t.id, t.name, t.gameId, gameName)}>
                       Players
                     </button>
-                    <button className="btn btn-xs btn-outline-warning py-1 px-1.5 text-xs" onClick={() => onOpenChat(t.id, t.name)} title="Chat">
-                      <i className="bi bi-chat-dots-fill"></i>
+                    <button className="btn-custom btn-custom-secondary btn-sm" onClick={() => onOpenChat(t.id, t.name)} title="Lobby Chat">
+                      <i className="bi bi-chat-dots-fill text-warning"></i>
                     </button>
                   </div>
 
                   {showIdBtn && (
-                    <button className="btn btn-xs btn-warning w-100 mt-2 py-1 text-xs fw-bold" onClick={() => onOpenIdPass(t.id, t.gameId, gameName)}>
-                      <i className="bi bi-key-fill me-1"></i> ID &amp; Password
+                    <button className="btn-custom btn-idpass btn-sm w-100 mt-2" onClick={() => onOpenIdPass(t.id, t.gameId, gameName)}>
+                      <i className="bi bi-key-fill"></i> ID &amp; Password
                     </button>
                   )}
                 </div>
@@ -407,24 +405,18 @@ const Home: React.FC<HomeProps> = ({
         <div className="row g-3 mb-4">
           {filteredGames.length > 0 ? (
             filteredGames.map(game => (
-              <div className="col-6" key={game.id}>
-                <div 
-                  className="premium-game-deck-card" 
+              <div className="col-6 col-sm-6" key={game.id}>
+                <div
+                  className="v2-game-card"
                   onClick={() => onSelectGame(game.id, game.name)}
                 >
-                  <div className="game-deck-img-wrapper">
-                    <img src={game.imageUrl} alt={game.name} className="game-deck-img" />
-                    
-                    {/* Hover Play Button Glow Overlay */}
-                    <div className="game-deck-hover-overlay">
-                      <div className="play-button-circle">
-                        <i className="bi bi-play-fill"></i>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="game-deck-info">
-                    <span className="game-deck-title">{game.name}</span>
-                    <span className="game-deck-subtitle">{game.category?.toUpperCase() || 'ARENA'}</span>
+                  <img src={game.imageUrl} alt={game.name} />
+                  <span className="v2-game-card-tag">{game.category?.toUpperCase() || 'ARENA'}</span>
+                  <div className="v2-game-card-scrim">
+                    <div className="v2-game-card-title text-truncate">{game.name}</div>
+                    <span className="v2-game-card-cta">
+                      Enter Arena <i className="bi bi-arrow-right-short fs-6"></i>
+                    </span>
                   </div>
                 </div>
               </div>

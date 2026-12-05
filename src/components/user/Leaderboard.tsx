@@ -67,170 +67,171 @@ const Leaderboard: React.FC = () => {
     `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1E293B&color=E2E8F0&bold=true&size=${size}`;
 
   return (
-    <section className="section py-3">
-      <h2 className="section-title">Top Players</h2>
+    <section className="section py-2">
+      <div className="v2-section-head">
+        <h2 className="section-title m-0">
+          <i className="bi bi-trophy-fill text-accent"></i> Hall of Fame
+        </h2>
+        <span className="badge rounded-pill px-3 py-1.5" style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.7rem' }}>
+          TOP {list.length}
+        </span>
+      </div>
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <div className="placeholder-glow py-5 rounded-4" style={{ height: '300px' }}></div>
       ) : (
         <>
-          {/* ── Podium UI ── */}
+          {/* ── 2026 Championship Glass Podium ── */}
           {list.length > 0 && (firstPlace || secondPlace || thirdPlace) && (
-            <div className="leaderboard-podium">
+            <div className="v2-podium-grid">
               {/* 2nd Place */}
               {secondPlace ? (
-                <div className="podium-column podium-2nd">
-                  {/* Rank logo — OUTSIDE above the card */}
-                  <img src="/images/rank_second.webp" alt="2nd" style={{ width: '60px', objectFit: 'contain', marginBottom: '4px' }} />
-                  <div className="podium-card">
-                    {/* Avatar — absolutely inside card at top center */}
-                    <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
-                        <img
-                          src={secondPlace.photoURL || defaultAvatar(secondPlace.displayName, 52)}
-                          alt="2nd Place"
-                          className="podium-avatar"
-                        />
-                        {secondPlace.appliedBadgeUrl && (
-                          <span
-                            className="badge-sweep-wrap"
-                            data-effect={secondPlace.appliedBadgeEffect || 'light-sweep'}
-                            style={{
-                              position: 'absolute',
-                              bottom: '-4px',
-                              right: '-4px',
-                              width: '18px',
-                              height: '18px',
-                              ['--badge-color' as any]: hexToRgbStr(secondPlace.appliedBadgeColor || '#FFFFFF'),
-                            }}
-                          >
-                            <img src={secondPlace.appliedBadgeUrl} alt="Badge" style={{ width: '18px', height: '18px' }} />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="podium-name marquee-hover">
-                      <span>{secondPlace.displayName}</span>
-                    </div>
-                    <div className="podium-earnings">₹{secondPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
+                <div className="v2-podium-card v2-podium-2">
+                  <span className="v2-rank-badge">#2</span>
+                  <div style={{ position: 'relative', display: 'inline-block', marginTop: 4 }}>
+                    <img
+                      src={secondPlace.photoURL || defaultAvatar(secondPlace.displayName, 56)}
+                      alt="2nd Place"
+                      style={{ width: 52, height: 52, borderRadius: 14, objectFit: 'cover', border: '2px solid #cbd5e1' }}
+                    />
+                    {secondPlace.appliedBadgeUrl && (
+                      <span
+                        className="badge-sweep-wrap"
+                        data-effect={secondPlace.appliedBadgeEffect || 'light-sweep'}
+                        style={{
+                          position: 'absolute',
+                          bottom: -4,
+                          right: -4,
+                          width: 18,
+                          height: 18,
+                          ['--badge-color' as any]: hexToRgbStr(secondPlace.appliedBadgeColor || '#FFFFFF'),
+                        }}
+                      >
+                        <img src={secondPlace.appliedBadgeUrl} alt="Badge" style={{ width: 18, height: 18 }} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="fw-bold text-white text-truncate w-100 px-1" style={{ fontSize: '0.78rem' }}>
+                    {secondPlace.displayName}
+                  </div>
+                  <div className="fw-bold text-info" style={{ fontSize: '0.84rem' }}>
+                    ₹{secondPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}
                   </div>
                 </div>
               ) : (
-                <div className="podium-column podium-2nd opacity-25">
-                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings">₹0</div></div>
+                <div className="v2-podium-card v2-podium-2 opacity-25">
+                  <span className="v2-rank-badge">#2</span>
+                  <div className="small text-secondary">—</div>
                 </div>
               )}
 
               {/* 1st Place */}
               {firstPlace ? (
-                <div className="podium-column podium-1st">
-                  {/* Rank logo — OUTSIDE above the card */}
-                  <img src="/images/rank_first.webp" alt="1st" style={{ width: '70px', objectFit: 'contain', marginBottom: '4px' }} />
-                  <div className="podium-card">
-                    {/* Avatar — absolutely inside card at top center */}
-                    <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
-                        <img
-                          src={firstPlace.photoURL || defaultAvatar(firstPlace.displayName, 60)}
-                          alt="1st Place"
-                          className="podium-avatar"
-                        />
-                        {firstPlace.appliedBadgeUrl && (
-                          <span
-                            className="badge-sweep-wrap"
-                            data-effect={firstPlace.appliedBadgeEffect || 'light-sweep'}
-                            style={{
-                              position: 'absolute',
-                              bottom: '-4px',
-                              right: '-4px',
-                              width: '20px',
-                              height: '20px',
-                              ['--badge-color' as any]: hexToRgbStr(firstPlace.appliedBadgeColor || '#FFFFFF'),
-                            }}
-                          >
-                            <img src={firstPlace.appliedBadgeUrl} alt="Badge" style={{ width: '20px', height: '20px' }} />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="podium-name marquee-hover">
-                      <span>{firstPlace.displayName}</span>
-                    </div>
-                    <div className="podium-earnings">₹{firstPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
+                <div className="v2-podium-card v2-podium-1">
+                  <span className="v2-rank-badge">
+                    <i className="bi bi-crown-fill me-1"></i>#1
+                  </span>
+                  <div style={{ position: 'relative', display: 'inline-block', marginTop: 4 }}>
+                    <img
+                      src={firstPlace.photoURL || defaultAvatar(firstPlace.displayName, 68)}
+                      alt="1st Place"
+                      style={{ width: 64, height: 64, borderRadius: 18, objectFit: 'cover', border: '2.5px solid #facc15', boxShadow: '0 0 18px rgba(250,204,21,0.35)' }}
+                    />
+                    {firstPlace.appliedBadgeUrl && (
+                      <span
+                        className="badge-sweep-wrap"
+                        data-effect={firstPlace.appliedBadgeEffect || 'light-sweep'}
+                        style={{
+                          position: 'absolute',
+                          bottom: -4,
+                          right: -4,
+                          width: 20,
+                          height: 20,
+                          ['--badge-color' as any]: hexToRgbStr(firstPlace.appliedBadgeColor || '#FFFFFF'),
+                        }}
+                      >
+                        <img src={firstPlace.appliedBadgeUrl} alt="Badge" style={{ width: 20, height: 20 }} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="fw-bold text-white text-truncate w-100 px-1" style={{ fontSize: '0.86rem' }}>
+                    {firstPlace.displayName}
+                  </div>
+                  <div className="fw-bold text-warning" style={{ fontSize: '0.96rem' }}>
+                    ₹{firstPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}
                   </div>
                 </div>
               ) : (
-                <div className="podium-column podium-1st opacity-25">
-                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings">₹0</div></div>
+                <div className="v2-podium-card v2-podium-1 opacity-25">
+                  <span className="v2-rank-badge">#1</span>
+                  <div className="small text-secondary">—</div>
                 </div>
               )}
 
               {/* 3rd Place */}
               {thirdPlace ? (
-                <div className="podium-column podium-3rd">
-                  {/* Rank logo — OUTSIDE above the card */}
-                  <img src="/images/rank_third.webp" alt="3rd" style={{ width: '60px', objectFit: 'contain', marginBottom: '4px' }} />
-                  <div className="podium-card">
-                    {/* Avatar — absolutely inside card at top center */}
-                    <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
-                        <img
-                          src={thirdPlace.photoURL || defaultAvatar(thirdPlace.displayName, 52)}
-                          alt="3rd Place"
-                          className="podium-avatar"
-                        />
-                        {thirdPlace.appliedBadgeUrl && (
-                          <span
-                            className="badge-sweep-wrap"
-                            data-effect={thirdPlace.appliedBadgeEffect || 'light-sweep'}
-                            style={{
-                              position: 'absolute',
-                              bottom: '-4px',
-                              right: '-4px',
-                              width: '18px',
-                              height: '18px',
-                              ['--badge-color' as any]: hexToRgbStr(thirdPlace.appliedBadgeColor || '#FFFFFF'),
-                            }}
-                          >
-                            <img src={thirdPlace.appliedBadgeUrl} alt="Badge" style={{ width: '18px', height: '18px' }} />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="podium-name marquee-hover">
-                      <span>{thirdPlace.displayName}</span>
-                    </div>
-                    <div className="podium-earnings">₹{thirdPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
+                <div className="v2-podium-card v2-podium-3">
+                  <span className="v2-rank-badge">#3</span>
+                  <div style={{ position: 'relative', display: 'inline-block', marginTop: 4 }}>
+                    <img
+                      src={thirdPlace.photoURL || defaultAvatar(thirdPlace.displayName, 56)}
+                      alt="3rd Place"
+                      style={{ width: 50, height: 50, borderRadius: 14, objectFit: 'cover', border: '2px solid #f59e0b' }}
+                    />
+                    {thirdPlace.appliedBadgeUrl && (
+                      <span
+                        className="badge-sweep-wrap"
+                        data-effect={thirdPlace.appliedBadgeEffect || 'light-sweep'}
+                        style={{
+                          position: 'absolute',
+                          bottom: -4,
+                          right: -4,
+                          width: 18,
+                          height: 18,
+                          ['--badge-color' as any]: hexToRgbStr(thirdPlace.appliedBadgeColor || '#FFFFFF'),
+                        }}
+                      >
+                        <img src={thirdPlace.appliedBadgeUrl} alt="Badge" style={{ width: 18, height: 18 }} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="fw-bold text-white text-truncate w-100 px-1" style={{ fontSize: '0.78rem' }}>
+                    {thirdPlace.displayName}
+                  </div>
+                  <div className="fw-bold text-warning" style={{ fontSize: '0.84rem' }}>
+                    ₹{thirdPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}
                   </div>
                 </div>
               ) : (
-                <div className="podium-column podium-3rd opacity-25">
-                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings">₹0</div></div>
+                <div className="v2-podium-card v2-podium-3 opacity-25">
+                  <span className="v2-rank-badge">#3</span>
+                  <div className="small text-secondary">—</div>
                 </div>
               )}
             </div>
           )}
 
           {/* ── Remaining Players List ── */}
-          <div className="leaderboard-list mt-3">
+          <div className="d-flex flex-column gap-2 mt-2">
             {listPlayers.length > 0 ? (
               listPlayers.map(user => {
                 const photoURL = user.photoURL || defaultAvatar(user.displayName);
 
                 return (
-                  <div className="leaderboard-item leaderboard-item-custom" key={user.uid}>
-                    {/* Rank */}
-                    <div className="leaderboard-rank" style={{ color: '#FFFFFF', fontWeight: 700, width: '38px', textAlign: 'center' }}>
+                  <div className="v2-lb-row" key={user.uid}>
+                    <div
+                      className="fw-bold text-secondary text-center"
+                      style={{ width: 34, fontSize: '0.82rem', fontFamily: 'var(--v2-display-font)' }}
+                    >
                       #{user.leaderboardRank}
                     </div>
 
-                    {/* Avatar with badge overlay - Added margins for clean gaps */}
-                    <div style={{ position: 'relative', display: 'inline-block', width: '48px', height: '48px', flexShrink: 0, marginLeft: '12px', marginRight: '16px' }}>
-                      <img 
-                        src={photoURL} 
-                        alt={user.displayName} 
-                        className="w-100 h-100 object-fit-cover" 
-                        style={{ borderRadius: '0px', border: '1.5px solid rgba(255,255,255,0.06)' }}
+                    <div style={{ position: 'relative', width: 42, height: 42, flexShrink: 0 }}>
+                      <img
+                        src={photoURL}
+                        alt={user.displayName}
+                        className="w-100 h-100 object-fit-cover"
+                        style={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.1)' }}
                       />
                       {user.appliedBadgeUrl && (
                         <span
@@ -238,11 +239,11 @@ const Leaderboard: React.FC = () => {
                           data-effect={user.appliedBadgeEffect || 'light-sweep'}
                           style={{
                             position: 'absolute',
-                            bottom: '-5px',
-                            right: '-5px',
+                            bottom: -4,
+                            right: -4,
                             zIndex: 5,
-                            width: '19px',
-                            height: '19px',
+                            width: 17,
+                            height: 17,
                             borderRadius: '50%',
                             overflow: 'hidden',
                             ['--badge-color' as any]: hexToRgbStr(user.appliedBadgeColor || '#FFFFFF'),
@@ -253,22 +254,28 @@ const Leaderboard: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Stacked name and amount */}
-                    <div className="leaderboard-user-info" style={{ display: 'flex', flexDirection: 'column', gap: '2px', overflow: 'hidden' }}>
-                      <div className="leaderboard-name marquee-hover" style={{ color: '#FACC15', fontWeight: 600, fontSize: '0.78rem' }}>
-                        <span>{user.displayName}</span>
+                    <div className="flex-grow-1 min-w-0 text-start">
+                      <div className="fw-bold text-white text-truncate" style={{ fontSize: '0.86rem' }}>
+                        {user.displayName}
                       </div>
-                      <div style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '0.92rem', opacity: 0.98 }}>
-                        ₹{user.leaderboardDisplayEarnings.toLocaleString('en-IN')}
-                      </div>
+                      <small className="text-secondary" style={{ fontSize: '0.68rem' }}>
+                        Verified Competitor
+                      </small>
+                    </div>
+
+                    <div
+                      className="fw-bold text-warning"
+                      style={{ fontSize: '0.9rem', fontFamily: 'var(--v2-display-font)', flexShrink: 0 }}
+                    >
+                      ₹{user.leaderboardDisplayEarnings.toLocaleString('en-IN')}
                     </div>
                   </div>
                 );
               })
             ) : list.length <= 3 ? (
-              <p className="text-secondary text-center py-4 bg-dark-subtle bg-opacity-25 rounded-3 border border-secondary border-opacity-10">Showcase players loaded on the stage.</p>
+              <p className="text-secondary text-center py-4 custom-card">Top champions displayed on the podium.</p>
             ) : (
-              <p className="text-secondary text-center py-4 bg-dark-subtle rounded-3">Leaderboard is empty.</p>
+              <p className="text-secondary text-center py-4 custom-card">Leaderboard is empty.</p>
             )}
           </div>
         </>
