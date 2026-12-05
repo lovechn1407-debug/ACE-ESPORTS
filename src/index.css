@@ -5079,6 +5079,236 @@ a:hover {
   border-top: 1px solid var(--wa-divider);
 }
 
+/* Mobile touch visibility for bubble chevron & reaction trigger */
+@media (hover: none), (pointer: coarse) {
+  .wa-bubble-chevron {
+    opacity: 0.65;
+  }
+}
+
+/* Bubble Image Attachment */
+.wa-bubble-image-wrap {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 2px;
+  background-color: rgba(0, 0, 0, 0.2);
+  max-width: 250px;
+}
+
+.wa-bubble-image {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  max-height: 290px;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.wa-img-meta-overlay {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(11, 20, 26, 0.58);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  line-height: 1.1;
+}
+
+.wa-img-meta-overlay .wa-msg-time {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Quoted Reply Thumbnail */
+.wa-quote-box-flex {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wa-quote-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+/* Emoji Reactions Pill & Picker Strip */
+.wa-bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  position: relative;
+}
+
+.wa-row-mine .wa-bubble-wrap {
+  align-items: flex-end;
+}
+
+.wa-row-other .wa-bubble-wrap {
+  align-items: flex-start;
+}
+
+.wa-reactions-row {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: -8px;
+  margin-bottom: 4px;
+  padding: 0 6px;
+}
+
+.wa-reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background-color: var(--wa-menu-bg);
+  color: var(--wa-text-primary);
+  border: 1.5px solid var(--wa-bg-canvas);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.76rem;
+  line-height: 1.25;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.wa-reaction-chip:hover {
+  transform: scale(1.06);
+}
+
+.wa-reaction-chip.active {
+  border-color: var(--wa-accent);
+  background-color: var(--wa-header-bg);
+}
+
+.wa-reaction-count {
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--wa-text-secondary);
+}
+
+.wa-bubble-menu-mine {
+  right: 0;
+  left: auto;
+}
+
+.wa-bubble-menu-other {
+  left: 0;
+  right: auto;
+}
+
+.wa-reaction-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--wa-divider);
+}
+
+.wa-reaction-strip-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  font-size: 1.12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.wa-reaction-strip-btn:hover {
+  transform: scale(1.22);
+  background-color: var(--wa-menu-hover);
+}
+
+.wa-reaction-strip-btn.active {
+  background-color: rgba(0, 168, 132, 0.22);
+}
+
+/* WhatsApp Pre-Send Image Preview Overlay */
+.wa-image-preview-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  background-color: #0b141a;
+  display: flex;
+  flex-direction: column;
+  animation: waBackdropIn 0.16s ease-out;
+}
+
+.wa-image-preview-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.wa-image-preview-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  object-fit: contain;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Fullscreen Lightbox Viewer */
+.wa-lightbox-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  background-color: rgba(5, 10, 14, 0.96);
+  display: flex;
+  flex-direction: column;
+  animation: waBackdropIn 0.15s ease-out;
+}
+
+.wa-lightbox-header {
+  height: 58px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #e9edef;
+  background: rgba(11, 20, 26, 0.65);
+}
+
+.wa-lightbox-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.wa-lightbox-body img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+
 
 
 
