@@ -508,6 +508,7 @@ const AdminReports: React.FC = () => {
                           <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-12">
                             <div className="lg:col-span-5">
                               <Select
+                                variant="secondary"
                                 isDisabled={accused.replySent}
                                 selectedKey={replyType[accused.uid] || 'banned'}
                                 onSelectionChange={(k) =>
@@ -608,6 +609,7 @@ const AdminReports: React.FC = () => {
 
             <div className="w-48">
               <Select
+                variant="secondary"
                 aria-label="Filter disputes by status"
                 selectedKey={filterStatus}
                 onSelectionChange={(k) =>
@@ -703,9 +705,9 @@ const AdminReports: React.FC = () => {
         isOpen={Boolean(lightboxUrl)}
         onOpenChange={(open) => !open && setLightboxUrl(null)}
       >
-        <Modal.Backdrop>
-          <Modal.Container size="lg">
-            <Modal.Dialog>
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog className="sm:max-w-3xl">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>Submitted Evidence</Modal.Heading>

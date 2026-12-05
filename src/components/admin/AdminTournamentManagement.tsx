@@ -1099,6 +1099,7 @@ const AdminTournamentManagement: React.FC = () => {
                   <Card.Content className="grid grid-cols-1 items-end gap-4 p-4 md:grid-cols-12">
                     <div className="md:col-span-3">
                       <Select
+                        variant="secondary"
                         isDisabled={isLocked}
                         selectedKey={maxKillsPlayers}
                         onSelectionChange={(k) => k && setMaxKillsPlayers(String(k))}
@@ -1528,9 +1529,9 @@ const AdminTournamentManagement: React.FC = () => {
         isOpen={showDistributeModal && Boolean(selectedTourney)}
         onOpenChange={(open) => !open && setShowDistributeModal(false)}
       >
-        <Modal.Backdrop>
-          <Modal.Container size="md" scroll="inside">
-            <Modal.Dialog>
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog className="sm:max-w-xl">
               <Modal.CloseTrigger />
               {selectedTourney && (
                 <>

@@ -318,17 +318,17 @@ const AdminStaffs: React.FC = () => {
       )}
 
       <Modal isOpen={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
-        <Modal.Backdrop>
+        <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog>
+            <Modal.Dialog className="sm:max-w-2xl">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>
                   {editMode ? 'Edit Staff Rules' : 'Create Staff Member'}
                 </Modal.Heading>
               </Modal.Header>
-              <form onSubmit={handleSubmit}>
-                <Modal.Body className="space-y-5">
+              <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <Modal.Body className="space-y-5 pt-2">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <TextField isRequired isDisabled={editMode} fullWidth>
                       <Label>Staff Username / ID</Label>

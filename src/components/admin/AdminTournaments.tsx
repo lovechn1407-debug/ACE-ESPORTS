@@ -252,27 +252,27 @@ const AdminTournaments: React.FC = () => {
           list.push(
             s.exists()
               ? {
-                  uid,
-                  displayName: s.val().displayName || 'Player',
-                  email: s.val().email || '',
-                  photoURL: s.val().photoURL,
-                  balance: s.val().balance || 0,
-                  username: reg.username,
-                  gameUid: reg.gameUid,
-                  entryFeePaid:
-                    reg.entryFeeDeducted !== undefined
-                      ? Number(reg.entryFeeDeducted)
-                      : Number(t.entryFee),
-                  teammates,
-                }
+                uid,
+                displayName: s.val().displayName || 'Player',
+                email: s.val().email || '',
+                photoURL: s.val().photoURL,
+                balance: s.val().balance || 0,
+                username: reg.username,
+                gameUid: reg.gameUid,
+                entryFeePaid:
+                  reg.entryFeeDeducted !== undefined
+                    ? Number(reg.entryFeeDeducted)
+                    : Number(t.entryFee),
+                teammates,
+              }
               : {
-                  uid,
-                  displayName: 'Unknown Player',
-                  username: reg.username,
-                  gameUid: reg.gameUid,
-                  entryFeePaid: Number(t.entryFee),
-                  teammates,
-                }
+                uid,
+                displayName: 'Unknown Player',
+                username: reg.username,
+                gameUid: reg.gameUid,
+                entryFeePaid: Number(t.entryFee),
+                teammates,
+              }
           );
         });
         setRegisteredPlayersList(list);
@@ -743,15 +743,15 @@ const AdminTournaments: React.FC = () => {
 
       {/* Create / Edit Modal */}
       <Modal isOpen={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
-        <Modal.Backdrop>
+        <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog>
+            <Modal.Dialog className="sm:max-w-2xl">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>{editId ? 'Edit Tournament' : 'Create Tournament'}</Modal.Heading>
               </Modal.Header>
-              <form onSubmit={handleSubmit}>
-                <Modal.Body className="space-y-4">
+              <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <Modal.Body className="space-y-5 pt-2">
                   {msg && (
                     <Alert status={msg.type}>
                       <Alert.Indicator />
@@ -773,6 +773,7 @@ const AdminTournaments: React.FC = () => {
                     </TextField>
 
                     <Select
+                      variant="secondary"
                       selectedKey={gameId || undefined}
                       onSelectionChange={(k) => k && setGameId(String(k))}
                       placeholder="-- Select Game --"
@@ -807,6 +808,7 @@ const AdminTournaments: React.FC = () => {
                     </TextField>
 
                     <Select
+                      variant="secondary"
                       selectedKey={status}
                       onSelectionChange={(k) =>
                         k && setStatus(String(k) as Tournament['status'])
@@ -840,6 +842,7 @@ const AdminTournaments: React.FC = () => {
                     </Select>
 
                     <Select
+                      variant="secondary"
                       selectedKey={mode}
                       onSelectionChange={(k) => k && setMode(String(k) as Tournament['mode'])}
                       fullWidth
@@ -887,7 +890,7 @@ const AdminTournaments: React.FC = () => {
                       />
                     </TextField>
                     <TextField isRequired fullWidth>
-                      <Label>Per Kill Prize (₹)</Label>
+                      <Label>Per Kill (₹)</Label>
                       <Input
                         variant="secondary"
                         type="number"
@@ -908,19 +911,19 @@ const AdminTournaments: React.FC = () => {
                     </TextField>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <TextField fullWidth>
-                      <Label>Tags (comma-separated)</Label>
-                      <Input
-                        variant="secondary"
-                        value={tagsStr}
-                        onChange={(e) => setTagsStr(e.target.value)}
-                        placeholder="e.g. Mobile, Classic"
-                      />
-                    </TextField>
+                  <TextField fullWidth>
+                    <Label>Tags (comma-separated)</Label>
+                    <Input
+                      variant="secondary"
+                      value={tagsStr}
+                      onChange={(e) => setTagsStr(e.target.value)}
+                      placeholder="e.g. Mobile, Bermuda, Classic"
+                    />
+                  </TextField>
 
-                    <div className="space-y-2">
-                      <span className="block text-sm font-medium text-foreground">
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-foreground">
                         Tournament Banner
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -955,37 +958,35 @@ const AdminTournaments: React.FC = () => {
                           onChange={handleBannerUpload}
                         />
                       </div>
-
-                      {bannerUrl && (
-                        <Card variant="secondary">
-                          <Card.Content className="flex flex-row items-center justify-between gap-2 p-2">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <img
-                                src={bannerUrl}
-                                alt="Banner Preview"
-                                className="h-10 w-16 shrink-0 rounded object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                }}
-                              />
-                              <span className="truncate text-xs text-muted">{bannerUrl}</span>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="danger-soft"
-                              size="sm"
-                              onPress={() => setBannerUrl('')}
-                            >
-                              Remove
-                            </Button>
-                          </Card.Content>
-                        </Card>
-                      )}
                     </div>
+
+                    {bannerUrl && (
+                      <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-secondary p-2.5">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <img
+                            src={bannerUrl}
+                            alt="Banner Preview"
+                            className="h-11 w-20 shrink-0 rounded-lg object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                          <span className="truncate text-xs text-muted">{bannerUrl}</span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="danger-soft"
+                          size="sm"
+                          onPress={() => setBannerUrl('')}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
-                  <Card variant="secondary">
-                    <Card.Content className="grid grid-cols-1 items-center gap-4 p-4 sm:grid-cols-3">
+                  <div className="space-y-3 rounded-2xl bg-surface-secondary p-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <TextField fullWidth>
                         <Label>Custom Room ID</Label>
                         <Input
@@ -1002,22 +1003,22 @@ const AdminTournaments: React.FC = () => {
                           placeholder="Password"
                         />
                       </TextField>
-                      <div className="flex items-center justify-between gap-2 sm:pt-5">
-                        <span className="text-xs font-medium text-foreground">
-                          Show Credentials to Players
-                        </span>
-                        <Switch
-                          isSelected={showIdPass}
-                          onChange={setShowIdPass}
-                          aria-label="Show credentials to players"
-                        >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
-                        </Switch>
-                      </div>
-                    </Card.Content>
-                  </Card>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-sm font-medium text-foreground">
+                        Show Room Credentials to Players
+                      </span>
+                      <Switch
+                        isSelected={showIdPass}
+                        onChange={setShowIdPass}
+                        aria-label="Show credentials to players"
+                      >
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                      </Switch>
+                    </div>
+                  </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <TextField fullWidth>
@@ -1077,9 +1078,9 @@ const AdminTournaments: React.FC = () => {
         isOpen={showBannerSelector}
         onOpenChange={(open) => !open && setShowBannerSelector(false)}
       >
-        <Modal.Backdrop>
-          <Modal.Container size="md" scroll="inside">
-            <Modal.Dialog>
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog className="sm:max-w-xl">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>Select Match Banner</Modal.Heading>
@@ -1175,9 +1176,9 @@ const AdminTournaments: React.FC = () => {
                         <Calendar size={13} />
                         {startTimeStr
                           ? new Date(startTimeStr).toLocaleString([], {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                            })
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                          })
                           : '07/15/2026, 18:00'}
                       </p>
                     </div>
@@ -1237,9 +1238,9 @@ const AdminTournaments: React.FC = () => {
         isOpen={showPlayersModal && Boolean(selectedTourney)}
         onOpenChange={(open) => !open && setShowPlayersModal(false)}
       >
-        <Modal.Backdrop>
+        <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog>
+            <Modal.Dialog className="sm:max-w-2xl">
               <Modal.CloseTrigger />
               {selectedTourney && (
                 <>

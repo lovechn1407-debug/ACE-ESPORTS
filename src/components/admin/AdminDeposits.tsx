@@ -394,8 +394,8 @@ const AdminDeposits: React.FC = () => {
         isOpen={showRejectModal && Boolean(selectedReq)}
         onOpenChange={(open) => !open && setShowRejectModal(false)}
       >
-        <Modal.Backdrop>
-          <Modal.Container size="sm">
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md" scroll="inside">
             <Modal.Dialog>
               <Modal.CloseTrigger />
               {selectedReq && (
@@ -403,8 +403,8 @@ const AdminDeposits: React.FC = () => {
                   <Modal.Header>
                     <Modal.Heading className="text-danger">Reject Recharge</Modal.Heading>
                   </Modal.Header>
-                  <form onSubmit={handleRejectSubmit}>
-                    <Modal.Body className="space-y-4">
+                  <form onSubmit={handleRejectSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <Modal.Body className="space-y-4 pt-2">
                       <p className="text-sm text-muted">
                         Amount:{' '}
                         <strong className="text-foreground">₹{selectedReq.amount}</strong> (UTR:{' '}

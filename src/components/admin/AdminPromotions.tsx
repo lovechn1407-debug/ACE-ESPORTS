@@ -234,15 +234,15 @@ const AdminPromotions: React.FC = () => {
       )}
 
       <Modal isOpen={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
-        <Modal.Backdrop>
-          <Modal.Container size="md">
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md" scroll="inside">
             <Modal.Dialog>
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>{editId ? 'Edit Promotion' : 'Add New Promotion'}</Modal.Heading>
               </Modal.Header>
-              <form onSubmit={handleSubmit}>
-                <Modal.Body className="flex flex-col gap-4">
+              <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <Modal.Body className="flex flex-col gap-4 pt-2">
                   {msg && (
                     <Alert status={msg.type}>
                       <Alert.Indicator />

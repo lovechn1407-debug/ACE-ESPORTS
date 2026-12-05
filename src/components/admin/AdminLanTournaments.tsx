@@ -811,6 +811,7 @@ const AdminLanTournaments: React.FC = () => {
 
                   <div className="w-60">
                     <Select
+                      variant="secondary"
                       aria-label="Filter by tournament"
                       selectedKey={filterTournamentId}
                       onSelectionChange={(k) => k && setFilterTournamentId(String(k))}
@@ -993,17 +994,17 @@ const AdminLanTournaments: React.FC = () => {
         isOpen={showTourneyModal}
         onOpenChange={(open) => !open && setShowTourneyModal(false)}
       >
-        <Modal.Backdrop>
+        <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog>
+            <Modal.Dialog className="sm:max-w-2xl">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>
                   {editingId ? 'Edit Official Tournament' : 'Create Official Tournament'}
                 </Modal.Heading>
               </Modal.Header>
-              <form onSubmit={handleSaveTournament}>
-                <Modal.Body className="space-y-4">
+              <form onSubmit={handleSaveTournament} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <Modal.Body className="space-y-4 pt-2">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
                     <div className="sm:col-span-6">
                       <TextField isRequired fullWidth>
@@ -1017,6 +1018,7 @@ const AdminLanTournaments: React.FC = () => {
                     </div>
                     <div className="sm:col-span-3">
                       <Select
+                        variant="secondary"
                         selectedKey={tGame}
                         onSelectionChange={(k) => k && setTGame(String(k) as any)}
                         fullWidth
@@ -1043,6 +1045,7 @@ const AdminLanTournaments: React.FC = () => {
                     </div>
                     <div className="sm:col-span-3">
                       <Select
+                        variant="secondary"
                         selectedKey={tTeamType}
                         onSelectionChange={(k) => k && setTTeamType(String(k) as any)}
                         fullWidth
@@ -1180,8 +1183,8 @@ const AdminLanTournaments: React.FC = () => {
 
       {/* Reject Application Modal */}
       <Modal isOpen={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
-        <Modal.Backdrop>
-          <Modal.Container size="sm">
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md" scroll="inside">
             <Modal.Dialog>
               <Modal.CloseTrigger />
               {rejectTarget && (
@@ -1189,14 +1192,15 @@ const AdminLanTournaments: React.FC = () => {
                   <Modal.Header>
                     <Modal.Heading>Reject Application</Modal.Heading>
                   </Modal.Header>
-                  <form onSubmit={handleConfirmReject}>
-                    <Modal.Body className="space-y-4">
+                  <form onSubmit={handleConfirmReject} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <Modal.Body className="space-y-4 pt-2">
                       <p className="text-sm text-muted">
                         Rejecting <strong className="text-foreground">{rejectTarget.realName}</strong>{' '}
                         ({rejectTarget.ign})
                       </p>
 
                       <Select
+                        variant="secondary"
                         selectedKey={rejectReasonChoice}
                         onSelectionChange={(k) => k && setRejectReasonChoice(String(k))}
                         fullWidth
@@ -1257,9 +1261,9 @@ const AdminLanTournaments: React.FC = () => {
         isOpen={Boolean(managingTourney)}
         onOpenChange={(open) => !open && setManagingTourney(null)}
       >
-        <Modal.Backdrop>
+        <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog>
+            <Modal.Dialog className="sm:max-w-4xl">
               <Modal.CloseTrigger />
               {managingTourney && (
                 <>
@@ -1521,6 +1525,7 @@ const AdminLanTournaments: React.FC = () => {
                               </div>
                               <div className="col-span-5">
                                 <Select
+                                  variant="secondary"
                                   selectedKey={mMap}
                                   onSelectionChange={(k) => k && setMMap(String(k))}
                                   fullWidth

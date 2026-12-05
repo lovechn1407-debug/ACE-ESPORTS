@@ -12,3 +12,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+/* Ensure <form> inside a scrollable HeroUI Modal.Dialog participates in flex scrolling */
+.modal__dialog > form {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}

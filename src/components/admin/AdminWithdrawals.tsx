@@ -178,7 +178,7 @@ const AdminWithdrawals: React.FC = () => {
           amount: selectedReq.amount,
           timestamp: Date.now(),
         },
-      }).catch(() => {});
+      }).catch(() => { });
 
       setFeedback({
         status: 'success',
@@ -281,9 +281,9 @@ const AdminWithdrawals: React.FC = () => {
                       });
                       const procTime = w.processedAt
                         ? new Date(w.processedAt).toLocaleString([], {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                          })
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        })
                         : '';
                       const methodStr = w.methodDetails?.methodName || w.method || 'N/A';
                       const methodVal = w.methodDetails?.accountInfo || 'N/A';
@@ -358,8 +358,8 @@ const AdminWithdrawals: React.FC = () => {
         isOpen={showModal && Boolean(selectedReq)}
         onOpenChange={(open) => !open && setShowModal(false)}
       >
-        <Modal.Backdrop>
-          <Modal.Container size="sm">
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md" scroll="inside">
             <Modal.Dialog>
               <Modal.CloseTrigger />
               {selectedReq && (
@@ -369,8 +369,8 @@ const AdminWithdrawals: React.FC = () => {
                       {actionType === 'approve' ? 'Approve Withdrawal' : 'Reject Withdrawal'}
                     </Modal.Heading>
                   </Modal.Header>
-                  <form onSubmit={handleProcessAction}>
-                    <Modal.Body className="space-y-4">
+                  <form onSubmit={handleProcessAction} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <Modal.Body className="space-y-4 pt-2">
                       <p className="text-sm text-muted">
                         Amount:{' '}
                         <strong className="text-foreground">₹{selectedReq.amount}</strong> to{' '}

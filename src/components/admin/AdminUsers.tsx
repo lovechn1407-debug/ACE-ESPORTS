@@ -361,9 +361,9 @@ const AdminUsers: React.FC = () => {
         isOpen={showModal && Boolean(selectedUser)}
         onOpenChange={(open) => !open && setShowModal(false)}
       >
-        <Modal.Backdrop>
+        <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog>
+            <Modal.Dialog className="sm:max-w-2xl">
               <Modal.CloseTrigger />
               {selectedUser && (
                 <>
@@ -532,6 +532,7 @@ const AdminUsers: React.FC = () => {
 
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             <Select
+                              variant="secondary"
                               selectedKey={adjustType}
                               onSelectionChange={(k) =>
                                 k && setAdjustType(String(k) as 'credit' | 'debit')
@@ -556,6 +557,7 @@ const AdminUsers: React.FC = () => {
                             </Select>
 
                             <Select
+                              variant="secondary"
                               selectedKey={walletType}
                               onSelectionChange={(k) =>
                                 k &&

@@ -615,6 +615,7 @@ const AdminBadges: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="min-w-[200px]">
                     <Select
+                      variant="secondary"
                       aria-label="Select badge to apply"
                       selectedKey={selectedBadgeUrl || '__remove__'}
                       onSelectionChange={(k) => {

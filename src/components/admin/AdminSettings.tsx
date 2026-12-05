@@ -725,15 +725,15 @@ const AdminSettings: React.FC = () => {
       )}
 
       <Modal isOpen={showCouponModal} onOpenChange={(open) => !open && setShowCouponModal(false)}>
-        <Modal.Backdrop>
-          <Modal.Container size="sm">
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md" scroll="inside">
             <Modal.Dialog>
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>Add Coupon Code</Modal.Heading>
               </Modal.Header>
-              <form onSubmit={handleSaveCoupon}>
-                <Modal.Body className="space-y-4">
+              <form onSubmit={handleSaveCoupon} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <Modal.Body className="space-y-4 pt-2">
                   <TextField isRequired fullWidth>
                     <Label>Coupon Code (Uppercase)</Label>
                     <Input
@@ -746,6 +746,7 @@ const AdminSettings: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-3">
                     <Select
+                      variant="secondary"
                       selectedKey={couponDiscType}
                       onSelectionChange={(k) =>
                         k && setCouponDiscType(String(k) as 'percentage' | 'flat')
@@ -806,6 +807,7 @@ const AdminSettings: React.FC = () => {
                   </div>
 
                   <Select
+                    variant="secondary"
                     selectedKey={couponStatus}
                     onSelectionChange={(k) =>
                       k && setCouponStatus(String(k) as 'active' | 'inactive')

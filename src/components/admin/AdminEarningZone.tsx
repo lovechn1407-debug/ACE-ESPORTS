@@ -579,6 +579,7 @@ const AdminEarningZone: React.FC = () => {
                         </TextField>
 
                         <Select
+                          variant="secondary"
                           selectedKey={sliceType}
                           onSelectionChange={(k) => k && setSliceType(String(k) as Sector['type'])}
                           fullWidth
@@ -790,6 +791,7 @@ const AdminEarningZone: React.FC = () => {
                         </TextField>
 
                         <Select
+                          variant="secondary"
                           selectedKey={missionType}
                           onSelectionChange={(k) =>
                             k && setMissionType(String(k) as Mission['type'])
@@ -864,6 +866,7 @@ const AdminEarningZone: React.FC = () => {
 
                         <div className="grid grid-cols-2 gap-3">
                           <Select
+                            variant="secondary"
                             selectedKey={missionRewardType}
                             onSelectionChange={(k) =>
                               k && setMissionRewardType(String(k) as Mission['rewardType'])
@@ -888,6 +891,7 @@ const AdminEarningZone: React.FC = () => {
                           </Select>
 
                           <Select
+                            variant="secondary"
                             selectedKey={missionReset}
                             onSelectionChange={(k) =>
                               k && setMissionReset(String(k) as Mission['resetLimit'])
@@ -1072,6 +1076,7 @@ const AdminEarningZone: React.FC = () => {
                                 <Table.Cell>
                                   <div className="min-w-[180px]">
                                     <Select
+                                      variant="secondary"
                                       aria-label="Reward Type"
                                       selectedKey={cfg.type}
                                       onSelectionChange={(k) => {
@@ -1318,8 +1323,8 @@ const AdminEarningZone: React.FC = () => {
         isOpen={Boolean(selectedClaim)}
         onOpenChange={(open) => !open && setSelectedClaim(null)}
       >
-        <Modal.Backdrop>
-          <Modal.Container size="sm">
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="md" scroll="inside">
             <Modal.Dialog>
               <Modal.CloseTrigger />
               {selectedClaim && (
@@ -1327,8 +1332,8 @@ const AdminEarningZone: React.FC = () => {
                   <Modal.Header>
                     <Modal.Heading>Process Reward Voucher</Modal.Heading>
                   </Modal.Header>
-                  <form onSubmit={handleProcessClaim}>
-                    <Modal.Body className="space-y-4">
+                  <form onSubmit={handleProcessClaim} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <Modal.Body className="space-y-4 pt-2">
                       <p className="text-sm text-muted">
                         Item:{' '}
                         <strong className="text-foreground">{selectedClaim.itemLabel}</strong> to{' '}
