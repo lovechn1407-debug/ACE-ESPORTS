@@ -245,6 +245,77 @@ const PlayerApp: React.FC = () => {
     return <ProfileSetup onSetupComplete={() => {}} />;
   }
 
+  // Blocked User Access Gate (real-time enforcement via AuthContext onValue)
+  if (userProfile.status === 'blocked' && !isAdmin) {
+    return (
+      <div
+        className="d-flex flex-column align-items-center justify-content-center text-white"
+        style={{
+          minHeight: '100vh',
+          background: '#0F172A',
+          padding: '24px',
+          fontFamily: 'Poppins, system-ui, sans-serif',
+        }}
+      >
+        <div
+          className="text-center p-4"
+          style={{
+            maxWidth: '420px',
+            width: '100%',
+            background: '#1E293B',
+            border: '1px solid rgba(239,68,68,0.3)',
+            borderRadius: '14px',
+          }}
+        >
+          <div
+            className="mx-auto mb-3 d-flex align-items-center justify-content-center"
+            style={{
+              width: '68px',
+              height: '68px',
+              borderRadius: '50%',
+              background: 'rgba(239,68,68,0.12)',
+              border: '1px solid rgba(239,68,68,0.35)',
+            }}
+          >
+            <i className="bi bi-shield-slash-fill text-danger" style={{ fontSize: '2rem' }}></i>
+          </div>
+          <h2 className="fw-bold mb-2" style={{ fontSize: '1.3rem', color: '#F8FAFC' }}>
+            Account Blocked
+          </h2>
+          <p className="mb-3" style={{ fontSize: '0.86rem', color: '#94A3B8', lineHeight: '1.6' }}>
+            Your account (
+            <strong className="text-white">{userProfile.email || userProfile.displayName}</strong>)
+            has been blocked by the administrator. Access to matches, wallet, and community features
+            is restricted.
+          </p>
+          {settings.supportContact && (
+            <div
+              className="p-2 px-3 mb-3 rounded-3"
+              style={{
+                background: 'rgba(15,23,42,0.7)',
+                border: '1px solid rgba(255,255,255,0.06)',
+                fontSize: '0.8rem',
+                color: '#CBD5E1',
+              }}
+            >
+              <i className="bi bi-headset text-warning me-2"></i>
+              Support: <strong>{settings.supportContact}</strong>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => auth.signOut()}
+            className="btn btn-danger w-100 fw-semibold py-2"
+            style={{ borderRadius: '8px', fontSize: '0.88rem' }}
+          >
+            <i className="bi bi-box-arrow-right me-2"></i>
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const handleSelectGame = (gameId: string, gameName: string) => {
     setSelectedGame({ id: gameId, name: gameName });
     setActiveView('game');

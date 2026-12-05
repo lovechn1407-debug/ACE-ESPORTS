@@ -419,6 +419,10 @@ const Tournaments: React.FC<TournamentsProps> = ({
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTourney || !currentUser || !userProfile) return;
+    if (userProfile.status === 'blocked') {
+      setJoinMsg('Your account is blocked by administration and cannot join matches.');
+      return;
+    }
 
     const isDuo = selectedTourney.mode === 'Duo';
     const isSquad = selectedTourney.mode === 'Squad';
@@ -475,6 +479,9 @@ const Tournaments: React.FC<TournamentsProps> = ({
       }
       await runTransaction(userRef, (profData) => {
         if (!profData) throw new Error('User profile not found.');
+        if (profData.status === 'blocked') {
+          throw new Error('Your account has been blocked by administration.');
+        }
         if ((profData.balance || 0) < totalFee) throw new Error('Insufficient balance.');
         if (profData.joinedTournaments?.[selectedTourney.id]) {
           throw new Error('You have already joined this match.');
