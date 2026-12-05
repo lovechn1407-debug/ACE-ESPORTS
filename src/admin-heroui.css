@@ -3,6 +3,8 @@
 
 @layer base {
   body.admin-body {
+    --radius: 0.3125rem;
+    --field-radius: 0.5rem;
     background-color: var(--background);
     color: var(--foreground);
     padding-top: 0 !important;
@@ -11,6 +13,10 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+}
+
+.admin-body .button {
+  border-radius: 0.55rem;
 }
 
 /* Ensure <form> inside a scrollable HeroUI Modal.Dialog participates in flex scrolling */
