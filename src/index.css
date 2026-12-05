@@ -22,7 +22,19 @@
   --accent-gradient: linear-gradient(to right, #FACC15, #FBBF24);
   --primary-button-bg: #3B82F6; /* Blue for primary actions */
   --border-color: #334155; /* Border color */
-  --bottom-nav-bg: #1E293B;
+  --bottom-nav-bg: #162033;
+  --header-bg: #162033;
+  --header-text: #F8FAFC;
+  --header-border: #293548;
+  --wallet-bg: #FACC15;
+  --wallet-text: #0F172A;
+  --footer-text: #94A3B8;
+  --footer-active: #FACC15;
+  --footer-border: #293548;
+  --footer-center-bg: #FACC15;
+  --footer-center-text: #0F172A;
+  --accent-secondary: #F59E0B;
+  --card-radius: 12px;
   --success-color: #10B981; /* Green for success */
   --danger-color: #EF4444; /* Red for danger/errors */
   --warning-color: #F59E0B; /* Orange for warnings */
@@ -103,11 +115,18 @@ a:hover {
 /* Custom Cards */
 .custom-card {
   background-color: var(--card-bg);
-  border-radius: 10px;
+  border-radius: var(--card-radius, 12px);
   padding: 15px;
   margin-bottom: 15px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
   border: 1px solid var(--border-color);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.theme-card-glow .custom-card,
+body.theme-card-glow .tournament-card {
+  box-shadow: 0 6px 24px -6px color-mix(in srgb, var(--accent-color) 20%, transparent),
+              0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
 /* Buttons System */
@@ -392,105 +411,151 @@ a:hover {
   user-select: all;
 }
 
-/* --- App Header bar --- */
+/* --- App Header bar (Redesigned + Fully Themeable) --- */
 .app-header {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 60px;
-  background-color: var(--secondary-bg);
+  background-color: var(--header-bg, var(--secondary-bg));
+  color: var(--header-text, var(--text-primary));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 15px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  padding: 0 16px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
   z-index: 1030;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--header-border, var(--border-color));
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+body.header-style-glass .app-header {
+  background-color: color-mix(in srgb, var(--header-bg, var(--secondary-bg)) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body.header-style-gradient .app-header {
+  background: var(--header-gradient, var(--header-bg, var(--secondary-bg)));
 }
 
 .header-left {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .header-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   background-color: #fff;
   object-fit: cover;
-  border: 1px solid var(--accent-color);
+  border: 1.5px solid var(--accent-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-color) 28%, transparent);
 }
 
 .header-title {
-  font-size: 0.9rem;
-  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
   line-height: 1.2;
-  color: var(--text-primary);
 }
 
-.header-title span {
-  font-size: 0.75rem;
+.header-brand-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--header-text, var(--text-primary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-user-name {
+  font-size: 0.72rem;
   color: var(--text-secondary);
-  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-back-button {
-  background: none;
-  border: none;
-  color: var(--text-primary);
-  font-size: 1.4rem;
-  margin-right: 5px;
-  padding: 5px;
+  background: color-mix(in srgb, var(--header-text, #fff) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--header-border, var(--border-color)) 70%, transparent);
+  border-radius: 8px;
+  color: var(--header-text, var(--text-primary));
+  font-size: 1.15rem;
+  margin-right: 4px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .notification-icon {
-  font-size: 1.3rem;
-  color: var(--text-primary);
+  font-size: 1.15rem;
+  color: var(--header-text, var(--text-primary));
   position: relative;
-  background: none;
-  border: none;
-  padding: 0;
+  background: color-mix(in srgb, var(--header-text, #fff) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--header-border, var(--border-color)) 75%, transparent);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 
 .notification-badge {
   position: absolute;
-  top: -3px;
-  right: -5px;
+  top: -2px;
+  right: -2px;
   background-color: var(--danger-color);
   color: white;
   font-size: 0.6rem;
-  width: 15px;
-  height: 15px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-weight: bold;
+  border: 2px solid var(--header-bg, var(--secondary-bg));
 }
 
-.wallet-chip {
-  background: var(--accent-gradient);
-  color: var(--primary-bg);
-  padding: 5px 12px;
-  border-radius: 20px;
+.app-header .wallet-chip {
+  background: var(--wallet-bg, var(--accent-color));
+  color: var(--wallet-text, var(--primary-bg));
+  padding: 6px 12px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
-  font-size: 0.85rem;
+  gap: 6px;
+  font-size: 0.86rem;
   font-weight: 700;
   border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--wallet-bg, var(--accent-color)) 32%, transparent);
   cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.app-header .wallet-chip i,
+.app-header .wallet-chip .wallet-chip-amount {
+  color: var(--wallet-text, var(--primary-bg));
+  font-weight: 700;
+  margin-right: 0;
 }
 
 .header-spin-btn {
@@ -529,87 +594,117 @@ a:hover {
 .header-game-title {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--text-primary);
-  margin-left: 10px;
+  color: var(--header-text, var(--text-primary));
+  margin-left: 6px;
 }
 
-/* --- Bottom Navigation --- */
+/* --- Bottom Navigation (Redesigned + 4 Themeable Modes) --- */
 .bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 65px;
-  background-color: var(--bottom-nav-bg);
+  height: 64px;
+  background-color: var(--bottom-nav-bg, var(--secondary-bg));
   display: flex;
   justify-content: space-around;
-  align-items: end; /* Align items to bottom */
-  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.2);
+  align-items: center;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.28);
   z-index: 1020;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--footer-border, var(--border-color));
+  padding: 0 6px;
+  transition: all 0.25s ease;
+}
+
+body.footer-style-glass .bottom-nav {
+  background-color: color-mix(in srgb, var(--bottom-nav-bg, var(--secondary-bg)) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body.footer-style-gradient .bottom-nav {
+  background: var(--footer-gradient, var(--bottom-nav-bg, var(--secondary-bg)));
+}
+
+body.footer-style-floating .bottom-nav {
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  width: auto;
+  border-radius: 16px;
+  border: 1px solid var(--footer-border, var(--border-color));
+  background-color: color-mix(in srgb, var(--bottom-nav-bg, var(--secondary-bg)) 90%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary);
+  color: var(--footer-text, var(--text-secondary));
   text-decoration: none;
   flex-grow: 1;
-  padding: 8px 0;
-  transition: color 0.2s ease, background-color 0.2s ease;
+  padding: 6px 4px;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
   border: none;
   background: none;
   cursor: pointer;
   font-size: 0.7rem;
-  height: 100%;
+  height: 52px;
+  border-radius: 10px;
+  margin: 0 2px;
 }
 
 .nav-item i {
-  font-size: 1.4rem;
-  margin-bottom: 4px;
+  font-size: 1.25rem;
+  margin-bottom: 3px;
   line-height: 1;
 }
 
 .nav-item span {
-  font-size: 0.7rem;
-  font-weight: 500;
+  font-size: 0.68rem;
+  font-weight: 600;
   line-height: 1;
 }
 
 .nav-item.active {
-  color: var(--accent-color);
-  background-color: rgba(250, 204, 21, 0.1);
+  color: var(--footer-active, var(--accent-color));
+  background-color: color-mix(in srgb, var(--footer-active, var(--accent-color)) 13%, transparent);
 }
 
 .nav-item.nav-item-center {
   position: relative;
-  transform: translateY(-12px);
-  background: var(--accent-gradient);
-  color: var(--primary-bg) !important;
+  transform: translateY(-14px);
+  background: linear-gradient(135deg, var(--footer-center-bg, var(--accent-color)), var(--accent-secondary, var(--footer-center-bg, var(--accent-color))));
+  color: var(--footer-center-text, var(--primary-bg)) !important;
   border-radius: 50%;
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   border: 3px solid var(--primary-bg);
-  box-shadow: 0 -2px 8px rgba(0,0,0,0.3);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--footer-center-bg, var(--accent-color)) 45%, transparent);
   flex-grow: 0;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  margin: 0 6px;
 }
 
 .nav-item.nav-item-center.active {
-  box-shadow: 0 0 10px var(--accent-color);
+  background: linear-gradient(135deg, var(--footer-center-bg, var(--accent-color)), var(--accent-secondary, var(--footer-center-bg, var(--accent-color))));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--footer-center-bg, var(--accent-color)) 65%, transparent);
 }
 
 .nav-item.nav-item-center i {
-  font-size: 1.8rem;
+  font-size: 1.55rem;
   margin-bottom: 0;
   line-height: 1;
-  color: var(--primary-bg);
+  color: var(--footer-center-text, var(--primary-bg));
 }
 
 .nav-item.nav-item-center span {
@@ -3902,162 +3997,106 @@ a:hover {
 }
 
 /* ──────────────────────────────────────────────────────────
-   🎨 PRESET THEMES STYLING SYSTEM
+   🎨 PRESET THEMES STYLING SYSTEM (Refined Occasion Themes)
    ────────────────────────────────────────────────────────── */
 
-/* 🪔 1. DIWALI THEME STYLES (GOLD & FIRECRACKER) */
-.theme-diwali {
-  background-image: radial-gradient(circle at top, rgba(250,204,21,0.06) 0%, transparent 60%) !important;
+/* Shared ambient backdrop layering on non-admin portal */
+body.theme-diwali {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(251, 191, 36, 0.13), transparent 70%),
+    radial-gradient(circle at 90% 90%, rgba(234, 88, 12, 0.08), transparent 50%) !important;
 }
 
-/* Striped white and red firecracker background on bottom navigation */
-.theme-diwali .bottom-nav {
-  background: repeating-linear-gradient(
-    45deg,
-    #dc2626,
-    #dc2626 12px,
-    #f8fafc 12px,
-    #f8fafc 24px
-  ) !important;
-  border-top: 3.5px solid #FACC15 !important;
-  box-shadow: 0 -6px 20px rgba(250, 204, 21, 0.25) !important;
-  padding: 4px 6px !important;
+body.theme-diwali .app-header {
+  box-shadow: 0 4px 20px rgba(251, 191, 36, 0.14) !important;
 }
 
-/* Muted backplate for bottom nav buttons to keep text readable over firecracker stripes */
-.theme-diwali .bottom-nav-link {
-  background: rgba(15, 23, 42, 0.94) !important;
-  border: 1px solid rgba(250, 204, 21, 0.15) !important;
-  margin: 3px 5px !important;
-  border-radius: 6px !important;
-  padding: 6px 2px !important;
+body.theme-holi {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 88% 24%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.12) 0%, transparent 50%) !important;
 }
 
-.theme-diwali .bottom-nav-link.active {
-  background: #0f172a !important;
-  border-color: #FACC15 !important;
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.3) !important;
+body.theme-holi .app-header {
+  border-image: linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4) 1 !important;
 }
 
-/* Diwali Golden Card Border Sweep */
-.theme-diwali .custom-card, 
-.theme-diwali .leaderboard-item,
-.theme-diwali .podium-card {
-  position: relative;
-  border: 1.5px solid rgba(250, 204, 21, 0.18) !important;
-  box-shadow: 0 4px 15px rgba(250, 204, 21, 0.05) !important;
-  overflow: hidden;
+body.theme-independence {
+  background-image:
+    radial-gradient(ellipse 90% 35% at 50% 0%, rgba(255, 153, 51, 0.09), transparent 65%),
+    radial-gradient(ellipse 90% 35% at 50% 100%, rgba(19, 136, 8, 0.09), transparent 65%) !important;
 }
 
-.theme-diwali .custom-card::after,
-.theme-diwali .leaderboard-item::after {
+body.theme-independence .app-header::after,
+body.theme-independence .bottom-nav::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: linear-gradient(
-    135deg,
-    transparent 20%,
-    rgba(250, 204, 21, 0.8) 50%,
-    transparent 80%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, #FF9933 0%, #FF9933 33%, #FFFFFF 33%, #FFFFFF 66%, #138808 66%, #138808 100%);
   pointer-events: none;
-  background-size: 200% 200%;
-  animation: diwaliBorderSweep 4.5s linear infinite;
 }
 
-@keyframes diwaliBorderSweep {
-  0% { background-position: 0% 0%; }
-  100% { background-position: 200% 200%; }
+body.theme-independence .app-header::after {
+  bottom: 0;
 }
 
-
-/* 🌸 2. HOLI THEME STYLES (DYNAMIC COLOR SPLASH) */
-.theme-holi {
-  background-image: radial-gradient(circle at 10% 20%, rgba(219,39,119,0.06) 0%, transparent 40%),
-                    radial-gradient(circle at 80% 80%, rgba(147,51,234,0.06) 0%, transparent 40%) !important;
+body.theme-independence .bottom-nav::before {
+  top: 0;
 }
 
-/* Splattered colourful header bar */
-.theme-holi .app-header {
-  background: linear-gradient(135deg, #db2777 0%, #7c3aed 50%, #2563eb 100%) !important;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.15) !important;
-  box-shadow: 0 4px 15px rgba(219, 39, 119, 0.25) !important;
+body.theme-eid {
+  background-image:
+    radial-gradient(ellipse 75% 40% at 50% 0%, rgba(234, 179, 8, 0.12), transparent 68%),
+    radial-gradient(circle at 20% 85%, rgba(16, 185, 129, 0.1), transparent 48%) !important;
 }
 
-.theme-holi .custom-card {
-  border: 1px solid rgba(147, 51, 234, 0.25) !important;
-  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.08) !important;
+body.theme-navratri {
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(244, 63, 94, 0.13) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.12) 0%, transparent 45%) !important;
 }
 
-/* Holi colour shadows for buttons */
-.theme-holi .btn-custom-accent {
-  background: linear-gradient(135deg, #db2777, #9333ea) !important;
-  color: #fff !important;
-  box-shadow: 0 4px 10px rgba(219, 39, 119, 0.35) !important;
+body.theme-makarSankranti {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 75% 0%, rgba(251, 146, 60, 0.12), transparent 65%),
+    radial-gradient(circle at 15% 80%, rgba(56, 189, 248, 0.08), transparent 50%) !important;
 }
 
-
-/* 🤖 3. CYBERPUNK THEME STYLES (NEON HIGH TECH) */
-.theme-cyberpunk {
-  font-family: 'Courier New', Courier, monospace !important;
-  letter-spacing: -0.2px;
+body.theme-christmas {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(220, 38, 38, 0.11) 0%, transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.1) 0%, transparent 45%) !important;
 }
 
-/* Sharp, grid-aligned flat corners */
-.theme-cyberpunk .custom-card,
-.theme-cyberpunk .btn-custom,
-.theme-cyberpunk .form-control,
-.theme-cyberpunk .bottom-nav-link {
-  border-radius: 0px !important;
+body.theme-newYear {
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(253, 230, 138, 0.11), transparent 65%) !important;
 }
 
-/* Neon cyan card borders and glow */
-.theme-cyberpunk .custom-card {
-  border: 1px solid #06b6d4 !important;
-  background: rgba(6, 182, 212, 0.04) !important;
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.15), inset 0 0 4px rgba(6, 182, 212, 0.1) !important;
+body.theme-cricket {
+  background-image:
+    radial-gradient(ellipse 85% 40% at 50% 0%, rgba(34, 211, 238, 0.11), transparent 65%) !important;
 }
 
-.theme-cyberpunk .btn-custom {
-  border: 1px solid #ef4444 !important;
-  background: transparent !important;
-  color: #ef4444 !important;
-  font-weight: 700;
-  text-transform: uppercase;
-  box-shadow: 0 0 6px rgba(239, 68, 68, 0.15) !important;
+body.theme-cyberpunk .custom-card,
+body.theme-cyberpunk .tournament-card,
+body.theme-cyberpunk .btn-custom,
+body.theme-cyberpunk .form-control {
+  border-radius: 4px !important;
 }
 
-.theme-cyberpunk .btn-custom-accent {
-  border: 1px solid #06b6d4 !important;
-  background: rgba(6, 182, 212, 0.1) !important;
-  color: #06b6d4 !important;
-  box-shadow: 0 0 8px rgba(6, 182, 212, 0.25) !important;
+body.theme-cyberpunk {
+  background-image:
+    radial-gradient(circle at 10% 15%, rgba(6, 182, 212, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 90% 85%, rgba(236, 72, 153, 0.09) 0%, transparent 45%) !important;
 }
 
-
-/* 🌲 4. DEEP EMERALD THEME STYLES (FOREST ECO) */
-.theme-emerald {
-  background-image: radial-gradient(circle at bottom right, rgba(16,185,129,0.06) 0%, transparent 50%) !important;
-}
-
-.theme-emerald .app-header {
-  background: #064e3b !important;
-  border-bottom: 1.5px solid rgba(16, 185, 129, 0.2) !important;
-}
-
-.theme-emerald .custom-card {
-  border: 1px solid rgba(16, 185, 129, 0.18) !important;
-  box-shadow: 0 4px 10px rgba(6, 78, 59, 0.1) !important;
-}
-
-.theme-emerald .btn-custom-accent {
-  background: linear-gradient(135deg, #10b981, #047857) !important;
-  color: #fff !important;
+body.theme-emerald {
+  background-image:
+    radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.1) 0%, transparent 55%) !important;
 }
 
 /* ============================================
