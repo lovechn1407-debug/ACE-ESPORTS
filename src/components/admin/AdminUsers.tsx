@@ -490,7 +490,7 @@ const AdminUsers: React.FC = () => {
                           Temporary account lock blocks lobby joins. Database deletion cannot be undone.
                         </Card.Description>
                       </Card.Header>
-                      <Card.Content className="flex flex-wrap gap-2">
+                      <Card.Content className="flex flex-row flex-wrap gap-2">
                         <Button
                           variant={selectedUser.status === 'blocked' ? 'primary' : 'danger'}
                           size="sm"

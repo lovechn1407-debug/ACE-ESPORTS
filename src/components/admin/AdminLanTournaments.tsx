@@ -784,7 +784,7 @@ const AdminLanTournaments: React.FC = () => {
 
             <Tabs.Panel id="applications" className="mt-6 space-y-4">
               <Card>
-                <Card.Content className="flex flex-wrap items-center justify-between gap-4 p-4">
+                <Card.Content className="flex flex-row flex-wrap items-center justify-between gap-4 p-4">
                   <Tabs
                     selectedKey={appSubTab}
                     onSelectionChange={(k) =>
@@ -1460,7 +1460,7 @@ const AdminLanTournaments: React.FC = () => {
                             <div className="space-y-2.5">
                               {matchesList.map((m) => (
                                 <Card key={m.id} variant="secondary">
-                                  <Card.Content className="flex items-center justify-between gap-3 p-3.5">
+                                  <Card.Content className="flex flex-row items-center justify-between gap-3 p-3.5">
                                     <div className="min-w-0">
                                       <div className="truncate font-semibold text-foreground">
                                         {m.name}

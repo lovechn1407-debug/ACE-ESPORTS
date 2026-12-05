@@ -19,6 +19,48 @@
   border-radius: 0.55rem;
 }
 
+/* Give HeroUI Alerts a semantic colored surface instead of flat dark bg-surface */
+.admin-body .alert--accent {
+  background-color: color-mix(in oklab, var(--accent) 16%, var(--surface));
+  color: var(--accent-soft-foreground);
+}
+
+.admin-body .alert--accent .alert__description {
+  color: color-mix(in oklab, var(--accent-soft-foreground) 90%, var(--foreground));
+}
+
+.admin-body .alert--success {
+  background-color: color-mix(in oklab, var(--success) 16%, var(--surface));
+  color: var(--success-soft-foreground);
+}
+
+.admin-body .alert--success .alert__description {
+  color: color-mix(in oklab, var(--success-soft-foreground) 90%, var(--foreground));
+}
+
+.admin-body .alert--warning {
+  background-color: color-mix(in oklab, var(--warning) 16%, var(--surface));
+  color: var(--warning-soft-foreground);
+}
+
+.admin-body .alert--warning .alert__description {
+  color: color-mix(in oklab, var(--warning-soft-foreground) 90%, var(--foreground));
+}
+
+.admin-body .alert--danger {
+  background-color: color-mix(in oklab, var(--danger) 16%, var(--surface));
+  color: var(--danger-soft-foreground);
+}
+
+.admin-body .alert--danger .alert__description {
+  color: color-mix(in oklab, var(--danger-soft-foreground) 90%, var(--foreground));
+}
+
+.admin-body .alert--default {
+  background-color: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  color: var(--foreground);
+}
+
 /* Ensure <form> inside a scrollable HeroUI Modal.Dialog participates in flex scrolling */
 .modal__dialog > form {
   display: flex;

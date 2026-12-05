@@ -946,7 +946,7 @@ const AdminTournamentManagement: React.FC = () => {
 
                 return (
                   <Card key={t.id} variant={isSelected ? 'tertiary' : 'secondary'}>
-                    <Card.Content className="flex flex-wrap items-center justify-between gap-4 p-3.5">
+                    <Card.Content className="flex flex-row flex-wrap items-center justify-between gap-4 p-3.5">
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate font-semibold text-foreground">{t.name}</span>
@@ -1070,7 +1070,7 @@ const AdminTournamentManagement: React.FC = () => {
               <Card.Content className="space-y-4">
                 {blacklistMode && !isLocked && (
                   <Card variant="secondary">
-                    <Card.Content className="flex flex-wrap items-center gap-3 p-3.5">
+                    <Card.Content className="flex flex-row flex-wrap items-center gap-3 p-3.5">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger">
                         <Ban size={14} />
                         Blacklist Mode — check team(s) to disqualify

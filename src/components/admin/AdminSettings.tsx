@@ -560,7 +560,7 @@ const AdminSettings: React.FC = () => {
                     </div>
 
                     <Card variant="secondary">
-                      <Card.Content className="flex flex-wrap items-center justify-between gap-3 p-4">
+                      <Card.Content className="flex flex-row flex-wrap items-center justify-between gap-3 p-4">
                         <div className="space-y-0.5">
                           <div className="text-sm font-medium text-foreground">
                             Maintenance: Force Hard Refresh
