@@ -16,6 +16,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { ArrowDownCircle, CheckCircle2, XCircle } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Deposit {
   id: string;
@@ -33,6 +34,9 @@ interface Deposit {
 }
 
 const AdminDeposits: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canApprove = canControl('deposits', 'approve');
+  const canReject = canControl('deposits', 'reject');
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'rejected'>('pending');
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +77,7 @@ const AdminDeposits: React.FC = () => {
   }, [activeTab]);
 
   const handleApprove = async (dep: Deposit) => {
+    if (!canApprove) return;
     if (
       !confirm(
         `Are you sure you want to approve this recharge of ₹${dep.amount} for ${dep.userName}? This will credit the balance to their wallet.`
@@ -159,6 +164,7 @@ const AdminDeposits: React.FC = () => {
   };
 
   const handleOpenReject = (dep: Deposit) => {
+    if (!canReject) return;
     setSelectedReq(dep);
     setRejectReasonText('');
     setShowRejectModal(true);
@@ -166,7 +172,7 @@ const AdminDeposits: React.FC = () => {
 
   const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedReq || !rejectReasonText.trim()) return;
+    if (!canReject || !selectedReq || !rejectReasonText.trim()) return;
 
     setActionLoading(true);
     setFeedback(null);
@@ -353,24 +359,31 @@ const AdminDeposits: React.FC = () => {
                             <Table.Cell>
                               {activeTab === 'pending' ? (
                                 <div className="flex items-center gap-2">
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    onPress={() => handleApprove(d)}
-                                    isDisabled={actionLoading}
-                                  >
-                                    <CheckCircle2 size={14} />
-                                    Approve
-                                  </Button>
-                                  <Button
-                                    variant="danger-soft"
-                                    size="sm"
-                                    onPress={() => handleOpenReject(d)}
-                                    isDisabled={actionLoading}
-                                  >
-                                    <XCircle size={14} />
-                                    Reject
-                                  </Button>
+                                  {canApprove && (
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      onPress={() => handleApprove(d)}
+                                      isDisabled={actionLoading}
+                                    >
+                                      <CheckCircle2 size={14} />
+                                      Approve
+                                    </Button>
+                                  )}
+                                  {canReject && (
+                                    <Button
+                                      variant="danger-soft"
+                                      size="sm"
+                                      onPress={() => handleOpenReject(d)}
+                                      isDisabled={actionLoading}
+                                    >
+                                      <XCircle size={14} />
+                                      Reject
+                                    </Button>
+                                  )}
+                                  {!canApprove && !canReject && (
+                                    <span className="text-xs text-muted">View only</span>
+                                  )}
                                 </div>
                               ) : (
                                 <span className="text-xs text-danger">{d.rejectReason || '—'}</span>

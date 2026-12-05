@@ -16,6 +16,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { CheckCircle2, Wallet, XCircle } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Withdrawal {
   id: string;
@@ -36,6 +37,9 @@ interface Withdrawal {
 }
 
 const AdminWithdrawals: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canApprove = canControl('withdrawals', 'approve');
+  const canReject = canControl('withdrawals', 'reject');
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'rejected'>('pending');
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,6 +81,8 @@ const AdminWithdrawals: React.FC = () => {
   }, [activeTab]);
 
   const handleOpenAction = (req: Withdrawal, type: 'approve' | 'reject') => {
+    if (type === 'approve' && !canApprove) return;
+    if (type === 'reject' && !canReject) return;
     setSelectedReq(req);
     setActionType(type);
     setNoteText('');
@@ -85,6 +91,8 @@ const AdminWithdrawals: React.FC = () => {
 
   const handleProcessAction = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (actionType === 'approve' && !canApprove) return;
+    if (actionType === 'reject' && !canReject) return;
     if (!selectedReq) return;
     if (!noteText.trim()) {
       setFeedback({ status: 'danger', text: 'Please enter a note / reference code / reason.' });
@@ -320,22 +328,29 @@ const AdminWithdrawals: React.FC = () => {
                           <Table.Cell>
                             {activeTab === 'pending' ? (
                               <div className="flex items-center gap-2">
-                                <Button
-                                  variant="primary"
-                                  size="sm"
-                                  onPress={() => handleOpenAction(w, 'approve')}
-                                >
-                                  <CheckCircle2 size={14} />
-                                  Approve
-                                </Button>
-                                <Button
-                                  variant="danger-soft"
-                                  size="sm"
-                                  onPress={() => handleOpenAction(w, 'reject')}
-                                >
-                                  <XCircle size={14} />
-                                  Reject
-                                </Button>
+                                {canApprove && (
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    onPress={() => handleOpenAction(w, 'approve')}
+                                  >
+                                    <CheckCircle2 size={14} />
+                                    Approve
+                                  </Button>
+                                )}
+                                {canReject && (
+                                  <Button
+                                    variant="danger-soft"
+                                    size="sm"
+                                    onPress={() => handleOpenAction(w, 'reject')}
+                                  >
+                                    <XCircle size={14} />
+                                    Reject
+                                  </Button>
+                                )}
+                                {!canApprove && !canReject && (
+                                  <span className="text-xs text-muted">View only</span>
+                                )}
                               </div>
                             ) : activeTab === 'completed' ? (
                               <span className="text-xs text-muted">{w.adminNote || '—'}</span>

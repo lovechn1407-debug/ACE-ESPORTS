@@ -46,6 +46,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -123,6 +124,14 @@ const REJECT_PRESETS = [
 ];
 
 const AdminLanTournaments: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canCreate = canControl('lanTournaments', 'create');
+  const canEdit = canControl('lanTournaments', 'edit');
+  const canDelete = canControl('lanTournaments', 'delete');
+  const canApplications = canControl('lanTournaments', 'applications');
+  const canManageMatches = canControl('lanTournaments', 'manageMatches');
+  const canScorePoints = canControl('lanTournaments', 'scorePoints');
+
   const [mainTab, setMainTab] = useState<'tournaments' | 'applications'>('tournaments');
   const [appSubTab, setAppSubTab] = useState<'all' | 'round2' | 'selected'>('all');
   const [filterTournamentId, setFilterTournamentId] = useState<string>('all');
@@ -333,6 +342,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const openCreateModal = () => {
+    if (!canCreate) return;
     setEditingId(null);
     setTName('');
     setTGame('FREE FIRE');
@@ -346,6 +356,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const openEditModal = (t: LanTournament) => {
+    if (!canEdit) return;
     setEditingId(t.id);
     setTName(t.name || '');
     setTGame(t.game || 'FREE FIRE');
@@ -421,6 +432,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const handleToggleLock = async (t: LanTournament) => {
+    if (!canEdit) return;
     try {
       await update(ref(db, `lanTournaments/${t.id}`), { isLocked: !t.isLocked });
       showBanner(
@@ -435,6 +447,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const handleToggleComplete = async (t: LanTournament) => {
+    if (!canEdit) return;
     try {
       await update(ref(db, `lanTournaments/${t.id}`), { isCompleted: !t.isCompleted });
       showBanner(
@@ -449,6 +462,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const handleDeleteTournament = async (t: LanTournament) => {
+    if (!canDelete) return;
     if (!confirm(`Delete LAN tournament "${t.name}"? This cannot be undone.`)) return;
     try {
       await remove(ref(db, `lanTournaments/${t.id}`));
@@ -463,6 +477,7 @@ const AdminLanTournaments: React.FC = () => {
     newStatus: LanApplication['status'],
     rejectReason?: string
   ) => {
+    if (!canApplications) return;
     setProcessingApp(true);
     try {
       const updates: Record<string, any> = {};
@@ -507,7 +522,7 @@ const AdminLanTournaments: React.FC = () => {
 
   const handleCreateMatch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!managingTourney) return;
+    if (!canManageMatches || !managingTourney) return;
     const timestamp = mTime ? new Date(mTime).getTime() : 0;
     if (!mName.trim() || !timestamp || mSelectedParticipants.length === 0) {
       showBanner('Match Name, Date/Time, and at least one Participant are required.', 'danger');
@@ -537,7 +552,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const handleDeleteMatch = async (matchId: string) => {
-    if (!managingTourney || !confirm('Delete this LAN match?')) return;
+    if (!canManageMatches || !managingTourney || !confirm('Delete this LAN match?')) return;
     try {
       await remove(ref(db, `lanTournaments/${managingTourney.id}/matches/${matchId}`));
       if (activePointMatch?.id === matchId) setActivePointMatch(null);
@@ -554,6 +569,7 @@ const AdminLanTournaments: React.FC = () => {
     customPointDelta: number,
     reason: string
   ) => {
+    if (!canScorePoints) return;
     const pointsRef = ref(db, `lanPoints/${matchId}/${participantId}`);
     try {
       await runTransaction(pointsRef, (curr: any) => {
@@ -575,6 +591,7 @@ const AdminLanTournaments: React.FC = () => {
   };
 
   const handleToggleDQ = async (matchId: string, participantId: string, currentDQ: boolean) => {
+    if (!canScorePoints) return;
     if (
       !confirm(
         `Are you sure you want to ${currentDQ ? 're-instate' : 'disqualify'} this participant?`
@@ -612,10 +629,12 @@ const AdminLanTournaments: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="primary" size="sm" onPress={openCreateModal}>
-          <Plus size={16} />
-          Create Tournament
-        </Button>
+        {canCreate && (
+          <Button variant="primary" size="sm" onPress={openCreateModal}>
+            <Plus size={16} />
+            Create Tournament
+          </Button>
+        )}
       </div>
 
       {statusBanner && (
@@ -722,54 +741,62 @@ const AdminLanTournaments: React.FC = () => {
                               </Table.Cell>
                               <Table.Cell>
                                 <div className="flex items-center justify-end gap-1.5">
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    onPress={() => openManageMatches(t)}
-                                  >
-                                    <Network size={14} />
-                                    Matches
-                                  </Button>
-                                  <Button
-                                    isIconOnly
-                                    variant="secondary"
-                                    size="sm"
-                                    aria-label={`Edit ${t.name}`}
-                                    onPress={() => openEditModal(t)}
-                                  >
-                                    <Pencil size={14} />
-                                  </Button>
-                                  <Button
-                                    isIconOnly
-                                    variant={t.isLocked ? 'secondary' : 'tertiary'}
-                                    size="sm"
-                                    aria-label={t.isLocked ? 'Unlock teams' : 'Lock teams'}
-                                    onPress={() => handleToggleLock(t)}
-                                  >
-                                    {t.isLocked ? <Unlock size={14} /> : <Lock size={14} />}
-                                  </Button>
-                                  <Button
-                                    isIconOnly
-                                    variant="tertiary"
-                                    size="sm"
-                                    aria-label={t.isCompleted ? 'Re-open' : 'Mark completed'}
-                                    onPress={() => handleToggleComplete(t)}
-                                  >
-                                    {t.isCompleted ? (
-                                      <RotateCcw size={14} />
-                                    ) : (
-                                      <CheckCircle2 size={14} />
-                                    )}
-                                  </Button>
-                                  <Button
-                                    isIconOnly
-                                    variant="danger-soft"
-                                    size="sm"
-                                    aria-label={`Delete ${t.name}`}
-                                    onPress={() => handleDeleteTournament(t)}
-                                  >
-                                    <Trash2 size={14} />
-                                  </Button>
+                                  {(canManageMatches || canScorePoints) && (
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      onPress={() => openManageMatches(t)}
+                                    >
+                                      <Network size={14} />
+                                      Matches
+                                    </Button>
+                                  )}
+                                  {canEdit && (
+                                    <>
+                                      <Button
+                                        isIconOnly
+                                        variant="secondary"
+                                        size="sm"
+                                        aria-label={`Edit ${t.name}`}
+                                        onPress={() => openEditModal(t)}
+                                      >
+                                        <Pencil size={14} />
+                                      </Button>
+                                      <Button
+                                        isIconOnly
+                                        variant={t.isLocked ? 'secondary' : 'tertiary'}
+                                        size="sm"
+                                        aria-label={t.isLocked ? 'Unlock teams' : 'Lock teams'}
+                                        onPress={() => handleToggleLock(t)}
+                                      >
+                                        {t.isLocked ? <Unlock size={14} /> : <Lock size={14} />}
+                                      </Button>
+                                      <Button
+                                        isIconOnly
+                                        variant="tertiary"
+                                        size="sm"
+                                        aria-label={t.isCompleted ? 'Re-open' : 'Mark completed'}
+                                        onPress={() => handleToggleComplete(t)}
+                                      >
+                                        {t.isCompleted ? (
+                                          <RotateCcw size={14} />
+                                        ) : (
+                                          <CheckCircle2 size={14} />
+                                        )}
+                                      </Button>
+                                    </>
+                                  )}
+                                  {canDelete && (
+                                    <Button
+                                      isIconOnly
+                                      variant="danger-soft"
+                                      size="sm"
+                                      aria-label={`Delete ${t.name}`}
+                                      onPress={() => handleDeleteTournament(t)}
+                                    >
+                                      <Trash2 size={14} />
+                                    </Button>
+                                  )}
                                 </div>
                               </Table.Cell>
                             </Table.Row>
@@ -911,7 +938,7 @@ const AdminLanTournaments: React.FC = () => {
                                 )}
                               </Table.Cell>
                               <Table.Cell className="text-right">
-                                {app.status === 'pending-r1' && (
+                                {canApplications && app.status === 'pending-r1' && (
                                   <div className="flex items-center justify-end gap-2">
                                     <Button
                                       variant="primary"
@@ -939,7 +966,7 @@ const AdminLanTournaments: React.FC = () => {
                                     </Button>
                                   </div>
                                 )}
-                                {app.status === 'accepted-r1' && (
+                                {canApplications && app.status === 'accepted-r1' && (
                                   <div className="flex items-center justify-end gap-2">
                                     <Button
                                       variant="primary"
@@ -1353,92 +1380,96 @@ const AdminLanTournaments: React.FC = () => {
                                       {row.pts.total || 0}
                                     </Table.Cell>
                                     <Table.Cell>
-                                      <div className="flex flex-wrap items-center justify-end gap-1">
-                                        <Button
-                                          variant="secondary"
-                                          size="sm"
-                                          onPress={() =>
-                                            handleUpdateMatchPoints(
-                                              activePointMatch.id,
-                                              row.id,
-                                              1,
-                                              0,
-                                              0,
-                                              '+1 Kill'
-                                            )
-                                          }
-                                        >
-                                          +1K
-                                        </Button>
-                                        <Button
-                                          variant="secondary"
-                                          size="sm"
-                                          onPress={() =>
-                                            handleUpdateMatchPoints(
-                                              activePointMatch.id,
-                                              row.id,
-                                              -1,
-                                              0,
-                                              0,
-                                              '-1 Kill'
-                                            )
-                                          }
-                                        >
-                                          -1K
-                                        </Button>
-                                        <Button
-                                          variant="tertiary"
-                                          size="sm"
-                                          onPress={() =>
-                                            handleUpdateMatchPoints(
-                                              activePointMatch.id,
-                                              row.id,
-                                              0,
-                                              1,
-                                              10,
-                                              'Booyah (+10)'
-                                            )
-                                          }
-                                        >
-                                          +Booyah
-                                        </Button>
-                                        <Button
-                                          variant="tertiary"
-                                          size="sm"
-                                          onPress={() => {
-                                            const deltaStr = prompt(
-                                              `Enter points adjustment for ${row.meta.name} (e.g. 5 or -3):`
-                                            );
-                                            if (!deltaStr) return;
-                                            const delta = Number(deltaStr);
-                                            if (!Number.isNaN(delta)) {
+                                      {canScorePoints ? (
+                                        <div className="flex flex-wrap items-center justify-end gap-1">
+                                          <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            onPress={() =>
+                                              handleUpdateMatchPoints(
+                                                activePointMatch.id,
+                                                row.id,
+                                                1,
+                                                0,
+                                                0,
+                                                '+1 Kill'
+                                              )
+                                            }
+                                          >
+                                            +1K
+                                          </Button>
+                                          <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            onPress={() =>
+                                              handleUpdateMatchPoints(
+                                                activePointMatch.id,
+                                                row.id,
+                                                -1,
+                                                0,
+                                                0,
+                                                '-1 Kill'
+                                              )
+                                            }
+                                          >
+                                            -1K
+                                          </Button>
+                                          <Button
+                                            variant="tertiary"
+                                            size="sm"
+                                            onPress={() =>
                                               handleUpdateMatchPoints(
                                                 activePointMatch.id,
                                                 row.id,
                                                 0,
-                                                0,
-                                                delta,
-                                                'Manual adjust'
-                                              );
+                                                1,
+                                                10,
+                                                'Booyah (+10)'
+                                              )
                                             }
-                                          }}
-                                        >
-                                          ±Pts
-                                        </Button>
-                                        <Button
-                                          variant={row.pts.isDQ ? 'primary' : 'danger-soft'}
-                                          size="sm"
-                                          onPress={() =>
-                                            handleToggleDQ(
-                                              activePointMatch.id,
-                                              row.id,
-                                              Boolean(row.pts.isDQ)
-                                            )
-                                          }
-                                        >
-                                          {row.pts.isDQ ? 'Re-instate' : 'DQ'}
-                                        </Button>
-                                      </div>
+                                          >
+                                            +Booyah
+                                          </Button>
+                                          <Button
+                                            variant="tertiary"
+                                            size="sm"
+                                            onPress={() => {
+                                              const deltaStr = prompt(
+                                                `Enter points adjustment for ${row.meta.name} (e.g. 5 or -3):`
+                                              );
+                                              if (!deltaStr) return;
+                                              const delta = Number(deltaStr);
+                                              if (!Number.isNaN(delta)) {
+                                                handleUpdateMatchPoints(
+                                                  activePointMatch.id,
+                                                  row.id,
+                                                  0,
+                                                  0,
+                                                  delta,
+                                                  'Manual adjust'
+                                                );
+                                              }
+                                            }}
+                                          >
+                                            ±Pts
+                                          </Button>
+                                          <Button
+                                            variant={row.pts.isDQ ? 'primary' : 'danger-soft'}
+                                            size="sm"
+                                            onPress={() =>
+                                              handleToggleDQ(
+                                                activePointMatch.id,
+                                                row.id,
+                                                Boolean(row.pts.isDQ)
+                                              )
+                                            }
+                                          >
+                                            {row.pts.isDQ ? 'Re-instate' : 'DQ'}
+                                          </Button>
+                                        </div>
+                                      ) : (
+                                        <span className="text-xs text-muted">View only</span>
+                                      )}
                                     </Table.Cell>
                                   </Table.Row>
                                 ))}
@@ -1474,22 +1505,26 @@ const AdminLanTournaments: React.FC = () => {
                                     </div>
 
                                     <div className="flex shrink-0 items-center gap-1.5">
-                                      <Button
-                                        variant="primary"
-                                        size="sm"
-                                        onPress={() => setActivePointMatch(m)}
-                                      >
-                                        Points
-                                      </Button>
-                                      <Button
-                                        isIconOnly
-                                        variant="danger-soft"
-                                        size="sm"
-                                        aria-label={`Delete ${m.name}`}
-                                        onPress={() => handleDeleteMatch(m.id)}
-                                      >
-                                        <Trash2 size={14} />
-                                      </Button>
+                                      {canScorePoints && (
+                                        <Button
+                                          variant="primary"
+                                          size="sm"
+                                          onPress={() => setActivePointMatch(m)}
+                                        >
+                                          Points
+                                        </Button>
+                                      )}
+                                      {canManageMatches && (
+                                        <Button
+                                          isIconOnly
+                                          variant="danger-soft"
+                                          size="sm"
+                                          aria-label={`Delete ${m.name}`}
+                                          onPress={() => handleDeleteMatch(m.id)}
+                                        >
+                                          <Trash2 size={14} />
+                                        </Button>
+                                      )}
                                     </div>
                                   </Card.Content>
                                 </Card>
@@ -1498,6 +1533,7 @@ const AdminLanTournaments: React.FC = () => {
                           )}
                         </div>
 
+                        {canManageMatches && (
                         <div className="space-y-3">
                           <h3 className="text-sm font-semibold text-warning">Create New Match</h3>
                           <form onSubmit={handleCreateMatch} className="space-y-3">
@@ -1635,6 +1671,7 @@ const AdminLanTournaments: React.FC = () => {
                             </Button>
                           </form>
                         </div>
+                        )}
                       </div>
                     )}
                   </Modal.Body>

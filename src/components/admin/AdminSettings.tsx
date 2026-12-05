@@ -34,6 +34,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Coupon {
   code: string;
@@ -48,6 +49,12 @@ interface Coupon {
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminSettings: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canSaveGeneral = canControl('settings', 'saveGeneral');
+  const canMaintenance = canControl('settings', 'maintenance');
+  const canHardRefresh = canControl('settings', 'hardRefresh');
+  const canManageCoupons = canControl('settings', 'manageCoupons');
+
   const [appName, setAppName] = useState('');
   const [supportContact, setSupportContact] = useState('');
   const [minWithdraw, setMinWithdraw] = useState(50);
@@ -141,6 +148,7 @@ const AdminSettings: React.FC = () => {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSaveGeneral) return;
     setSavingSettings(true);
     setFeedback(null);
     let finalQrUrl = qrCodeUrl.trim();
@@ -197,6 +205,7 @@ const AdminSettings: React.FC = () => {
   };
 
   const handleToggleMaintenance = async (value: boolean) => {
+    if (!canMaintenance) return;
     setMaintenanceMode(value);
     try {
       await set(ref(db, 'settings/maintenanceMode'), value);
@@ -207,6 +216,7 @@ const AdminSettings: React.FC = () => {
   };
 
   const handleToggleRegistrationMode = async (value: 'manual' | 'api') => {
+    if (!canSaveGeneral) return;
     setRegistrationMode(value);
     try {
       await set(ref(db, 'settings/registrationMode'), value);
@@ -216,6 +226,7 @@ const AdminSettings: React.FC = () => {
   };
 
   const handleTriggerHardRefresh = async () => {
+    if (!canHardRefresh) return;
     if (
       !confirm(
         'This will immediately force clear browser caches and refresh the page for all active users. Are you sure you want to trigger this?'
@@ -234,6 +245,7 @@ const AdminSettings: React.FC = () => {
   };
 
   const handleOpenAddCoupon = () => {
+    if (!canManageCoupons) return;
     setCouponCode('');
     setCouponDiscType('flat');
     setCouponDiscVal(10);
@@ -245,6 +257,7 @@ const AdminSettings: React.FC = () => {
 
   const handleSaveCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManageCoupons) return;
     const code = couponCode.toUpperCase().trim();
     if (!code) {
       setFeedback({ status: 'danger', text: 'Coupon code is required.' });
@@ -275,6 +288,7 @@ const AdminSettings: React.FC = () => {
   };
 
   const handleDeleteCoupon = async (code: string) => {
+    if (!canManageCoupons) return;
     if (!confirm(`Are you sure you want to delete coupon "${code}"?`)) return;
     try {
       await remove(ref(db, `coupons/${code}`));
@@ -425,6 +439,7 @@ const AdminSettings: React.FC = () => {
                       </div>
                       <Switch
                         isSelected={maintenanceMode}
+                        isDisabled={!canMaintenance}
                         onChange={handleToggleMaintenance}
                         aria-label="Toggle maintenance mode"
                       >
@@ -570,15 +585,17 @@ const AdminSettings: React.FC = () => {
                             stale assets.
                           </p>
                         </div>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onPress={handleTriggerHardRefresh}
-                        >
-                          <RefreshCw size={14} />
-                          Broadcast Hard Refresh
-                        </Button>
+                        {canHardRefresh && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onPress={handleTriggerHardRefresh}
+                          >
+                            <RefreshCw size={14} />
+                            Broadcast Hard Refresh
+                          </Button>
+                        )}
                       </Card.Content>
                     </Card>
                   </div>
@@ -635,19 +652,21 @@ const AdminSettings: React.FC = () => {
                     </TextField>
                   </div>
 
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    fullWidth
-                    isDisabled={savingSettings}
-                  >
-                    {savingSettings ? (
-                      <Spinner size="sm" color="current" />
-                    ) : (
-                      <Save size={15} />
-                    )}
-                    {savingSettings ? 'Saving Settings...' : 'Save Settings'}
-                  </Button>
+                  {canSaveGeneral && (
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      isDisabled={savingSettings}
+                    >
+                      {savingSettings ? (
+                        <Spinner size="sm" color="current" />
+                      ) : (
+                        <Save size={15} />
+                      )}
+                      {savingSettings ? 'Saving Settings...' : 'Save Settings'}
+                    </Button>
+                  )}
                 </form>
               </Card.Content>
             </Card>
@@ -664,10 +683,12 @@ const AdminSettings: React.FC = () => {
                   </Card.Title>
                   <Card.Description>Entry fee discount codes for tournaments</Card.Description>
                 </div>
-                <Button variant="primary" size="sm" onPress={handleOpenAddCoupon}>
-                  <Plus size={15} />
-                  Add
-                </Button>
+                {canManageCoupons && (
+                  <Button variant="primary" size="sm" onPress={handleOpenAddCoupon}>
+                    <Plus size={15} />
+                    Add
+                  </Button>
+                )}
               </Card.Header>
               <Card.Content className="p-0 sm:p-2">
                 <Table variant="secondary">
@@ -702,15 +723,17 @@ const AdminSettings: React.FC = () => {
                               {cp.timesUsed}/{cp.maxUses}
                             </Table.Cell>
                             <Table.Cell className="text-right">
-                              <Button
-                                isIconOnly
-                                variant="danger-soft"
-                                size="sm"
-                                aria-label={`Delete ${cp.code}`}
-                                onPress={() => handleDeleteCoupon(cp.code)}
-                              >
-                                <Trash2 size={14} />
-                              </Button>
+                              {canManageCoupons && (
+                                <Button
+                                  isIconOnly
+                                  variant="danger-soft"
+                                  size="sm"
+                                  aria-label={`Delete ${cp.code}`}
+                                  onPress={() => handleDeleteCoupon(cp.code)}
+                                >
+                                  <Trash2 size={14} />
+                                </Button>
+                              )}
                             </Table.Cell>
                           </Table.Row>
                         ))}

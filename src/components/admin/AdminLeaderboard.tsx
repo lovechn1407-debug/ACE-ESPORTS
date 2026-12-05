@@ -11,6 +11,7 @@ import {
   Table
 } from '@heroui/react';
 import { Save } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface UserItem {
   uid: string;
@@ -21,6 +22,9 @@ interface UserItem {
 }
 
 const AdminLeaderboard: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canEditWeights = canControl('leaderboard', 'editWeights');
+  const canSave = canControl('leaderboard', 'save');
   const [users, setUsers] = useState<UserItem[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -57,6 +61,7 @@ const AdminLeaderboard: React.FC = () => {
     field: 'leaderboardRank' | 'leaderboardDisplayEarnings',
     value: string
   ) => {
+    if (!canEditWeights) return;
     setUsers((prev) =>
       prev.map((u) => {
         if (u.uid === uid) {
@@ -69,6 +74,7 @@ const AdminLeaderboard: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (!canSave) return;
     if (!confirm('Save all leaderboard rank modifications?')) return;
     setSaving(true);
     const updates: any = {};
@@ -111,10 +117,12 @@ const AdminLeaderboard: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="primary" onPress={handleSave} isDisabled={saving} className="gap-1.5">
-          {saving ? <Spinner size="sm" color="current" /> : <Save className="size-4" />}
-          {saving ? 'Saving...' : 'Save Rankings'}
-        </Button>
+        {canSave && (
+          <Button variant="primary" onPress={handleSave} isDisabled={saving} className="gap-1.5">
+            {saving ? <Spinner size="sm" color="current" /> : <Save className="size-4" />}
+            {saving ? 'Saving...' : 'Save Rankings'}
+          </Button>
+        )}
       </div>
 
       <SearchField value={search} onChange={setSearch} aria-label="Search players" variant="secondary">
@@ -153,6 +161,7 @@ const AdminLeaderboard: React.FC = () => {
                           variant="secondary"
                           type="number"
                           className="w-28"
+                          disabled={!canEditWeights}
                           value={u.leaderboardRank ?? ''}
                           onChange={(e) =>
                             handleFieldChange(u.uid, 'leaderboardRank', e.target.value)
@@ -166,6 +175,7 @@ const AdminLeaderboard: React.FC = () => {
                           variant="secondary"
                           type="number"
                           className="w-40"
+                          disabled={!canEditWeights}
                           value={u.leaderboardDisplayEarnings ?? ''}
                           onChange={(e) =>
                             handleFieldChange(u.uid, 'leaderboardDisplayEarnings', e.target.value)

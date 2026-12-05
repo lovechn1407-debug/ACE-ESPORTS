@@ -15,6 +15,7 @@ import {
   TextField
 } from '@heroui/react';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Promotion {
   id: string;
@@ -25,6 +26,10 @@ interface Promotion {
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminPromotions: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canCreate = canControl('promotions', 'create');
+  const canEdit = canControl('promotions', 'edit');
+  const canDelete = canControl('promotions', 'delete');
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -62,6 +67,7 @@ const AdminPromotions: React.FC = () => {
   }, []);
 
   const handleOpenAdd = () => {
+    if (!canCreate) return;
     setEditId(null);
     setImageUrl('');
     setLink('');
@@ -71,6 +77,7 @@ const AdminPromotions: React.FC = () => {
   };
 
   const handleOpenEdit = (promo: Promotion) => {
+    if (!canEdit) return;
     setEditId(promo.id);
     setImageUrl(promo.imageUrl);
     setLink(promo.link || '');
@@ -80,6 +87,7 @@ const AdminPromotions: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canDelete) return;
     if (!confirm('Are you sure you want to delete this promotion?')) return;
     try {
       await remove(ref(db, `promotions/${id}`));
@@ -147,10 +155,12 @@ const AdminPromotions: React.FC = () => {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Promotions Slider</h1>
           <p className="text-sm text-muted">Manage featured banners shown at the top of the player home screen.</p>
         </div>
-        <Button variant="primary" onPress={handleOpenAdd} className="gap-1.5">
-          <Plus className="size-4" />
-          Add Promotion
-        </Button>
+        {canCreate && (
+          <Button variant="primary" onPress={handleOpenAdd} className="gap-1.5">
+            <Plus className="size-4" />
+            Add Promotion
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -204,24 +214,28 @@ const AdminPromotions: React.FC = () => {
                       </Table.Cell>
                       <Table.Cell>
                         <div className="flex justify-end gap-2">
-                          <Button
-                            isIconOnly
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => handleOpenEdit(promo)}
-                            aria-label="Edit promotion"
-                          >
-                            <Pencil className="size-3.5" />
-                          </Button>
-                          <Button
-                            isIconOnly
-                            size="sm"
-                            variant="danger-soft"
-                            onPress={() => handleDelete(promo.id)}
-                            aria-label="Delete promotion"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                          {canEdit && (
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => handleOpenEdit(promo)}
+                              aria-label="Edit promotion"
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="danger-soft"
+                              onPress={() => handleDelete(promo.id)}
+                              aria-label="Delete promotion"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
                         </div>
                       </Table.Cell>
                     </Table.Row>

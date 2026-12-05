@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { useSettings } from '../../contexts/SettingsContext';
 import { Button, Card, Chip, Skeleton, Table, Tabs } from '@heroui/react';
 import { CheckCircle2, XCircle } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Referral {
   id: string;
@@ -16,6 +17,9 @@ interface Referral {
 }
 
 const AdminReferrals: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canApprove = canControl('referrals', 'approve');
+  const canReject = canControl('referrals', 'reject');
   const { settings } = useSettings();
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'rejected'>('pending');
   const [referrals, setReferrals] = useState<Referral[]>([]);
@@ -55,6 +59,7 @@ const AdminReferrals: React.FC = () => {
   }, [activeTab]);
 
   const handleApproveReferral = async (refItem: Referral) => {
+    if (!canApprove) return;
     const bonus = settings.referralBonus ?? 5;
     if (
       !confirm(
@@ -108,6 +113,7 @@ const AdminReferrals: React.FC = () => {
   };
 
   const handleRejectReferral = async (refItem: Referral) => {
+    if (!canReject) return;
     if (!confirm('Reject this referral request? No bonus will be paid.')) return;
     setActionLoading(true);
     try {
@@ -198,26 +204,33 @@ const AdminReferrals: React.FC = () => {
                       <Table.Cell>
                         {activeTab === 'pending' ? (
                           <div className="flex justify-end gap-2">
-                            <Button
-                              size="sm"
-                              variant="primary"
-                              isDisabled={actionLoading}
-                              onPress={() => handleApproveReferral(r)}
-                              className="gap-1"
-                            >
-                              <CheckCircle2 className="size-3.5" />
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="danger-soft"
-                              isDisabled={actionLoading}
-                              onPress={() => handleRejectReferral(r)}
-                              className="gap-1"
-                            >
-                              <XCircle className="size-3.5" />
-                              Reject
-                            </Button>
+                            {canApprove && (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                isDisabled={actionLoading}
+                                onPress={() => handleApproveReferral(r)}
+                                className="gap-1"
+                              >
+                                <CheckCircle2 className="size-3.5" />
+                                Approve
+                              </Button>
+                            )}
+                            {canReject && (
+                              <Button
+                                size="sm"
+                                variant="danger-soft"
+                                isDisabled={actionLoading}
+                                onPress={() => handleRejectReferral(r)}
+                                className="gap-1"
+                              >
+                                <XCircle className="size-3.5" />
+                                Reject
+                              </Button>
+                            )}
+                            {!canApprove && !canReject && (
+                              <span className="text-xs text-muted">View only</span>
+                            )}
                           </div>
                         ) : (
                           <div className="flex justify-end">

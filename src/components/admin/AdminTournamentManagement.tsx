@@ -29,6 +29,7 @@ import {
   Pencil,
   RotateCcw,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Tournament {
   id: string;
@@ -88,6 +89,13 @@ const fmtTime = (ts?: number) => {
 };
 
 const AdminTournamentManagement: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canEditScores = canControl('score', 'editScores');
+  const canBlacklist = canControl('score', 'blacklist');
+  const canDistributeBlacklist = canControl('score', 'distributeBlacklist');
+  const canCreditWinnings = canControl('score', 'creditWinnings');
+  const canRefundMatch = canControl('score', 'refundMatch');
+
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [selectedTourney, setSelectedTourney] = useState<Tournament | null>(null);
@@ -124,6 +132,7 @@ const AdminTournamentManagement: React.FC = () => {
       selectedTourney?.status === 'refunded' ||
       selectedTourney?.status === 'cancelled'
   );
+  const isScoreEditingLocked = isLocked || !canEditScores;
 
   useEffect(() => {
     const fetchTourneys = async () => {
@@ -357,13 +366,13 @@ const AdminTournamentManagement: React.FC = () => {
   };
 
   const handleSortByKills = () => {
-    if (isLocked) return;
+    if (isScoreEditingLocked) return;
     const sorted = [...players].sort((a, b) => b.kills - a.kills);
     setPlayers(sorted);
   };
 
   const handleAutoAssignRanks = () => {
-    if (isLocked) return;
+    if (isScoreEditingLocked) return;
     setPlayers((prev) =>
       prev.map((p, idx) => ({
         ...p,
@@ -373,7 +382,7 @@ const AdminTournamentManagement: React.FC = () => {
   };
 
   const handleDragStart = (e: React.DragEvent, index: number) => {
-    if (isLocked) return;
+    if (isScoreEditingLocked) return;
     setDraggedIndex(index);
     e.dataTransfer.effectAllowed = 'move';
   };
@@ -384,7 +393,7 @@ const AdminTournamentManagement: React.FC = () => {
 
   const handleDrop = (e: React.DragEvent, index: number) => {
     e.preventDefault();
-    if (draggedIndex === null || draggedIndex === index || isLocked) return;
+    if (draggedIndex === null || draggedIndex === index || isScoreEditingLocked) return;
 
     const list = [...players];
     const draggedItem = list[draggedIndex];
@@ -411,7 +420,7 @@ const AdminTournamentManagement: React.FC = () => {
   };
 
   const handleConfirmBlacklist = async () => {
-    if (!selectedTourney || blacklistChecked.length === 0) return;
+    if (!canBlacklist || !selectedTourney || blacklistChecked.length === 0) return;
     if (
       !confirm(
         `Disqualify ${blacklistChecked.length} team(s)? They will receive ₹0 and cannot be edited. This is saved to the database.`
@@ -508,7 +517,7 @@ const AdminTournamentManagement: React.FC = () => {
   };
 
   const handleDistributeBlacklistMoney = async () => {
-    if (!selectedTourney) return;
+    if (!canDistributeBlacklist || !selectedTourney) return;
     const amount = computeBlacklistHypotheticalPrize();
     if (amount <= 0) {
       setMsg({
@@ -560,7 +569,7 @@ const AdminTournamentManagement: React.FC = () => {
   };
 
   const handleCreditWinnings = async () => {
-    if (!selectedTourney || players.length === 0) return;
+    if (!canCreditWinnings || !selectedTourney || players.length === 0) return;
     if (
       !confirm(
         `Are you sure you want to credit winnings for "${selectedTourney.name}"? This action is permanent and cannot be undone.`
@@ -722,7 +731,7 @@ const AdminTournamentManagement: React.FC = () => {
   };
 
   const handleRefundMatch = async () => {
-    if (!selectedTourney) return;
+    if (!canRefundMatch || !selectedTourney) return;
     if (selectedTourney.status === 'refunded' || selectedTourney.status === 'cancelled') {
       setMsg({ text: `Match is already marked as ${selectedTourney.status}.`, type: 'accent' });
       return;
@@ -1019,20 +1028,22 @@ const AdminTournamentManagement: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   {!isLocked && (
                     <>
-                      <Button
-                        variant={blacklistMode ? 'danger' : 'danger-soft'}
-                        size="sm"
-                        onPress={() => {
-                          setBlacklistMode((prev) => !prev);
-                          setBlacklistChecked([]);
-                          setBlacklistReason('');
-                        }}
-                      >
-                        <Ban size={14} />
-                        {blacklistMode ? 'Cancel Blacklist' : 'Blacklist'}
-                      </Button>
+                      {canBlacklist && (
+                        <Button
+                          variant={blacklistMode ? 'danger' : 'danger-soft'}
+                          size="sm"
+                          onPress={() => {
+                            setBlacklistMode((prev) => !prev);
+                            setBlacklistChecked([]);
+                            setBlacklistReason('');
+                          }}
+                        >
+                          <Ban size={14} />
+                          {blacklistMode ? 'Cancel Blacklist' : 'Blacklist'}
+                        </Button>
+                      )}
 
-                      {blacklistedPlayers.length > 0 && (
+                      {blacklistedPlayers.length > 0 && canDistributeBlacklist && (
                         <Button
                           variant="secondary"
                           size="sm"
@@ -1045,25 +1056,29 @@ const AdminTournamentManagement: React.FC = () => {
                     </>
                   )}
 
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onPress={handleRefundMatch}
-                    isDisabled={actionLoading || selectedTourney?.status === 'refunded'}
-                  >
-                    <RotateCcw size={14} />
-                    Refund Match
-                  </Button>
+                  {canRefundMatch && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onPress={handleRefundMatch}
+                      isDisabled={actionLoading || selectedTourney?.status === 'refunded'}
+                    >
+                      <RotateCcw size={14} />
+                      Refund Match
+                    </Button>
+                  )}
 
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onPress={handleCreditWinnings}
-                    isDisabled={actionLoading || isLocked}
-                  >
-                    <CheckCircle2 size={14} />
-                    Credit All Winnings
-                  </Button>
+                  {canCreditWinnings && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onPress={handleCreditWinnings}
+                      isDisabled={actionLoading || isLocked}
+                    >
+                      <CheckCircle2 size={14} />
+                      Credit All Winnings
+                    </Button>
+                  )}
                 </div>
               </Card.Header>
 
@@ -1100,7 +1115,7 @@ const AdminTournamentManagement: React.FC = () => {
                     <div className="md:col-span-3">
                       <Select
                         variant="secondary"
-                        isDisabled={isLocked}
+                        isDisabled={isScoreEditingLocked}
                         selectedKey={maxKillsPlayers}
                         onSelectionChange={(k) => k && setMaxKillsPlayers(String(k))}
                         fullWidth
@@ -1126,7 +1141,7 @@ const AdminTournamentManagement: React.FC = () => {
                     </div>
 
                     <div className="md:col-span-3">
-                      <TextField isDisabled={isLocked} fullWidth>
+                      <TextField isDisabled={isScoreEditingLocked} fullWidth>
                         <Label>Min Kills for Crediting</Label>
                         <Input
                           type="number"
@@ -1142,7 +1157,7 @@ const AdminTournamentManagement: React.FC = () => {
                         variant="secondary"
                         size="sm"
                         onPress={handleSortByKills}
-                        isDisabled={isLocked || players.length === 0}
+                        isDisabled={isScoreEditingLocked || players.length === 0}
                       >
                         <ArrowDownUp size={14} />
                         Sort by Kills
@@ -1151,7 +1166,7 @@ const AdminTournamentManagement: React.FC = () => {
                         variant="secondary"
                         size="sm"
                         onPress={handleAutoAssignRanks}
-                        isDisabled={isLocked || players.length === 0}
+                        isDisabled={isScoreEditingLocked || players.length === 0}
                       >
                         <ListOrdered size={14} />
                         Auto Rank 1 to N
@@ -1250,7 +1265,7 @@ const AdminTournamentManagement: React.FC = () => {
 
                                 <td className="px-4 py-3">
                                   <div className="flex items-center gap-2">
-                                    {!isLocked && !isBlacklisted && (
+                                    {!isScoreEditingLocked && !isBlacklisted && (
                                       <span
                                         className="cursor-grab text-muted hover:text-warning"
                                         title="Drag to reorder/change rank"
@@ -1279,7 +1294,7 @@ const AdminTournamentManagement: React.FC = () => {
                                           Reason: {p.blacklistReason}
                                         </div>
                                       )}
-                                      {isBlacklisted && !isLocked && (
+                                      {isBlacklisted && !isLocked && canBlacklist && (
                                         <Button
                                           variant="danger-soft"
                                           size="sm"
@@ -1315,7 +1330,7 @@ const AdminTournamentManagement: React.FC = () => {
                                         Math.max(0, Number(e.target.value))
                                       )
                                     }
-                                    disabled={isLocked || isBlacklisted}
+                                    disabled={isScoreEditingLocked || isBlacklisted}
                                   />
                                 </td>
 
@@ -1337,7 +1352,7 @@ const AdminTournamentManagement: React.FC = () => {
                                         Math.max(0, parseFloat(e.target.value) || 0)
                                       )
                                     }
-                                    disabled={isLocked || isBlacklisted}
+                                    disabled={isScoreEditingLocked || isBlacklisted}
                                   />
                                 </td>
 
@@ -1348,7 +1363,7 @@ const AdminTournamentManagement: React.FC = () => {
                                     value={p.rank}
                                     onChange={(e) => updatePlayerField(p.uid, 'rank', e.target.value)}
                                     placeholder="Rank"
-                                    disabled={isLocked || isBlacklisted}
+                                    disabled={isScoreEditingLocked || isBlacklisted}
                                   />
                                 </td>
 
@@ -1413,7 +1428,7 @@ const AdminTournamentManagement: React.FC = () => {
                                           Math.max(0, Number(e.target.value))
                                         )
                                       }
-                                      disabled={isLocked || isBlacklisted}
+                                      disabled={isScoreEditingLocked || isBlacklisted}
                                     />
                                   </td>
                                   <td className="px-3 py-2 text-center text-muted">—</td>
@@ -1453,7 +1468,7 @@ const AdminTournamentManagement: React.FC = () => {
                                           Math.max(0, Number(e.target.value))
                                         )
                                       }
-                                      disabled={isLocked || isBlacklisted}
+                                      disabled={isScoreEditingLocked || isBlacklisted}
                                     />
                                   </td>
                                   <td className="px-3 py-2 text-center text-muted">—</td>
@@ -1493,7 +1508,7 @@ const AdminTournamentManagement: React.FC = () => {
                                           Math.max(0, Number(e.target.value))
                                         )
                                       }
-                                      disabled={isLocked || isBlacklisted}
+                                      disabled={isScoreEditingLocked || isBlacklisted}
                                     />
                                   </td>
                                   <td className="px-3 py-2 text-center text-muted">—</td>

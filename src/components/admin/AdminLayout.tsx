@@ -50,6 +50,7 @@ import {
   X
 } from 'lucide-react';
 
+import { AdminPermissionsProvider, useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import AdminDashboard from './AdminDashboard';
 import AdminGames from './AdminGames';
 import AdminTournaments from './AdminTournaments';
@@ -135,21 +136,16 @@ const DEFAULT_UNLOCKED_TABS = [
   'settings'
 ];
 
-const AdminLayout: React.FC = () => {
+const AdminLayoutInner: React.FC = () => {
   const { org } = useParams<{ org: string }>();
   const [orgDetails, setOrgDetails] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);
 
-  const loggedInStaffStr = sessionStorage.getItem('loggedInStaff');
-  const loggedInStaff = useMemo(
-    () => (loggedInStaffStr ? JSON.parse(loggedInStaffStr) : null),
-    [loggedInStaffStr]
-  );
-  const isStaff = !!loggedInStaff;
+  const { isStaff, staffId, accessibleMenus } = useAdminPermissions();
   const { userProfile } = useAuth();
   const defaultTab = (
-    isStaff && loggedInStaff?.accessibleMenus?.[0]
-      ? loggedInStaff.accessibleMenus[0]
+    isStaff && accessibleMenus[0]
+      ? accessibleMenus[0]
       : 'dashboard'
   ) as AdminTab;
 
@@ -179,7 +175,7 @@ const AdminLayout: React.FC = () => {
     if (loginLoggedRef.current) return;
     loginLoggedRef.current = true;
 
-    const actor = isStaff ? loggedInStaff.id : auth.currentUser?.email || 'admin';
+    const actor = isStaff ? staffId : auth.currentUser?.email || 'admin';
     const actorType = isStaff ? 'staff' : 'admin';
     const logRef = push(ref(db, 'adminLoginLogs'));
     set(logRef, {
@@ -189,7 +185,13 @@ const AdminLayout: React.FC = () => {
       timestamp: Date.now(),
       userAgent: navigator.userAgent.slice(0, 200)
     }).catch(() => {});
-  }, [isStaff, loggedInStaff]);
+  }, [isStaff, staffId]);
+
+  useEffect(() => {
+    if (isStaff && accessibleMenus.length > 0 && !accessibleMenus.includes(activeTab)) {
+      setActiveTab(accessibleMenus[0] as AdminTab);
+    }
+  }, [isStaff, accessibleMenus, activeTab]);
 
   useEffect(() => {
     const unsubs: (() => void)[] = [];
@@ -441,9 +443,9 @@ const AdminLayout: React.FC = () => {
   const navItems = useMemo(
     () =>
       isStaff
-        ? NAV_ITEMS.filter((item) => loggedInStaff?.accessibleMenus?.includes(item.id))
+        ? NAV_ITEMS.filter((item) => accessibleMenus.includes(item.id))
         : NAV_ITEMS,
-    [isStaff, loggedInStaff]
+    [isStaff, accessibleMenus]
   );
 
   const groupedNav = useMemo(() => {
@@ -495,7 +497,7 @@ const AdminLayout: React.FC = () => {
             <Avatar.Image
               src={
                 isStaff
-                  ? `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInStaff.id)}&background=27272a&color=f4f4f5&bold=true`
+                  ? `https://ui-avatars.com/api/?name=${encodeURIComponent(staffId || 'Staff')}&background=27272a&color=f4f4f5&bold=true`
                   : userProfile?.photoURL ||
                     `https://ui-avatars.com/api/?name=Admin&background=27272a&color=f4f4f5&bold=true`
               }
@@ -505,7 +507,7 @@ const AdminLayout: React.FC = () => {
           </Avatar>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-semibold text-foreground">
-              {isStaff ? `@${loggedInStaff.id}` : userProfile?.displayName || 'System Admin'}
+              {isStaff ? `@${staffId}` : userProfile?.displayName || 'System Admin'}
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-success">
               <span className="inline-block size-1.5 rounded-full bg-success" />
@@ -958,6 +960,15 @@ const AdminLayout: React.FC = () => {
         </Modal.Backdrop>
       </Modal>
     </div>
+  );
+};
+
+const AdminLayout: React.FC = () => {
+  const { org } = useParams<{ org: string }>();
+  return (
+    <AdminPermissionsProvider org={org}>
+      <AdminLayoutInner />
+    </AdminPermissionsProvider>
   );
 };
 

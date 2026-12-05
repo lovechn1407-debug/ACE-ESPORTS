@@ -42,6 +42,7 @@ import {
   User,
   Wallet,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface ColorControlProps {
   label: string;
@@ -75,6 +76,11 @@ const ColorPickerField: React.FC<ColorControlProps> = ({ label, value, onChange 
 };
 
 const AdminTheme: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canPreview = canControl('theme', 'preview');
+  const canPublish = canControl('theme', 'publish');
+  const canReset = canControl('theme', 'reset');
+
   const [theme, setTheme] = useState<ThemeColors>(defaultTheme);
   const [activeTab, setActiveTab] = useState<'presets' | 'palette' | 'chrome' | 'effects'>(
     'presets'
@@ -108,6 +114,7 @@ const AdminTheme: React.FC = () => {
   }, []);
 
   const updateField = <K extends keyof ThemeColors>(field: K, value: ThemeColors[K]) => {
+    if (!canPreview) return;
     setTheme((prev) => ({
       ...prev,
       [field]: value,
@@ -121,6 +128,8 @@ const AdminTheme: React.FC = () => {
   };
 
   const handleSelectPreset = async (presetId: string, publishNow = false) => {
+    if (!publishNow && !canPreview) return;
+    if (publishNow && !canPublish) return;
     const preset = themePresets[presetId] || defaultTheme;
     setTheme(preset);
     setFeedback(null);
@@ -140,6 +149,7 @@ const AdminTheme: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (!canPublish) return;
     setSaving(true);
     setFeedback(null);
     try {
@@ -156,6 +166,7 @@ const AdminTheme: React.FC = () => {
   };
 
   const handleReset = async () => {
+    if (!canReset) return;
     setSaving(true);
     setFeedback(null);
     try {
@@ -201,14 +212,18 @@ const AdminTheme: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onPress={handleReset} isDisabled={saving || loading}>
-            <RotateCcw size={14} />
-            Reset Default
-          </Button>
-          <Button variant="primary" size="sm" onPress={handleSave} isDisabled={saving || loading}>
-            {saving ? <Spinner size="sm" color="current" /> : <Save size={14} />}
-            {saving ? 'Publishing...' : 'Publish Live Theme'}
-          </Button>
+          {canReset && (
+            <Button variant="secondary" size="sm" onPress={handleReset} isDisabled={saving || loading}>
+              <RotateCcw size={14} />
+              Reset Default
+            </Button>
+          )}
+          {canPublish && (
+            <Button variant="primary" size="sm" onPress={handleSave} isDisabled={saving || loading}>
+              {saving ? <Spinner size="sm" color="current" /> : <Save size={14} />}
+              {saving ? 'Publishing...' : 'Publish Live Theme'}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -318,22 +333,26 @@ const AdminTheme: React.FC = () => {
                                 </div>
 
                                 <div className="flex gap-2">
-                                  <Button
-                                    variant="tertiary"
-                                    size="sm"
-                                    className="flex-1"
-                                    onPress={() => handleSelectPreset(p.id, false)}
-                                  >
-                                    Preview
-                                  </Button>
-                                  <Button
-                                    variant={isSelected ? 'primary' : 'secondary'}
-                                    size="sm"
-                                    className="flex-1"
-                                    onPress={() => handleSelectPreset(p.id, true)}
-                                  >
-                                    Apply Live
-                                  </Button>
+                                  {canPreview && (
+                                    <Button
+                                      variant="tertiary"
+                                      size="sm"
+                                      className="flex-1"
+                                      onPress={() => handleSelectPreset(p.id, false)}
+                                    >
+                                      Preview
+                                    </Button>
+                                  )}
+                                  {canPublish && (
+                                    <Button
+                                      variant={isSelected ? 'primary' : 'secondary'}
+                                      size="sm"
+                                      className="flex-1"
+                                      onPress={() => handleSelectPreset(p.id, true)}
+                                    >
+                                      Apply Live
+                                    </Button>
+                                  )}
                                 </div>
                               </Card.Content>
                             </Card>
@@ -382,22 +401,26 @@ const AdminTheme: React.FC = () => {
                                 </div>
 
                                 <div className="flex gap-2">
-                                  <Button
-                                    variant="tertiary"
-                                    size="sm"
-                                    className="flex-1"
-                                    onPress={() => handleSelectPreset(p.id, false)}
-                                  >
-                                    Preview
-                                  </Button>
-                                  <Button
-                                    variant={isSelected ? 'primary' : 'secondary'}
-                                    size="sm"
-                                    className="flex-1"
-                                    onPress={() => handleSelectPreset(p.id, true)}
-                                  >
-                                    Apply Live
-                                  </Button>
+                                  {canPreview && (
+                                    <Button
+                                      variant="tertiary"
+                                      size="sm"
+                                      className="flex-1"
+                                      onPress={() => handleSelectPreset(p.id, false)}
+                                    >
+                                      Preview
+                                    </Button>
+                                  )}
+                                  {canPublish && (
+                                    <Button
+                                      variant={isSelected ? 'primary' : 'secondary'}
+                                      size="sm"
+                                      className="flex-1"
+                                      onPress={() => handleSelectPreset(p.id, true)}
+                                    >
+                                      Apply Live
+                                    </Button>
+                                  )}
                                 </div>
                               </Card.Content>
                             </Card>

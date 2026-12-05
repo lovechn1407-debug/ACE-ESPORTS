@@ -15,6 +15,7 @@ import {
   TextField
 } from '@heroui/react';
 import { Gamepad2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Game {
   id: string;
@@ -25,6 +26,10 @@ interface Game {
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminGames: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canCreate = canControl('games', 'create');
+  const canEdit = canControl('games', 'edit');
+  const canDelete = canControl('games', 'delete');
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -62,6 +67,7 @@ const AdminGames: React.FC = () => {
   }, []);
 
   const handleOpenAdd = () => {
+    if (!canCreate) return;
     setEditId(null);
     setName('');
     setImageUrl('');
@@ -71,6 +77,7 @@ const AdminGames: React.FC = () => {
   };
 
   const handleOpenEdit = (game: Game) => {
+    if (!canEdit) return;
     setEditId(game.id);
     setName(game.name);
     setImageUrl(game.imageUrl);
@@ -80,6 +87,7 @@ const AdminGames: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canDelete) return;
     if (!confirm('Are you sure you want to delete this game?')) return;
     try {
       await remove(ref(db, `games/${id}`));
@@ -151,10 +159,12 @@ const AdminGames: React.FC = () => {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Manage Games</h1>
           <p className="text-sm text-muted">Configure esport titles available for tournaments.</p>
         </div>
-        <Button variant="primary" onPress={handleOpenAdd} className="gap-1.5">
-          <Plus className="size-4" />
-          Add Game
-        </Button>
+        {canCreate && (
+          <Button variant="primary" onPress={handleOpenAdd} className="gap-1.5">
+            <Plus className="size-4" />
+            Add Game
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -199,24 +209,28 @@ const AdminGames: React.FC = () => {
                       </Table.Cell>
                       <Table.Cell>
                         <div className="flex justify-end gap-2">
-                          <Button
-                            isIconOnly
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => handleOpenEdit(game)}
-                            aria-label="Edit game"
-                          >
-                            <Pencil className="size-3.5" />
-                          </Button>
-                          <Button
-                            isIconOnly
-                            size="sm"
-                            variant="danger-soft"
-                            onPress={() => handleDelete(game.id)}
-                            aria-label="Delete game"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                          {canEdit && (
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => handleOpenEdit(game)}
+                              aria-label="Edit game"
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="danger-soft"
+                              onPress={() => handleDelete(game.id)}
+                              aria-label="Delete game"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
                         </div>
                       </Table.Cell>
                     </Table.Row>

@@ -16,6 +16,7 @@ import {
   Table,
 } from '@heroui/react';
 import { ArrowLeft, Flag, Search, Send, ShieldCheck, ShieldOff } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 const hexToRgbStr = (hex: string): string => {
   const clean = (hex || '#FFFFFF').replace('#', '');
@@ -57,6 +58,11 @@ interface TournamentReportGroup {
 }
 
 const AdminReports: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canReply = canControl('reports', 'reply');
+  const canResolve = canControl('reports', 'resolve');
+  const canRefund = canControl('reports', 'refund');
+
   const [reportGroups, setReportGroups] = useState<TournamentReportGroup[]>([]);
   const [filterStatus, setFilterStatus] = useState<'pending' | 'resolved'>('pending');
   const [loading, setLoading] = useState(true);
@@ -166,7 +172,7 @@ const AdminReports: React.FC = () => {
   }, []);
 
   const handleSendReply = async (accused: AccusedPlayer) => {
-    if (!selectedGroup) return;
+    if (!canReply || !selectedGroup) return;
     const type = replyType[accused.uid] || 'banned';
     setFeedback(null);
     setSubmittingReply((prev) => ({ ...prev, [accused.uid]: true }));
@@ -207,7 +213,7 @@ const AdminReports: React.FC = () => {
   };
 
   const handleResolveDirect = async (accusedUid: string) => {
-    if (!selectedGroup) return;
+    if (!canResolve || !selectedGroup) return;
     if (!confirm('Mark this dispute resolved without making refunds?')) return;
 
     setResolvingUid(accusedUid);
@@ -227,7 +233,7 @@ const AdminReports: React.FC = () => {
   };
 
   const handleRefundMatch = async (accusedUid: string) => {
-    if (!selectedGroup) return;
+    if (!canRefund || !selectedGroup) return;
     if (
       !confirm(
         'Are you sure you want to refund entry fees to all players in this match and deduct winner payouts? This action is irreversible.'
@@ -506,85 +512,93 @@ const AdminReports: React.FC = () => {
                         </Card.Header>
                         <Card.Content>
                           <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-12">
-                            <div className="lg:col-span-5">
-                              <Select
-                                variant="secondary"
-                                isDisabled={accused.replySent}
-                                selectedKey={replyType[accused.uid] || 'banned'}
-                                onSelectionChange={(k) =>
-                                  k &&
-                                  setReplyType((prev) => ({
-                                    ...prev,
-                                    [accused.uid]: String(k) as 'banned' | 'insufficient',
-                                  }))
-                                }
-                                fullWidth
-                              >
-                                <Label>Dispatch Reply Message Template</Label>
-                                <Select.Trigger>
-                                  <Select.Value />
-                                  <Select.Indicator />
-                                </Select.Trigger>
-                                <Select.Popover>
-                                  <ListBox>
-                                    <ListBox.Item
-                                      id="banned"
-                                      textValue="Cheating Confirmed (Banned & Refund pending)"
-                                    >
-                                      Cheating Confirmed (Banned &amp; Refund pending)
-                                    </ListBox.Item>
-                                    <ListBox.Item
-                                      id="insufficient"
-                                      textValue="Insufficient Evidence (Case dismissed)"
-                                    >
-                                      Insufficient Evidence (Case dismissed)
-                                    </ListBox.Item>
-                                  </ListBox>
-                                </Select.Popover>
-                              </Select>
-                            </div>
+                            {canReply && (
+                              <>
+                                <div className="lg:col-span-5">
+                                  <Select
+                                    variant="secondary"
+                                    isDisabled={accused.replySent}
+                                    selectedKey={replyType[accused.uid] || 'banned'}
+                                    onSelectionChange={(k) =>
+                                      k &&
+                                      setReplyType((prev) => ({
+                                        ...prev,
+                                        [accused.uid]: String(k) as 'banned' | 'insufficient',
+                                      }))
+                                    }
+                                    fullWidth
+                                  >
+                                    <Label>Dispatch Reply Message Template</Label>
+                                    <Select.Trigger>
+                                      <Select.Value />
+                                      <Select.Indicator />
+                                    </Select.Trigger>
+                                    <Select.Popover>
+                                      <ListBox>
+                                        <ListBox.Item
+                                          id="banned"
+                                          textValue="Cheating Confirmed (Banned & Refund pending)"
+                                        >
+                                          Cheating Confirmed (Banned &amp; Refund pending)
+                                        </ListBox.Item>
+                                        <ListBox.Item
+                                          id="insufficient"
+                                          textValue="Insufficient Evidence (Case dismissed)"
+                                        >
+                                          Insufficient Evidence (Case dismissed)
+                                        </ListBox.Item>
+                                      </ListBox>
+                                    </Select.Popover>
+                                  </Select>
+                                </div>
 
-                            <div className="lg:col-span-3">
-                              <Button
-                                variant="primary"
-                                fullWidth
-                                onPress={() => handleSendReply(accused)}
-                                isDisabled={accused.replySent || submittingReply[accused.uid]}
-                              >
-                                {submittingReply[accused.uid] ? (
-                                  <Spinner size="sm" color="current" />
-                                ) : (
-                                  <Send size={14} />
-                                )}
-                                {submittingReply[accused.uid]
-                                  ? 'Sending...'
-                                  : accused.replySent
-                                    ? 'Replies Sent'
-                                    : 'Send Replies'}
-                              </Button>
-                            </div>
+                                <div className="lg:col-span-3">
+                                  <Button
+                                    variant="primary"
+                                    fullWidth
+                                    onPress={() => handleSendReply(accused)}
+                                    isDisabled={accused.replySent || submittingReply[accused.uid]}
+                                  >
+                                    {submittingReply[accused.uid] ? (
+                                      <Spinner size="sm" color="current" />
+                                    ) : (
+                                      <Send size={14} />
+                                    )}
+                                    {submittingReply[accused.uid]
+                                      ? 'Sending...'
+                                      : accused.replySent
+                                        ? 'Replies Sent'
+                                        : 'Send Replies'}
+                                  </Button>
+                                </div>
+                              </>
+                            )}
 
-                            <div className="lg:col-span-2">
-                              <Button
-                                variant="secondary"
-                                fullWidth
-                                onPress={() => handleResolveDirect(accused.uid)}
-                                isDisabled={resolvingUid === accused.uid}
-                              >
-                                {resolvingUid === accused.uid ? 'Resolving...' : 'Resolve Case'}
-                              </Button>
-                            </div>
+                            {canResolve && (
+                              <div className="lg:col-span-2">
+                                <Button
+                                  variant="secondary"
+                                  fullWidth
+                                  onPress={() => handleResolveDirect(accused.uid)}
+                                  isDisabled={resolvingUid === accused.uid}
+                                >
+                                  {resolvingUid === accused.uid ? 'Resolving...' : 'Resolve Case'}
+                                </Button>
+                              </div>
+                            )}
 
-                            <div className="lg:col-span-2">
-                              <Button
-                                variant="danger"
-                                fullWidth
-                                onPress={() => handleRefundMatch(accused.uid)}
-                                isDisabled={refunding}
-                              >
-                                {refunding ? 'Refunding...' : 'Refund Match'}
-                              </Button>
-                            </div>
+                            {canRefund && (
+                              <div className="lg:col-span-2">
+                                <Button
+                                  variant="danger"
+                                  fullWidth
+                                  onPress={() => handleRefundMatch(accused.uid)}
+                                  isDisabled={refunding}
+                                >
+                                  {refunding ? 'Refunding...' : 'Refund Match'}
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         </Card.Content>
                       </Card>

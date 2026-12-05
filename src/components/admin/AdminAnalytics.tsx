@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
-import { Button, Card, Chip, Skeleton, Spinner, Table } from '@heroui/react';
+import { Alert, Button, Card, Chip, Skeleton, Spinner, Table } from '@heroui/react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { Activity, Clock, RefreshCw, Wallet } from 'lucide-react';
 
 interface SpenderItem {
@@ -26,6 +27,12 @@ interface InactiveItem {
 }
 
 const AdminAnalytics: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canRefresh = canControl('analytics', 'refresh');
+  const canViewSpenders = canControl('analytics', 'viewSpenders');
+  const canViewActivePlayers = canControl('analytics', 'viewActivePlayers');
+  const canViewInactive = canControl('analytics', 'viewInactive');
+
   const [spenders, setSpenders] = useState<SpenderItem[]>([]);
   const [activePlayers, setActivePlayers] = useState<ActiveItem[]>([]);
   const [inactiveUsers, setInactiveUsers] = useState<InactiveItem[]>([]);
@@ -122,15 +129,17 @@ const AdminAnalytics: React.FC = () => {
             Top spenders, most active tournament players, and 15+ day inactive accounts.
           </p>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onPress={fetchAnalytics}
-          isDisabled={loading}
-        >
-          {loading ? <Spinner size="sm" /> : <RefreshCw size={15} />}
-          Refresh Data
-        </Button>
+        {canRefresh && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={fetchAnalytics}
+            isDisabled={loading}
+          >
+            {loading ? <Spinner size="sm" /> : <RefreshCw size={15} />}
+            Refresh Data
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -142,6 +151,7 @@ const AdminAnalytics: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Top Spenders Card */}
+          {canViewSpenders && (
           <Card className="h-full">
             <Card.Header className="flex flex-row items-center justify-between gap-3">
               <div>
@@ -188,8 +198,10 @@ const AdminAnalytics: React.FC = () => {
               )}
             </Card.Content>
           </Card>
+          )}
 
           {/* Most Active Players Card */}
+          {canViewActivePlayers && (
           <Card className="h-full">
             <Card.Header className="flex flex-row items-center justify-between gap-3">
               <div>
@@ -238,8 +250,10 @@ const AdminAnalytics: React.FC = () => {
               )}
             </Card.Content>
           </Card>
+          )}
 
           {/* Inactive Players Card */}
+          {canViewInactive && (
           <Card className="h-full">
             <Card.Header className="flex flex-row items-center justify-between gap-3">
               <div>
@@ -286,6 +300,17 @@ const AdminAnalytics: React.FC = () => {
               )}
             </Card.Content>
           </Card>
+          )}
+          {!canViewSpenders && !canViewActivePlayers && !canViewInactive && (
+            <div className="lg:col-span-3">
+              <Alert status="warning">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Description>No analytics cards are enabled for your role.</Alert.Description>
+                </Alert.Content>
+              </Alert>
+            </div>
+          )}
         </div>
       )}
     </div>

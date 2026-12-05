@@ -45,6 +45,7 @@ import {
   UserMinus,
   Users,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface Game {
   id: string;
@@ -87,6 +88,12 @@ const STATUS_COLOR_MAP: Record<
 
 const AdminTournaments: React.FC = () => {
   const { org } = useParams<{ org: string }>();
+  const { canControl } = useAdminPermissions();
+  const canCreate = canControl('tournaments', 'create');
+  const canEdit = canControl('tournaments', 'edit');
+  const canDelete = canControl('tournaments', 'delete');
+  const canViewPlayers = canControl('tournaments', 'viewPlayers');
+  const canRemovePlayer = canControl('tournaments', 'removePlayer');
   const [orgDetails, setOrgDetails] = useState<any>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [games, setGames] = useState<Game[]>([]);
@@ -213,6 +220,7 @@ const AdminTournaments: React.FC = () => {
   }, []);
 
   const handleOpenPlayers = async (t: Tournament) => {
+    if (!canViewPlayers) return;
     setSelectedTourney(t);
     setShowPlayersModal(true);
     setLoadingPlayers(true);
@@ -286,7 +294,7 @@ const AdminTournaments: React.FC = () => {
 
   const handleRemovePlayerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTourney || !removingPlayer) return;
+    if (!canRemovePlayer || !selectedTourney || !removingPlayer) return;
     if (!removeReason.trim()) {
       setFeedback({ status: 'danger', text: 'Please enter a reason for player removal.' });
       return;
@@ -375,6 +383,7 @@ const AdminTournaments: React.FC = () => {
   };
 
   const handleOpenAdd = () => {
+    if (!canCreate) return;
     setEditId(null);
     setName('');
     setGameId(games[0]?.id || '');
@@ -404,6 +413,7 @@ const AdminTournaments: React.FC = () => {
   };
 
   const handleOpenEdit = (t: Tournament) => {
+    if (!canEdit) return;
     setEditId(t.id);
     setName(t.name);
     setGameId(t.gameId);
@@ -468,6 +478,7 @@ const AdminTournaments: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canDelete) return;
     if (
       !confirm('Are you sure you want to delete this tournament? This will also remove all logs.')
     ) {
@@ -619,7 +630,7 @@ const AdminTournaments: React.FC = () => {
           </p>
         </div>
 
-        {!isTournamentsLocked && (
+        {!isTournamentsLocked && canCreate && (
           <Button variant="primary" size="sm" onPress={handleOpenAdd}>
             <Plus size={16} />
             Create Tournament
@@ -700,34 +711,40 @@ const AdminTournaments: React.FC = () => {
                           </Table.Cell>
                           <Table.Cell>
                             <div className="flex items-center justify-end gap-2">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                isDisabled={isTournamentsLocked}
-                                onPress={() => handleOpenPlayers(t)}
-                              >
-                                <Users size={14} />
-                                Players
-                              </Button>
-                              <Button
-                                isIconOnly
-                                variant="tertiary"
-                                size="sm"
-                                isDisabled={isTournamentsLocked}
-                                aria-label={`Edit ${t.name}`}
-                                onPress={() => handleOpenEdit(t)}
-                              >
-                                <Pencil size={14} />
-                              </Button>
-                              <Button
-                                isIconOnly
-                                variant="danger-soft"
-                                size="sm"
-                                aria-label={`Delete ${t.name}`}
-                                onPress={() => handleDelete(t.id)}
-                              >
-                                <Trash2 size={14} />
-                              </Button>
+                              {canViewPlayers && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  isDisabled={isTournamentsLocked}
+                                  onPress={() => handleOpenPlayers(t)}
+                                >
+                                  <Users size={14} />
+                                  Players
+                                </Button>
+                              )}
+                              {canEdit && (
+                                <Button
+                                  isIconOnly
+                                  variant="tertiary"
+                                  size="sm"
+                                  isDisabled={isTournamentsLocked}
+                                  aria-label={`Edit ${t.name}`}
+                                  onPress={() => handleOpenEdit(t)}
+                                >
+                                  <Pencil size={14} />
+                                </Button>
+                              )}
+                              {canDelete && (
+                                <Button
+                                  isIconOnly
+                                  variant="danger-soft"
+                                  size="sm"
+                                  aria-label={`Delete ${t.name}`}
+                                  onPress={() => handleDelete(t.id)}
+                                >
+                                  <Trash2 size={14} />
+                                </Button>
+                              )}
                             </div>
                           </Table.Cell>
                         </Table.Row>
@@ -1328,19 +1345,21 @@ const AdminTournaments: React.FC = () => {
                                   <Chip color="success" variant="soft" size="sm">
                                     ₹{player.entryFeePaid}
                                   </Chip>
-                                  <Button
-                                    isIconOnly
-                                    variant="danger-soft"
-                                    size="sm"
-                                    aria-label={`Remove ${player.displayName}`}
-                                    onPress={() => {
-                                      setRemovingPlayer(player);
-                                      setRemoveReason('');
-                                      setShowRemoveConfirm(true);
-                                    }}
-                                  >
-                                    <UserMinus size={14} />
-                                  </Button>
+                                  {canRemovePlayer && (
+                                    <Button
+                                      isIconOnly
+                                      variant="danger-soft"
+                                      size="sm"
+                                      aria-label={`Remove ${player.displayName}`}
+                                      onPress={() => {
+                                        setRemovingPlayer(player);
+                                        setRemoveReason('');
+                                        setShowRemoveConfirm(true);
+                                      }}
+                                    >
+                                      <UserMinus size={14} />
+                                    </Button>
+                                  )}
                                 </div>
                               </div>
 

@@ -224,7 +224,8 @@ const AdminAuth: React.FC = () => {
           id: staffData.id,
           uid: cred.user.uid,
           org,
-          accessibleMenus: staffData.accessibleMenus || []
+          accessibleMenus: staffData.accessibleMenus || [],
+          controlPermissions: staffData.controlPermissions || {}
         })
       );
 

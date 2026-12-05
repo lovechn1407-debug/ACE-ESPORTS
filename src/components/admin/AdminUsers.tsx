@@ -27,6 +27,7 @@ import {
   Unlock,
   Users,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface UserProfile {
   uid: string;
@@ -57,6 +58,12 @@ const hexToRgbStr = (hex: string): string => {
 };
 
 const AdminUsers: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canViewDetails = canControl('users', 'viewDetails');
+  const canAdjustBalance = canControl('users', 'adjustBalance');
+  const canBlock = canControl('users', 'block');
+  const canDelete = canControl('users', 'delete');
+
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -97,6 +104,7 @@ const AdminUsers: React.FC = () => {
   }, []);
 
   const handleOpenDetails = (user: UserProfile) => {
+    if (!canViewDetails) return;
     setSelectedUser(user);
     setAdjustAmt('');
     setAdjustNote('');
@@ -105,7 +113,7 @@ const AdminUsers: React.FC = () => {
   };
 
   const handleToggleBlock = async () => {
-    if (!selectedUser) return;
+    if (!canBlock || !selectedUser) return;
     const nextStatus = selectedUser.status === 'blocked' ? 'active' : 'blocked';
 
     if (
@@ -128,7 +136,7 @@ const AdminUsers: React.FC = () => {
   };
 
   const handleDeleteUser = async () => {
-    if (!selectedUser) return;
+    if (!canDelete || !selectedUser) return;
     if (
       !confirm(
         `CRITICAL WARNING: Are you sure you want to delete ${selectedUser.displayName} from the Database? This will erase their user profile documentation.`
@@ -149,6 +157,7 @@ const AdminUsers: React.FC = () => {
 
   const handleAdjustBalance = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canAdjustBalance) return;
     const amount = parseFloat(adjustAmt);
     if (isNaN(amount) || amount <= 0 || !selectedUser) {
       setAdjustMsg({ text: 'Please enter a valid positive amount.', type: 'danger' });
@@ -337,14 +346,18 @@ const AdminUsers: React.FC = () => {
                             </Chip>
                           </Table.Cell>
                           <Table.Cell className="text-right">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onPress={() => handleOpenDetails(u)}
-                            >
-                              <Settings2 size={14} />
-                              Manage Player
-                            </Button>
+                            {canViewDetails ? (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onPress={() => handleOpenDetails(u)}
+                              >
+                                <Settings2 size={14} />
+                                Manage Player
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted">View only</span>
+                            )}
                           </Table.Cell>
                         </Table.Row>
                       );
@@ -491,27 +504,32 @@ const AdminUsers: React.FC = () => {
                         </Card.Description>
                       </Card.Header>
                       <Card.Content className="flex flex-row flex-wrap gap-2">
-                        <Button
-                          variant={selectedUser.status === 'blocked' ? 'primary' : 'danger'}
-                          size="sm"
-                          onPress={handleToggleBlock}
-                        >
-                          {selectedUser.status === 'blocked' ? (
-                            <Unlock size={14} />
-                          ) : (
-                            <Lock size={14} />
-                          )}
-                          {selectedUser.status === 'blocked'
-                            ? 'Unblock Player'
-                            : 'Suspend / Block Player'}
-                        </Button>
-                        <Button variant="danger-soft" size="sm" onPress={handleDeleteUser}>
-                          <Trash2 size={14} />
-                          Delete Profile
-                        </Button>
+                        {canBlock && (
+                          <Button
+                            variant={selectedUser.status === 'blocked' ? 'primary' : 'danger'}
+                            size="sm"
+                            onPress={handleToggleBlock}
+                          >
+                            {selectedUser.status === 'blocked' ? (
+                              <Unlock size={14} />
+                            ) : (
+                              <Lock size={14} />
+                            )}
+                            {selectedUser.status === 'blocked'
+                              ? 'Unblock Player'
+                              : 'Suspend / Block Player'}
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button variant="danger-soft" size="sm" onPress={handleDeleteUser}>
+                            <Trash2 size={14} />
+                            Delete Profile
+                          </Button>
+                        )}
                       </Card.Content>
                     </Card>
 
+                    {canAdjustBalance && (
                     <Card variant="secondary">
                       <Card.Header>
                         <Card.Title className="flex items-center gap-2 text-xs tracking-wider text-accent uppercase">
@@ -622,6 +640,7 @@ const AdminUsers: React.FC = () => {
                         </form>
                       </Card.Content>
                     </Card>
+                    )}
                   </Modal.Body>
                 </>
               )}

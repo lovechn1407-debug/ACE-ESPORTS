@@ -31,6 +31,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 type BadgeEffect = 'light-sweep' | 'glow' | 'glitter-shine' | 'sparkle';
 
@@ -97,6 +98,12 @@ const hexToRgbStr = (hex: string): string => {
 };
 
 const AdminBadges: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canCreate = canControl('badges', 'create');
+  const canDelete = canControl('badges', 'delete');
+  const canStyle = canControl('badges', 'style');
+  const canAssign = canControl('badges', 'assign');
+
   const [badges, setBadges] = useState<BadgeItem[]>([]);
   const [users, setUsers] = useState<UserItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -164,6 +171,7 @@ const AdminBadges: React.FC = () => {
 
   const handleCreateBadge = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCreate) return;
     setFeedback(null);
     if (!badgeName.trim() || !badgeFile) {
       setFeedback({ status: 'danger', text: 'Please fill badge name and choose an image file.' });
@@ -202,6 +210,7 @@ const AdminBadges: React.FC = () => {
   };
 
   const handleDeleteBadge = async (id: string) => {
+    if (!canDelete) return;
     if (!confirm('Delete this badge?')) return;
     await remove(ref(db, `uploads/badges/${id}`));
     setFeedback({ status: 'success', text: 'Badge removed.' });
@@ -209,13 +218,14 @@ const AdminBadges: React.FC = () => {
   };
 
   const openConfig = (badge: BadgeItem) => {
+    if (!canStyle) return;
     setConfiguringBadgeId(badge.id);
     setConfigEffect(badge.effect || 'light-sweep');
     setConfigColor(badge.effectColor || '#FFFFFF');
   };
 
   const handleSaveStyle = async () => {
-    if (!configuringBadgeId) return;
+    if (!canStyle || !configuringBadgeId) return;
     setSavingStyle(true);
     setFeedback(null);
     try {
@@ -251,6 +261,7 @@ const AdminBadges: React.FC = () => {
     setSelectedUsers(checked ? visibleUids : []);
 
   const handleApplyBadge = async () => {
+    if (!canAssign) return;
     if (selectedUsers.length === 0) {
       setFeedback({ status: 'danger', text: 'Select at least one player first.' });
       return;
@@ -324,6 +335,7 @@ const AdminBadges: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Create + Gallery */}
         <div className="space-y-6 lg:col-span-4">
+          {canCreate && (
           <Card>
             <Card.Header>
               <Card.Title className="flex items-center gap-2">
@@ -366,6 +378,7 @@ const AdminBadges: React.FC = () => {
               </form>
             </Card.Content>
           </Card>
+          )}
 
           <Card>
             <Card.Header>
@@ -410,18 +423,22 @@ const AdminBadges: React.FC = () => {
                           </div>
 
                           <div className="flex shrink-0 flex-col gap-1">
-                            <Button variant="tertiary" size="sm" onPress={() => openConfig(b)}>
-                              <Sliders size={13} />
-                              Style
-                            </Button>
-                            <Button
-                              variant="danger-soft"
-                              size="sm"
-                              onPress={() => handleDeleteBadge(b.id)}
-                            >
-                              <Trash2 size={13} />
-                              Del
-                            </Button>
+                            {canStyle && (
+                              <Button variant="tertiary" size="sm" onPress={() => openConfig(b)}>
+                                <Sliders size={13} />
+                                Style
+                              </Button>
+                            )}
+                            {canDelete && (
+                              <Button
+                                variant="danger-soft"
+                                size="sm"
+                                onPress={() => handleDeleteBadge(b.id)}
+                              >
+                                <Trash2 size={13} />
+                                Del
+                              </Button>
+                            )}
                           </div>
                         </Card.Content>
                       </Card>
@@ -595,6 +612,7 @@ const AdminBadges: React.FC = () => {
               </Card.Description>
             </Card.Header>
             <Card.Content className="space-y-4">
+              {canAssign && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3">
                 <Checkbox
                   isSelected={
@@ -653,6 +671,7 @@ const AdminBadges: React.FC = () => {
                   </Button>
                 </div>
               </div>
+              )}
 
               <SearchField
                 value={searchQuery}

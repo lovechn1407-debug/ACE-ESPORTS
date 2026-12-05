@@ -5,6 +5,14 @@ import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { db, firebaseConfig } from '../../firebase';
 import {
+  ADMIN_MENU_DEFINITIONS,
+  MENU_LABELS,
+  buildAllControlsForMenu,
+  normalizeStaffControlPermissions,
+  useAdminPermissions,
+  type ControlPermissionsMap,
+} from '../../contexts/AdminPermissionsContext';
+import {
   Alert,
   Button,
   Card,
@@ -13,47 +21,31 @@ import {
   Input,
   Label,
   Modal,
+  Separator,
   Skeleton,
   Spinner,
   Table,
   TextField,
 } from '@heroui/react';
-import { Lock, Plus, ShieldCheck, ShieldOff, Unlock } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Plus, ShieldCheck, ShieldOff, Unlock } from 'lucide-react';
 
 interface StaffMember {
   uid: string;
   id: string;
   password?: string;
   accessibleMenus: string[];
+  controlPermissions?: ControlPermissionsMap;
   active: boolean;
   createdAt: number;
 }
 
-const MENU_LABELS: Record<string, string> = {
-  dashboard: 'Dashboard',
-  games: 'Manage Games',
-  promotions: 'Promotions Slider',
-  tournaments: 'Manage Matches',
-  lanTournaments: 'LAN Tournaments',
-  score: 'Match Scores',
-  leaderboard: 'Rank Leaderboard',
-  users: 'Player Accounts',
-  badges: 'Player Badges',
-  imageLibrary: 'Image Library',
-  earningZone: 'Earning Zone',
-  withdrawals: 'Withdraw Requests',
-  deposits: 'Deposit Requests',
-  referrals: 'Referral Audits',
-  notifications: 'Broadcast Alerts',
-  analytics: 'Player Analytics',
-  reports: 'Match Disputes',
-  theme: 'Live Theme Editor',
-  settings: 'Global Configs',
-  staffs: 'Manage Staffs',
-};
-
 const AdminStaffs: React.FC = () => {
   const { org } = useParams<{ org: string }>();
+  const { canControl } = useAdminPermissions();
+  const canCreate = canControl('staffs', 'create');
+  const canEdit = canControl('staffs', 'edit');
+  const canToggleStatus = canControl('staffs', 'toggleStatus');
+
   const [staffs, setStaffs] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -63,7 +55,9 @@ const AdminStaffs: React.FC = () => {
 
   const [staffIdInput, setStaffIdInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [permissions, setPermissions] = useState<Record<string, boolean>>({});
+  const [menuPermissions, setMenuPermissions] = useState<Record<string, boolean>>({});
+  const [controlPermissions, setControlPermissions] = useState<ControlPermissionsMap>({});
+  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
@@ -87,35 +81,45 @@ const AdminStaffs: React.FC = () => {
   }, [org]);
 
   const handleOpenCreate = () => {
+    if (!canCreate) return;
     setEditMode(false);
     setSelectedStaffUid('');
     setStaffIdInput('');
     setPasswordInput('');
     setFeedback(null);
-    const initPerms: Record<string, boolean> = {};
-    Object.keys(MENU_LABELS).forEach((k) => {
-      initPerms[k] = false;
+    const initMenus: Record<string, boolean> = {};
+    ADMIN_MENU_DEFINITIONS.forEach((m) => {
+      initMenus[m.id] = false;
     });
-    setPermissions(initPerms);
+    setMenuPermissions(initMenus);
+    setControlPermissions(normalizeStaffControlPermissions([], {}));
+    setExpandedMenus({});
     setShowModal(true);
   };
 
   const handleOpenEdit = (staff: StaffMember) => {
+    if (!canEdit) return;
     setEditMode(true);
     setSelectedStaffUid(staff.uid);
     setStaffIdInput(staff.id);
     setPasswordInput(staff.password || '');
     setFeedback(null);
-    const initPerms: Record<string, boolean> = {};
-    Object.keys(MENU_LABELS).forEach((k) => {
-      initPerms[k] = (staff.accessibleMenus || []).includes(k);
+    const activeMenus = staff.accessibleMenus || [];
+    const initMenus: Record<string, boolean> = {};
+    const initExpanded: Record<string, boolean> = {};
+    ADMIN_MENU_DEFINITIONS.forEach((m) => {
+      const enabled = activeMenus.includes(m.id);
+      initMenus[m.id] = enabled;
+      if (enabled) initExpanded[m.id] = true;
     });
-    setPermissions(initPerms);
+    setMenuPermissions(initMenus);
+    setControlPermissions(normalizeStaffControlPermissions(activeMenus, staff.controlPermissions));
+    setExpandedMenus(initExpanded);
     setShowModal(true);
   };
 
   const handleToggleActive = async (staff: StaffMember) => {
-    if (!org) return;
+    if (!org || !canToggleStatus) return;
     setFeedback(null);
     try {
       const staffRef = ref(db, `organisations/${org}/staffs/${staff.uid}`);
@@ -129,16 +133,64 @@ const AdminStaffs: React.FC = () => {
     }
   };
 
-  const handleCheckboxChange = (menuKey: string, checked: boolean) => {
-    setPermissions((prev) => ({
+  const handleMenuToggle = (menuId: string, checked: boolean) => {
+    setMenuPermissions((prev) => ({
       ...prev,
-      [menuKey]: checked,
+      [menuId]: checked,
     }));
+    setControlPermissions((prev) => ({
+      ...prev,
+      [menuId]: buildAllControlsForMenu(menuId, checked),
+    }));
+    if (checked) {
+      setExpandedMenus((prev) => ({ ...prev, [menuId]: true }));
+    }
+  };
+
+  const handleControlToggle = (menuId: string, controlId: string, checked: boolean) => {
+    setControlPermissions((prev) => ({
+      ...prev,
+      [menuId]: {
+        ...(prev[menuId] || {}),
+        [controlId]: checked,
+      },
+    }));
+    // Enabling any control inside a disabled menu automatically grants access to that menu
+    if (checked) {
+      setMenuPermissions((prev) => ({ ...prev, [menuId]: true }));
+    }
+  };
+
+  const handleSetAllControlsForMenu = (menuId: string, enabled: boolean) => {
+    setControlPermissions((prev) => ({
+      ...prev,
+      [menuId]: buildAllControlsForMenu(menuId, enabled),
+    }));
+    if (enabled) {
+      setMenuPermissions((prev) => ({ ...prev, [menuId]: true }));
+      setExpandedMenus((prev) => ({ ...prev, [menuId]: true }));
+    }
+  };
+
+  const handleToggleAllMenus = (enabled: boolean) => {
+    const nextMenus: Record<string, boolean> = {};
+    const nextControls: ControlPermissionsMap = {};
+    const nextExpanded: Record<string, boolean> = {};
+    ADMIN_MENU_DEFINITIONS.forEach((m) => {
+      nextMenus[m.id] = enabled;
+      nextControls[m.id] = buildAllControlsForMenu(m.id, enabled);
+      nextExpanded[m.id] = enabled;
+    });
+    setMenuPermissions(nextMenus);
+    setControlPermissions(nextControls);
+    setExpandedMenus(nextExpanded);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!org) return;
+    if (editMode && !canEdit) return;
+    if (!editMode && !canCreate) return;
 
     const finalStaffId = staffIdInput.trim().toLowerCase();
     if (!finalStaffId) {
@@ -164,7 +216,8 @@ const AdminStaffs: React.FC = () => {
 
     setSaving(true);
     setFeedback(null);
-    const selectedMenus = Object.keys(permissions).filter((k) => permissions[k]);
+    const selectedMenus = Object.keys(menuPermissions).filter((k) => menuPermissions[k]);
+    const sanitizedControls = normalizeStaffControlPermissions(selectedMenus, controlPermissions);
 
     try {
       if (editMode) {
@@ -172,8 +225,9 @@ const AdminStaffs: React.FC = () => {
         await update(staffRef, {
           password: passwordInput.trim(),
           accessibleMenus: selectedMenus,
+          controlPermissions: sanitizedControls,
         });
-        setFeedback({ status: 'success', text: 'Staff permissions updated successfully!' });
+        setFeedback({ status: 'success', text: 'Staff menu & control permissions updated successfully!' });
       } else {
         const staffEmail = `${finalStaffId}@${org}.esports.com`;
         const secondaryApp = initializeApp(firebaseConfig, 'SecondaryAuthApp');
@@ -201,6 +255,7 @@ const AdminStaffs: React.FC = () => {
           id: finalStaffId,
           password: passwordInput.trim(),
           accessibleMenus: selectedMenus,
+          controlPermissions: sanitizedControls,
           active: true,
           createdAt: Date.now(),
         });
@@ -220,13 +275,15 @@ const AdminStaffs: React.FC = () => {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Staff Management</h1>
           <p className="text-sm text-muted">
-            Create scoped staff credentials and control access across admin sections.
+            Create scoped staff credentials and configure per-menu &amp; per-control permissions.
           </p>
         </div>
-        <Button variant="primary" size="sm" onPress={handleOpenCreate}>
-          <Plus size={16} />
-          Create Staff
-        </Button>
+        {canCreate && (
+          <Button variant="primary" size="sm" onPress={handleOpenCreate}>
+            <Plus size={16} />
+            Create Staff
+          </Button>
+        )}
       </div>
 
       {feedback && (
@@ -248,7 +305,7 @@ const AdminStaffs: React.FC = () => {
                 <Table.Content aria-label="Staff members table">
                   <Table.Header>
                     <Table.Column isRowHeader>Staff ID</Table.Column>
-                    <Table.Column>Menu Access Permissions</Table.Column>
+                    <Table.Column>Menu &amp; Control Access</Table.Column>
                     <Table.Column>Status</Table.Column>
                     <Table.Column className="text-right">Actions</Table.Column>
                   </Table.Header>
@@ -266,13 +323,28 @@ const AdminStaffs: React.FC = () => {
                           @{staff.id}
                         </Table.Cell>
                         <Table.Cell>
-                          <div className="flex max-w-md flex-wrap gap-1.5">
+                          <div className="flex max-w-lg flex-wrap gap-1.5">
                             {staff.accessibleMenus && staff.accessibleMenus.length > 0 ? (
-                              staff.accessibleMenus.map((menu) => (
-                                <Chip key={menu} variant="soft" size="sm">
-                                  {MENU_LABELS[menu] || menu}
-                                </Chip>
-                              ))
+                              staff.accessibleMenus.map((menu) => {
+                                const def = ADMIN_MENU_DEFINITIONS.find((m) => m.id === menu);
+                                const ctrlMap = staff.controlPermissions?.[menu];
+                                const totalCount = def?.controls.length || 0;
+                                const enabledCount =
+                                  def && ctrlMap
+                                    ? def.controls.filter((c) => Boolean(ctrlMap[c.id])).length
+                                    : totalCount;
+                                const suffix =
+                                  def && ctrlMap && enabledCount < totalCount
+                                    ? ` (${enabledCount}/${totalCount})`
+                                    : '';
+
+                                return (
+                                  <Chip key={menu} variant="soft" size="sm">
+                                    {MENU_LABELS[menu] || menu}
+                                    {suffix}
+                                  </Chip>
+                                );
+                              })
                             ) : (
                               <span className="text-xs text-muted">No menus permitted</span>
                             )}
@@ -289,22 +361,26 @@ const AdminStaffs: React.FC = () => {
                         </Table.Cell>
                         <Table.Cell>
                           <div className="flex items-center justify-end gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onPress={() => handleOpenEdit(staff)}
-                            >
-                              <ShieldCheck size={14} />
-                              Edit Rules
-                            </Button>
-                            <Button
-                              variant={staff.active ? 'danger-soft' : 'primary'}
-                              size="sm"
-                              onPress={() => handleToggleActive(staff)}
-                            >
-                              {staff.active ? <Lock size={14} /> : <Unlock size={14} />}
-                              {staff.active ? 'Suspend' : 'Activate'}
-                            </Button>
+                            {canEdit && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onPress={() => handleOpenEdit(staff)}
+                              >
+                                <ShieldCheck size={14} />
+                                Edit Rules
+                              </Button>
+                            )}
+                            {canToggleStatus && (
+                              <Button
+                                variant={staff.active ? 'danger-soft' : 'primary'}
+                                size="sm"
+                                onPress={() => handleToggleActive(staff)}
+                              >
+                                {staff.active ? <Lock size={14} /> : <Unlock size={14} />}
+                                {staff.active ? 'Suspend' : 'Activate'}
+                              </Button>
+                            )}
                           </div>
                         </Table.Cell>
                       </Table.Row>
@@ -320,11 +396,11 @@ const AdminStaffs: React.FC = () => {
       <Modal isOpen={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
         <Modal.Backdrop variant="blur">
           <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog className="sm:max-w-2xl">
+            <Modal.Dialog className="sm:max-w-3xl">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>
-                  {editMode ? 'Edit Staff Rules' : 'Create Staff Member'}
+                  {editMode ? 'Edit Staff Menu & Control Rules' : 'Create Staff Member'}
                 </Modal.Heading>
               </Modal.Header>
               <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -352,26 +428,157 @@ const AdminStaffs: React.FC = () => {
                     </TextField>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <p className="text-sm font-medium text-foreground">Configure Accessible Menus</p>
-                    <Card variant="secondary">
-                      <Card.Content className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3">
-                        {Object.entries(MENU_LABELS).map(([key, label]) => (
-                          <Checkbox
-                            key={key}
-                            isSelected={Boolean(permissions[key])}
-                            onChange={(checked) => handleCheckboxChange(key, checked)}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          Accessible Menus &amp; Individual Panel Controls
+                        </p>
+                        <p className="text-xs text-muted">
+                          Enable a menu, then check or uncheck the exact controls allowed inside that panel.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => handleToggleAllMenus(true)}
+                        >
+                          Grant All
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="tertiary"
+                          onPress={() => handleToggleAllMenus(false)}
+                        >
+                          Clear All
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {ADMIN_MENU_DEFINITIONS.map((menu) => {
+                        const isMenuEnabled = Boolean(menuPermissions[menu.id]);
+                        const menuCtrls = controlPermissions[menu.id] || {};
+                        const enabledCtrlCount = menu.controls.filter((c) => Boolean(menuCtrls[c.id])).length;
+                        const isExpanded = Boolean(expandedMenus[menu.id]);
+
+                        return (
+                          <Card
+                            key={menu.id}
+                            variant={isMenuEnabled ? 'tertiary' : 'secondary'}
                           >
-                            <Checkbox.Control>
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
-                            <Checkbox.Content>
-                              <Label className="text-xs font-normal text-foreground">{label}</Label>
-                            </Checkbox.Content>
-                          </Checkbox>
-                        ))}
-                      </Card.Content>
-                    </Card>
+                            <Card.Content className="gap-0 p-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    isIconOnly
+                                    size="sm"
+                                    variant="ghost"
+                                    aria-label={isExpanded ? 'Collapse controls' : 'Expand controls'}
+                                    onPress={() =>
+                                      setExpandedMenus((prev) => ({
+                                        ...prev,
+                                        [menu.id]: !prev[menu.id],
+                                      }))
+                                    }
+                                  >
+                                    {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                                  </Button>
+
+                                  <Checkbox
+                                    isSelected={isMenuEnabled}
+                                    onChange={(checked) => handleMenuToggle(menu.id, checked)}
+                                  >
+                                    <Checkbox.Control>
+                                      <Checkbox.Indicator />
+                                    </Checkbox.Control>
+                                    <Checkbox.Content>
+                                      <Label className="text-sm font-semibold text-foreground">
+                                        {menu.label}
+                                      </Label>
+                                    </Checkbox.Content>
+                                  </Checkbox>
+
+                                  <Chip size="sm" variant="soft" color="default">
+                                    {menu.group}
+                                  </Chip>
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <Chip
+                                    size="sm"
+                                    variant="soft"
+                                    color={
+                                      !isMenuEnabled
+                                        ? 'default'
+                                        : enabledCtrlCount === menu.controls.length
+                                          ? 'success'
+                                          : 'warning'
+                                    }
+                                  >
+                                    {isMenuEnabled
+                                      ? `${enabledCtrlCount}/${menu.controls.length} controls`
+                                      : 'Hidden'}
+                                  </Chip>
+                                  {isMenuEnabled && (
+                                    <>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-6 px-2 text-xs"
+                                        onPress={() => handleSetAllControlsForMenu(menu.id, true)}
+                                      >
+                                        All
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-6 px-2 text-xs text-muted"
+                                        onPress={() => handleSetAllControlsForMenu(menu.id, false)}
+                                      >
+                                        View Only
+                                      </Button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+
+                              {isExpanded && (
+                                <div className="mt-2.5 space-y-2.5">
+                                  <Separator />
+                                  <div className="grid grid-cols-1 gap-2.5 pl-8 sm:grid-cols-2 md:grid-cols-3">
+                                    {menu.controls.map((ctrl) => (
+                                      <Checkbox
+                                        key={ctrl.id}
+                                        isSelected={Boolean(menuCtrls[ctrl.id])}
+                                        onChange={(checked) =>
+                                          handleControlToggle(menu.id, ctrl.id, checked)
+                                        }
+                                      >
+                                        <Checkbox.Control>
+                                          <Checkbox.Indicator />
+                                        </Checkbox.Control>
+                                        <Checkbox.Content>
+                                          <Label className="text-xs font-normal text-foreground">
+                                            {ctrl.label}
+                                          </Label>
+                                        </Checkbox.Content>
+                                      </Checkbox>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </Card.Content>
+                          </Card>
+                        );
+                      })}
+                    </div>
                   </div>
                 </Modal.Body>
                 <Modal.Footer className="gap-2">

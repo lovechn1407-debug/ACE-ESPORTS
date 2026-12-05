@@ -19,6 +19,7 @@ import {
   UserCheck,
   Wallet,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 const TABS = [
   { id: 'staff', label: 'Staff Activity' },
@@ -106,7 +107,16 @@ const renderTabIcon = (id: LogTabId) => {
 };
 
 const AdminLogs: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<LogTabId>('staff');
+  const { canControl } = useAdminPermissions();
+  const canViewActivityLogs = canControl('logs', 'viewActivityLogs');
+  const canViewFinanceLogs = canControl('logs', 'viewFinanceLogs');
+
+  const visibleTabs = TABS.filter((tab) => {
+    if (tab.id === 'staff' || tab.id === 'login') return canViewActivityLogs;
+    return canViewFinanceLogs;
+  });
+
+  const [activeTab, setActiveTab] = useState<LogTabId>(visibleTabs[0]?.id || 'staff');
   const [search, setSearch] = useState('');
 
   const [staffLogs, setStaffLogs] = useState<any[]>([]);
@@ -294,13 +304,21 @@ const AdminLogs: React.FC = () => {
         </div>
       </div>
 
+      {visibleTabs.length === 0 ? (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>No audit log streams are enabled for your staff role.</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : (
       <Tabs
-        selectedKey={activeTab}
+        selectedKey={visibleTabs.some((t) => t.id === activeTab) ? activeTab : visibleTabs[0]?.id}
         onSelectionChange={(k) => setActiveTab(String(k) as LogTabId)}
       >
         <Tabs.ListContainer>
           <Tabs.List aria-label="Audit log streams" className="flex-wrap">
-            {TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <Tabs.Tab key={tab.id} id={tab.id}>
                 <span className="inline-flex items-center gap-1.5">
                   {renderTabIcon(tab.id)}
@@ -706,6 +724,7 @@ const AdminLogs: React.FC = () => {
           </Card>
         </Tabs.Panel>
       </Tabs>
+      )}
     </div>
   );
 };

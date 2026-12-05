@@ -32,6 +32,7 @@ import {
   Trophy,
   Upload,
 } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -92,6 +93,13 @@ interface SpinWinRecord {
 }
 
 const AdminEarningZone: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canSpinConfig = canControl('earningZone', 'spinConfig');
+  const canManageSectors = canControl('earningZone', 'manageSectors');
+  const canManageMissions = canControl('earningZone', 'manageMissions');
+  const canSaveMilestones = canControl('earningZone', 'saveMilestones');
+  const canProcessClaims = canControl('earningZone', 'processClaims');
+
   const [activeTab, setActiveTab] = useState<'wheel' | 'missions' | 'claims' | 'audit' | 'milestones'>('wheel');
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(
@@ -244,6 +252,7 @@ const AdminEarningZone: React.FC = () => {
   }, []);
 
   const handleUpdateConfig = async () => {
+    if (!canSpinConfig) return;
     setFeedback(null);
     try {
       await update(ref(db, 'earningZoneConfig'), {
@@ -260,7 +269,7 @@ const AdminEarningZone: React.FC = () => {
 
   const handleAddSector = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sliceLabel.trim()) return;
+    if (!canManageSectors || !sliceLabel.trim()) return;
 
     setEditorLoading(true);
     setFeedback(null);
@@ -310,6 +319,7 @@ const AdminEarningZone: React.FC = () => {
   };
 
   const handleDeleteSector = async (id: string) => {
+    if (!canManageSectors) return;
     if (!confirm('Are you sure you want to delete this wheel slice?')) return;
     try {
       await set(ref(db, `earningZoneConfig/wheelSectors/${id}`), null);
@@ -322,7 +332,7 @@ const AdminEarningZone: React.FC = () => {
 
   const handleAddMission = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!missionTitle.trim()) return;
+    if (!canManageMissions || !missionTitle.trim()) return;
     setFeedback(null);
     try {
       const missionRef = push(ref(db, 'missionConfig'));
@@ -346,6 +356,7 @@ const AdminEarningZone: React.FC = () => {
   };
 
   const handleDeleteMission = async (id: string) => {
+    if (!canManageMissions) return;
     if (!confirm('Are you sure you want to delete this mission config?')) return;
     try {
       await set(ref(db, `missionConfig/${id}`), null);
@@ -358,7 +369,7 @@ const AdminEarningZone: React.FC = () => {
 
   const handleProcessClaim = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedClaim) return;
+    if (!canProcessClaims || !selectedClaim) return;
     if (!claimVoucherCode.trim()) {
       setFeedback({
         status: 'danger',
@@ -409,6 +420,7 @@ const AdminEarningZone: React.FC = () => {
   };
 
   const handleSaveMilestones = async () => {
+    if (!canSaveMilestones) return;
     setSavingMilestones(true);
     setFeedback(null);
     try {
@@ -515,6 +527,7 @@ const AdminEarningZone: React.FC = () => {
                           </span>
                           <Switch
                             isSelected={wheelEnabled}
+                            isDisabled={!canSpinConfig}
                             onChange={setWheelEnabled}
                             aria-label="Enable spin wheel game"
                           >
@@ -555,13 +568,16 @@ const AdminEarningZone: React.FC = () => {
                         />
                       </TextField>
 
-                      <Button variant="primary" fullWidth onPress={handleUpdateConfig}>
-                        <Save size={15} />
-                        Save Settings
-                      </Button>
+                      {canSpinConfig && (
+                        <Button variant="primary" fullWidth onPress={handleUpdateConfig}>
+                          <Save size={15} />
+                          Save Settings
+                        </Button>
+                      )}
                     </Card.Content>
                   </Card>
 
+                  {canManageSectors && (
                   <Card>
                     <Card.Header>
                       <Card.Title>Add Wheel Slice Item</Card.Title>
@@ -688,6 +704,7 @@ const AdminEarningZone: React.FC = () => {
                       </form>
                     </Card.Content>
                   </Card>
+                  )}
                 </div>
 
                 <div className="lg:col-span-7">
@@ -749,15 +766,17 @@ const AdminEarningZone: React.FC = () => {
                                     )}
                                   </Table.Cell>
                                   <Table.Cell className="text-right">
-                                    <Button
-                                      isIconOnly
-                                      variant="danger-soft"
-                                      size="sm"
-                                      aria-label={`Delete ${s.label}`}
-                                      onPress={() => handleDeleteSector(s.id)}
-                                    >
-                                      <Trash2 size={14} />
-                                    </Button>
+                                    {canManageSectors && (
+                                      <Button
+                                        isIconOnly
+                                        variant="danger-soft"
+                                        size="sm"
+                                        aria-label={`Delete ${s.label}`}
+                                        onPress={() => handleDeleteSector(s.id)}
+                                      >
+                                        <Trash2 size={14} />
+                                      </Button>
+                                    )}
                                   </Table.Cell>
                                 </Table.Row>
                               ))}
@@ -773,6 +792,7 @@ const AdminEarningZone: React.FC = () => {
 
             <Tabs.Panel id="missions" className="mt-6">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {canManageMissions && (
                 <div className="lg:col-span-5">
                   <Card>
                     <Card.Header>
@@ -933,8 +953,9 @@ const AdminEarningZone: React.FC = () => {
                     </Card.Content>
                   </Card>
                 </div>
+                )}
 
-                <div className="lg:col-span-7">
+                <div className={canManageMissions ? 'lg:col-span-7' : 'lg:col-span-12'}>
                   <Card>
                     <Card.Header>
                       <Card.Title>Active Achievements ({missions.length})</Card.Title>
@@ -974,15 +995,17 @@ const AdminEarningZone: React.FC = () => {
                                     {m.resetLimit.toUpperCase()}
                                   </Table.Cell>
                                   <Table.Cell className="text-right">
-                                    <Button
-                                      isIconOnly
-                                      variant="danger-soft"
-                                      size="sm"
-                                      aria-label={`Delete ${m.title}`}
-                                      onPress={() => handleDeleteMission(m.id)}
-                                    >
-                                      <Trash2 size={14} />
-                                    </Button>
+                                    {canManageMissions && (
+                                      <Button
+                                        isIconOnly
+                                        variant="danger-soft"
+                                        size="sm"
+                                        aria-label={`Delete ${m.title}`}
+                                        onPress={() => handleDeleteMission(m.id)}
+                                      >
+                                        <Trash2 size={14} />
+                                      </Button>
+                                    )}
                                   </Table.Cell>
                                 </Table.Row>
                               ))}
@@ -1150,20 +1173,22 @@ const AdminEarningZone: React.FC = () => {
                     </Table.ScrollContainer>
                   </Table>
 
-                  <div className="flex justify-end">
-                    <Button
-                      variant="primary"
-                      onPress={handleSaveMilestones}
-                      isDisabled={savingMilestones}
-                    >
-                      {savingMilestones ? (
-                        <Spinner size="sm" color="current" />
-                      ) : (
-                        <Save size={15} />
-                      )}
-                      {savingMilestones ? 'Saving Configuration...' : 'Save Milestone Rewards'}
-                    </Button>
-                  </div>
+                  {canSaveMilestones && (
+                    <div className="flex justify-end">
+                      <Button
+                        variant="primary"
+                        onPress={handleSaveMilestones}
+                        isDisabled={savingMilestones}
+                      >
+                        {savingMilestones ? (
+                          <Spinner size="sm" color="current" />
+                        ) : (
+                          <Save size={15} />
+                        )}
+                        {savingMilestones ? 'Saving Configuration...' : 'Save Milestone Rewards'}
+                      </Button>
+                    </div>
+                  )}
                 </Card.Content>
               </Card>
             </Tabs.Panel>
@@ -1224,19 +1249,23 @@ const AdminEarningZone: React.FC = () => {
                                 </Table.Cell>
                                 <Table.Cell className="text-right">
                                   {c.status === 'pending' ? (
-                                    <Button
-                                      variant="primary"
-                                      size="sm"
-                                      onPress={() => {
-                                        setSelectedClaim(c);
-                                        setClaimVoucherCode('');
-                                        setPinEnabled(false);
-                                        setClaimVoucherPin('');
-                                        setClaimAdminNote('');
-                                      }}
-                                    >
-                                      Process Claim
-                                    </Button>
+                                    canProcessClaims ? (
+                                      <Button
+                                        variant="primary"
+                                        size="sm"
+                                        onPress={() => {
+                                          setSelectedClaim(c);
+                                          setClaimVoucherCode('');
+                                          setPinEnabled(false);
+                                          setClaimVoucherPin('');
+                                          setClaimAdminNote('');
+                                        }}
+                                      >
+                                        Process Claim
+                                      </Button>
+                                    ) : (
+                                      <Chip variant="soft" size="sm">View only</Chip>
+                                    )
                                   ) : (
                                     <Chip color="success" variant="soft" size="sm">
                                       <CheckCircle2 size={12} />

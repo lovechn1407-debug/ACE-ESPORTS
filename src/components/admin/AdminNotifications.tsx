@@ -16,6 +16,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { Bell, Globe, History, Send, Upload, UserCheck } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 interface NotificationLog {
   id: string;
@@ -34,6 +35,10 @@ interface UserListItem {
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminNotifications: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canSendGlobal = canControl('notifications', 'sendGlobal');
+  const canSendIndividual = canControl('notifications', 'sendIndividual');
+
   const [activeTab, setActiveTab] = useState<'global' | 'individual'>('global');
 
   const [globalTitle, setGlobalTitle] = useState('');
@@ -117,6 +122,7 @@ const AdminNotifications: React.FC = () => {
 
   const handleSendGlobal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSendGlobal) return;
     setFeedback(null);
     if (!globalTitle.trim() || !globalMsg.trim()) {
       setFeedback({ status: 'danger', text: 'Title and Message details are required.' });
@@ -153,6 +159,7 @@ const AdminNotifications: React.FC = () => {
 
   const handleSendIndividual = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSendIndividual) return;
     setFeedback(null);
     if (!selectedUserUid) {
       setFeedback({ status: 'danger', text: 'Please select a target player from the search results.' });
@@ -312,7 +319,7 @@ const AdminNotifications: React.FC = () => {
                       type="submit"
                       variant="primary"
                       fullWidth
-                      isDisabled={globalLoading}
+                      isDisabled={globalLoading || !canSendGlobal}
                     >
                       {globalLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
                       {globalLoading ? 'Broadcasting...' : 'Broadcast Alert'}
@@ -442,7 +449,7 @@ const AdminNotifications: React.FC = () => {
                       type="submit"
                       variant="primary"
                       fullWidth
-                      isDisabled={indLoading}
+                      isDisabled={indLoading || !canSendIndividual}
                     >
                       {indLoading ? <Spinner size="sm" color="current" /> : <Send size={15} />}
                       {indLoading ? 'Sending Alert...' : 'Send Alert'}
@@ -489,9 +496,9 @@ const AdminNotifications: React.FC = () => {
                               <Table.Cell className="whitespace-nowrap text-xs text-muted">
                                 {h.timestamp
                                   ? new Date(h.timestamp).toLocaleDateString(undefined, {
-                                      month: 'short',
-                                      day: 'numeric',
-                                    })
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })
                                   : 'N/A'}
                               </Table.Cell>
                               <Table.Cell className="font-medium text-foreground">

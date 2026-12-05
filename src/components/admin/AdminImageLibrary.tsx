@@ -3,6 +3,7 @@ import { ref, get, push, remove } from 'firebase/database';
 import { db } from '../../firebase';
 import { Button, Card, Chip, Skeleton, Spinner, Tabs } from '@heroui/react';
 import { Check, Copy, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -14,6 +15,10 @@ interface LibraryItem {
 type LibraryCategory = 'all' | 'avatars' | 'banners' | 'profileBanners';
 
 const AdminImageLibrary: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canUpload = canControl('imageLibrary', 'upload');
+  const canCopy = canControl('imageLibrary', 'copy');
+  const canDelete = canControl('imageLibrary', 'delete');
   const [activeFilter, setActiveFilter] = useState<LibraryCategory>('all');
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -100,6 +105,7 @@ const AdminImageLibrary: React.FC = () => {
   };
 
   const handleDelete = async (dbPath: string, id: string, label: string) => {
+    if (!canDelete) return;
     if (!confirm(`Remove this ${label} from the library?`)) return;
     try {
       await remove(ref(db, `${dbPath}/${id}`));
@@ -222,28 +228,32 @@ const AdminImageLibrary: React.FC = () => {
                   <Card.Description>{sec.description}</Card.Description>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="primary"
-                  isDisabled={sec.uploading}
-                  onPress={() => sec.inputRef.current?.click()}
-                  className="gap-1.5"
-                >
-                  {sec.uploading ? (
-                    <Spinner size="sm" color="current" />
-                  ) : (
-                    <Upload className="size-3.5" />
-                  )}
-                  {sec.uploading ? 'Uploading...' : sec.uploadLabel}
-                </Button>
+                {canUpload && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      isDisabled={sec.uploading}
+                      onPress={() => sec.inputRef.current?.click()}
+                      className="gap-1.5"
+                    >
+                      {sec.uploading ? (
+                        <Spinner size="sm" color="current" />
+                      ) : (
+                        <Upload className="size-3.5" />
+                      )}
+                      {sec.uploading ? 'Uploading...' : sec.uploadLabel}
+                    </Button>
 
-                <input
-                  ref={sec.inputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleUpload(e, sec.dbPath, sec.setUploading, sec.inputRef)}
-                />
+                    <input
+                      ref={sec.inputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleUpload(e, sec.dbPath, sec.setUploading, sec.inputRef)}
+                    />
+                  </>
+                )}
               </Card.Header>
 
               <Card.Content>
@@ -265,28 +275,32 @@ const AdminImageLibrary: React.FC = () => {
                           className="h-full w-full object-cover"
                         />
                         <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/70 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
-                          <Button
-                            isIconOnly
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => handleCopyUrl(img.id, img.url)}
-                            aria-label="Copy image URL"
-                          >
-                            {copiedId === img.id ? (
-                              <Check className="size-3.5 text-success" />
-                            ) : (
-                              <Copy className="size-3.5" />
-                            )}
-                          </Button>
-                          <Button
-                            isIconOnly
-                            size="sm"
-                            variant="danger"
-                            onPress={() => handleDelete(sec.dbPath, img.id, sec.title)}
-                            aria-label="Delete image"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                          {canCopy && (
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => handleCopyUrl(img.id, img.url)}
+                              aria-label="Copy image URL"
+                            >
+                              {copiedId === img.id ? (
+                                <Check className="size-3.5 text-success" />
+                              ) : (
+                                <Copy className="size-3.5" />
+                              )}
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="danger"
+                              onPress={() => handleDelete(sec.dbPath, img.id, sec.title)}
+                              aria-label="Delete image"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
                         </div>
                       </div>
                     ))}

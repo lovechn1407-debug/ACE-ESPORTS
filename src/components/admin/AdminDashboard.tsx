@@ -2,7 +2,8 @@ import React, { useEffect, useState, useRef } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { Chart, registerables } from 'chart.js';
-import { Card, Chip, Skeleton } from '@heroui/react';
+import { Alert, Card, Chip, Skeleton } from '@heroui/react';
+import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import {
   CheckCircle2,
   Clock,
@@ -17,6 +18,9 @@ import {
 Chart.register(...registerables);
 
 const AdminDashboard: React.FC = () => {
+  const { canControl } = useAdminPermissions();
+  const canViewKpis = canControl('dashboard', 'viewKpis');
+  const canViewSignupChart = canControl('dashboard', 'viewSignupChart');
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeTournaments: 0,
@@ -250,44 +254,59 @@ const AdminDashboard: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {kpis.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Card key={item.label} variant="default" className="gap-3">
-                  <Card.Header className="flex-row items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted">{item.label}</span>
-                    <Chip size="sm" variant="soft" color={item.color}>
-                      {item.chip}
-                    </Chip>
-                  </Card.Header>
-                  <Card.Content className="flex-row items-end justify-between">
-                    <span className="text-3xl font-semibold tracking-tight text-foreground">
-                      {item.value.toLocaleString('en-IN')}
-                    </span>
-                    <Icon className="size-5 text-muted" />
-                  </Card.Content>
-                </Card>
-              );
-            })}
-          </div>
+          {canViewKpis && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {kpis.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Card key={item.label} variant="default" className="gap-3">
+                    <Card.Header className="flex-row items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted">{item.label}</span>
+                      <Chip size="sm" variant="soft" color={item.color}>
+                        {item.chip}
+                      </Chip>
+                    </Card.Header>
+                    <Card.Content className="flex-row items-end justify-between">
+                      <span className="text-3xl font-semibold tracking-tight text-foreground">
+                        {item.value.toLocaleString('en-IN')}
+                      </span>
+                      <Icon className="size-5 text-muted" />
+                    </Card.Content>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
 
-          <Card variant="default" className="gap-4">
-            <Card.Header className="flex-row items-center justify-between">
-              <div>
-                <Card.Title>New Player Signups</Card.Title>
-                <Card.Description>Daily registrations over the last 7 days</Card.Description>
-              </div>
-              <Chip size="sm" variant="soft" color="accent">
-                7 Days
-              </Chip>
-            </Card.Header>
-            <Card.Content>
-              <div className="relative h-72 w-full">
-                <canvas ref={chartRef}></canvas>
-              </div>
-            </Card.Content>
-          </Card>
+          {canViewSignupChart && (
+            <Card variant="default" className="gap-4">
+              <Card.Header className="flex-row items-center justify-between">
+                <div>
+                  <Card.Title>New Player Signups</Card.Title>
+                  <Card.Description>Daily registrations over the last 7 days</Card.Description>
+                </div>
+                <Chip size="sm" variant="soft" color="accent">
+                  7 Days
+                </Chip>
+              </Card.Header>
+              <Card.Content>
+                <div className="relative h-72 w-full">
+                  <canvas ref={chartRef}></canvas>
+                </div>
+              </Card.Content>
+            </Card>
+          )}
+
+          {!canViewKpis && !canViewSignupChart && (
+            <Alert status="warning">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>
+                  No dashboard widgets are enabled for your staff role.
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
+          )}
         </>
       )}
     </div>
