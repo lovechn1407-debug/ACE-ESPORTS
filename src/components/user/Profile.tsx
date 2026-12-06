@@ -177,44 +177,48 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
   };
 
   const bannerURL = (userProfile as any)?.bannerURL || null;
+  const hasCustomBanner = Boolean(bannerURL);
 
   return (
-    <section className="section py-3">
+    <section className="section pb-3 pt-0">
 
-      {/* ── Profile Header Card ── */}
+      {/* ── Profile Header Card (Full-bleed, not enclosed in any box) ── */}
       {usePremiumCard ? (
         <div
-          className="profile-premium-card mb-3 animate-pulse-slow"
+          className="profile-premium-card mb-3"
           style={{
             position: 'relative',
-            width: '100%',
-            aspectRatio: '2.05 / 1',
-            backgroundImage: bannerURL
-              ? `url('/images/profile_card_bg.webp'), url(${bannerURL})`
+            width: 'calc(100% + 30px)',
+            marginLeft: '-15px',
+            marginRight: '-15px',
+            marginTop: '-15px',
+            aspectRatio: '1024 / 408',
+            backgroundImage: hasCustomBanner
+              ? `linear-gradient(135deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.35) 100%), url(${bannerURL})`
               : `url('/images/profile_card_bg.webp')`,
-            backgroundSize: '100% 179%, cover',
-            backgroundRepeat: 'no-repeat, no-repeat',
-            backgroundPosition: 'center, center',
-            borderRadius: '12px',
+            backgroundSize: hasCustomBanner ? 'cover, cover' : '100% 100%',
+            backgroundRepeat: 'no-repeat',
+            backgroundPosition: 'center',
+            borderRadius: '0px',
             overflow: 'visible',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-            border: '1px solid rgba(255,255,255,0.08)'
+            boxShadow: 'none',
+            border: 'none'
           }}
         >
-          {/* Banner Edit Button - Top Left of Card */}
+          {/* Banner Edit Button - Top Left inset of Card */}
           <button
             onClick={openBannerPicker}
             disabled={bannerSaving}
             style={{
               position: 'absolute',
-              left: '-8px',
-              top: '-8px',
+              left: '8px',
+              top: '6px',
               zIndex: 15,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '26px',
-              height: '26px',
+              width: '24px',
+              height: '24px',
               borderRadius: '50%',
               border: '1.5px solid #FACC15',
               background: '#0F172A',
@@ -228,7 +232,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             {bannerSaving ? (
               <span className="spinner-border spinner-border-sm text-warning" style={{ width: '10px', height: '10px' }}></span>
             ) : (
-              <i className="bi bi-image" style={{ fontSize: '0.78rem' }}></i>
+              <i className="bi bi-image" style={{ fontSize: '0.72rem' }}></i>
             )}
           </button>
 
@@ -236,10 +240,10 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <div
             style={{
               position: 'absolute',
-              left: '12.5%',
-              top: '21.875%',
-              width: '23.33%',
-              height: '43.75%',
+              left: '7%',
+              top: '21%',
+              width: '19.5%',
+              height: '49%',
               zIndex: 5
             }}
           >
@@ -255,9 +259,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: '#1e293b',
-                border: '2.5px solid #1e293b',
-                borderRadius: '6px',
-                boxShadow: '0 4px 10px rgba(0,0,0,0.5)',
+                border: '2px solid #0F172A',
+                borderRadius: '4px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
                 position: 'relative'
               }}
             >
@@ -294,13 +298,13 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               onClick={openAvatarPicker}
               style={{
                 position: 'absolute',
-                left: '-8px',
-                top: '-8px',
-                width: '22px',
-                height: '22px',
+                left: '-7px',
+                top: '-7px',
+                width: '21px',
+                height: '21px',
                 borderRadius: '50%',
                 border: '1.5px solid #1e293b',
-                backgroundColor: '#FACC15', /* Yellow camera button */
+                backgroundColor: '#FACC15',
                 color: '#0F172A',
                 display: 'flex',
                 alignItems: 'center',
@@ -312,7 +316,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               }}
               title="Change Avatar"
             >
-              <i className="bi bi-camera-fill" style={{ fontSize: '0.65rem' }}></i>
+              <i className="bi bi-camera-fill" style={{ fontSize: '0.62rem' }}></i>
             </button>
 
             {/* Badge overlay - Lies half inside and half outside at bottom right corner */}
@@ -322,8 +326,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                 data-effect={(userProfile as any).appliedBadgeEffect || 'light-sweep'}
                 style={{
                   position: 'absolute',
-                  bottom: '-10px',
-                  right: '-10px',
+                  bottom: '-9px',
+                  right: '-9px',
                   zIndex: 10,
                   width: '24px',
                   height: '24px',
@@ -348,13 +352,13 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             onClick={() => { setNewName(userProfile?.displayName || ''); editNameModal.open(); }}
             style={{
               position: 'absolute',
-              left: '42%',
-              top: '20%',
+              left: '31%',
+              top: '27%',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
               cursor: 'pointer',
-              maxWidth: '52%',
+              maxWidth: '64%',
               fontFamily: "'GFF Devanagari', 'Poppins', sans-serif"
             }}
             title="Click to edit name"
@@ -362,28 +366,34 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             <span
               style={{
                 fontWeight: 900,
-                fontSize: '1.45rem',
-                color: '#0F172A',
+                fontSize: 'clamp(1.05rem, 4.4vw, 1.55rem)',
+                color: hasCustomBanner ? '#FFFFFF' : '#0F172A',
+                textShadow: hasCustomBanner ? '0 1px 4px rgba(0,0,0,0.75)' : 'none',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
+                whiteSpace: 'nowrap',
+                lineHeight: 1.15
               }}
             >
               {userProfile?.displayName || 'Guest User'}
             </span>
-            <i className="bi bi-pencil-fill" style={{ fontSize: '0.9rem', color: '#64748B' }}></i>
+            <i
+              className="bi bi-pencil-fill"
+              style={{ fontSize: 'clamp(0.75rem, 2.8vw, 0.92rem)', color: hasCustomBanner ? '#FACC15' : '#64748B', flexShrink: 0 }}
+            ></i>
           </div>
 
           {/* Gmail ID */}
           <div
             style={{
               position: 'absolute',
-              left: '42%',
-              top: '39%',
-              fontSize: '0.82rem',
-              color: '#334155',
+              left: '31%',
+              top: '46%',
+              fontSize: 'clamp(0.7rem, 2.7vw, 0.9rem)',
+              color: hasCustomBanner ? '#E2E8F0' : '#334155',
+              textShadow: hasCustomBanner ? '0 1px 3px rgba(0,0,0,0.75)' : 'none',
               fontWeight: 600,
-              maxWidth: '52%',
+              maxWidth: '64%',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap'
@@ -396,52 +406,42 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <div
             style={{
               position: 'absolute',
-              left: '42%',
-              top: '53%',
+              left: '31%',
+              top: '61%',
               fontWeight: 800,
-              fontSize: '1.1rem',
-              color: '#FFB300', /* Best Glowing Gold */
+              fontSize: 'clamp(0.85rem, 3.4vw, 1.15rem)',
+              color: '#FFB300',
               fontFamily: "'GFF Devanagari', 'Poppins', sans-serif",
               textShadow: '1px 1px 2px rgba(0, 0, 0, 0.9)',
-              background: 'linear-gradient(90deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.65) 75%, transparent 100%)',
-              padding: '0px 32px 0px 8px',
-              lineHeight: '1.2',
+              background: 'linear-gradient(90deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.72) 75%, transparent 100%)',
+              padding: '1px 32px 1px 8px',
+              lineHeight: '1.25',
               borderRadius: '0px'
             }}
           >
             ₹{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
           </div>
 
-          {/* PLAYED:{N} */}
+          {/* PLAYED:{N} & WIN:{N} */}
           <div
             style={{
               position: 'absolute',
-              left: '11.5%',
-              bottom: '16.5%',
+              right: '4%',
+              bottom: '3%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
               fontWeight: 900,
-              fontSize: '0.85rem',
-              color: '#0F172A', /* Black */
+              fontSize: 'clamp(0.68rem, 2.7vw, 0.9rem)',
+              color: hasCustomBanner ? '#FACC15' : '#0F172A',
+              textShadow: hasCustomBanner ? '0 1px 3px rgba(0,0,0,0.85)' : 'none',
               fontFamily: "'GFF Devanagari', 'Poppins', sans-serif",
-              letterSpacing: '0.02em'
+              letterSpacing: '0.02em',
+              lineHeight: 1.2
             }}
           >
-            PLAYED:{userProfile?.totalMatches || 0}
-          </div>
-
-          {/* WIN:{N} */}
-          <div
-            style={{
-              position: 'absolute',
-              left: '11.5%',
-              bottom: '6.5%',
-              fontWeight: 900,
-              fontSize: '0.85rem',
-              color: '#0F172A', /* Black */
-              fontFamily: "'GFF Devanagari', 'Poppins', sans-serif",
-              letterSpacing: '0.02em'
-            }}
-          >
-            WIN:{userProfile?.wonMatches || 0}
+            <span>PLAYED:{userProfile?.totalMatches || 0}</span>
+            <span>WIN:{userProfile?.wonMatches || 0}</span>
           </div>
         </div>
       ) : (
