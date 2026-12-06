@@ -377,12 +377,122 @@ body.landscape-user-mode {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-/* Sprite atlas renderer (12 horizontal 96x96 slots in hud_atlas.png) */
+/* Sprite atlas renderer (18 horizontal 96x96 slots in hud_atlas.png) */
 .hud-sprite {
   display: inline-block;
   flex-shrink: 0;
   background-repeat: no-repeat;
-  background-size: 1200% 100%;
+  background-size: 1800% 100%;
+  pointer-events: none;
+}
+
+/* ============================================================
+   TOP-RIGHT UTILITY BAR (Free Fire India Brand + Controls + Telemetry)
+   ============================================================ */
+.landscape-topright-hud {
+  position: absolute;
+  top: var(--hud-top);
+  right: var(--hud-left);
+  z-index: 30;
+  height: calc(var(--hud-h) - 3px);
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(7px, 1.3vw, 16px);
+  padding: 0 clamp(10px, 1.5vw, 18px) 0 clamp(18px, 2.5vw, 30px);
+  background-color: rgba(18, 14, 30, 0.78);
+  background-repeat: no-repeat;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+}
+
+.topright-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-right: clamp(2px, 0.5vw, 6px);
+  flex-shrink: 0;
+}
+
+.topright-logo-sprite {
+  width: clamp(66px, 9.2vw, 118px);
+  height: calc(var(--hud-h) * 0.46);
+  background-repeat: no-repeat;
+}
+
+.topright-india-row {
+  width: 96%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.india-bar-saffron,
+.india-bar-green {
+  flex: 1;
+  height: calc(var(--hud-h) * 0.12);
+  transform: skewX(-18deg);
+}
+
+.india-bar-saffron {
+  background: #f97316;
+}
+
+.india-bar-green {
+  background: #15803d;
+}
+
+.india-text {
+  color: #ffffff;
+  font-size: calc(var(--hud-h) * 0.16);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.18em;
+  line-height: 1;
+}
+
+.topright-icon-btn {
+  padding: 2px;
+}
+
+.topright-orange-dot {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  width: 5px;
+  height: 5px;
+  background: #f97316;
+  border-radius: 1px;
+  box-shadow: 0 0 6px rgba(249, 115, 22, 0.85);
+  pointer-events: none;
+}
+
+.topright-telemetry {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.topright-battery-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topright-battery-fill {
+  position: absolute;
+  left: 18%;
+  top: 26%;
+  bottom: 26%;
+  max-width: 54%;
+  z-index: 2;
+  border-radius: 1px;
+  transition: width 0.3s ease;
   pointer-events: none;
 }
 
@@ -605,10 +715,10 @@ body.landscape-user-mode {
   cursor: pointer;
 }
 
-/* Compact ban notice in lobby mode */
+/* Compact ban notice in lobby mode (below top-right HUD) */
 .landscape-ban-chip {
   position: absolute;
-  top: clamp(8px, 1.8vmin, 14px);
+  top: calc(clamp(8px, 1.8vmin, 14px) + clamp(40px, 7.2vmin, 54px) + 8px);
   right: clamp(10px, 2vmin, 20px);
   z-index: 35;
   display: inline-flex;
