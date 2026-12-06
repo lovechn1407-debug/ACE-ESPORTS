@@ -649,6 +649,15 @@ const PlayerApp: React.FC = () => {
             })
           }
           onOpenNotifications={openNotificationsModal}
+          onSelectGame={(gameId, gameName) =>
+            navigateToSnapshot({
+              activeView: 'game',
+              selectedGame: { id: gameId, name: gameName },
+              profileSubView: null,
+              initialSelectedTournamentId: null,
+              initialModalType: null,
+            })
+          }
         />
       ) : (
         <div className="landscape-subview-shell">

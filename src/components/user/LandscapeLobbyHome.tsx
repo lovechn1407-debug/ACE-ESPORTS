@@ -12,11 +12,20 @@ import characterBg1 from '../../assets/landscape/character_bg1.png';
 import hudAtlasUrl from '../../assets/landscape/hud_atlas.png';
 import hudBgAtlasUrl from '../../assets/landscape/hud_bg_atlas.png';
 import lobbyBtnFrameUrl from '../../assets/landscape/lobby_btn_frame.png';
+import modeUiAtlasUrl from '../../assets/landscape/mode_ui_atlas.png';
+import modeFallbackUrl from '../../assets/landscape/mode_fallback.webp';
 
 interface Promotion {
   id: string;
   imageUrl: string;
   link?: string;
+}
+
+interface LobbyGame {
+  id: string;
+  name: string;
+  imageUrl?: string;
+  order?: number;
 }
 
 interface LandscapeLobbyHomeProps {
@@ -26,6 +35,7 @@ interface LandscapeLobbyHomeProps {
   onOpenAccount: () => void;
   onOpenFreeSpin: () => void;
   onOpenNotifications: () => void;
+  onSelectGame: (gameId: string, gameName: string) => void;
 }
 
 /** Sprite slot indices matching packed horizontal cells in src/assets/landscape/hud_atlas.png */
@@ -51,6 +61,32 @@ const HUD_SLOT = {
 } as const;
 
 const TOTAL_HUD_SLOTS = 18;
+
+/** Mode UI sprite slots in src/assets/landscape/mode_ui_atlas.png */
+const MODE_SLOT = {
+  SHIELD_PURPLE: 0,
+  SHIELD_BLUE: 1,
+  QUESTION: 2,
+  SWITCH: 3,
+  PROTECT_BG: 4,
+  TIPS_GOLD_BG: 5,
+} as const;
+
+const TOTAL_MODE_SLOTS = 6;
+
+const ModeSprite: React.FC<HudSpriteProps> = ({ slot, width, height, label }) => (
+  <span
+    role="img"
+    aria-label={label}
+    className="mode-ui-sprite"
+    style={{
+      width,
+      height: height || width,
+      backgroundImage: `url(${modeUiAtlasUrl})`,
+      backgroundPosition: `${(slot / (TOTAL_MODE_SLOTS - 1)) * 100}% 0%`,
+    }}
+  />
+);
 
 /** Vertical 5-slot atlas helper for src/assets/landscape/hud_bg_atlas.png */
 const getHudBgStyle = (slot: 0 | 1 | 2 | 3 | 4): React.CSSProperties => ({
@@ -87,6 +123,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
   onOpenAccount,
   onOpenFreeSpin,
   onOpenNotifications,
+  onSelectGame,
 }) => {
   const { userProfile, isAdmin } = useAuth();
   const [bannerError, setBannerError] = useState(false);
@@ -96,11 +133,17 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
   const [loadingPromos, setLoadingPromos] = useState(true);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
   const [promoRatios, setPromoRatios] = useState<Record<string, number>>({});
+  const [games, setGames] = useState<LobbyGame[]>([]);
+  const [loadingGames, setLoadingGames] = useState(true);
+  const [failedGameImg, setFailedGameImg] = useState<Record<string, boolean>>({});
+  const [activeMatchCounts, setActiveMatchCounts] = useState<Record<string, number>>({});
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [batteryLevel, setBatteryLevel] = useState<number>(0.65);
   const promoSwiperRef = useRef<SwiperType | null>(null);
+  const gamesTrackRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
 
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
   const customBannerUrl = (userProfile as { bannerURL?: string } | null)?.bannerURL || '';
@@ -209,6 +252,203 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
 
     return () => unsubscribe();
   }, []);
+
+  // Subscribe to Games list for center swipeable selection panels
+  useEffect(() => {
+    const gamesRef = ref(db, 'games');
+    const unsubscribe = onValue(
+      gamesRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const raw = snapshot.val() as Record<string, { name?: string; imageUrl?: string; order?: number }>;
+          const list = Object.entries(raw)
+            .map(([id, val]) => ({
+              id,
+              name: val?.name || 'Game',
+              imageUrl: val?.imageUrl || '',
+              order: val?.order ?? 0,
+            }))
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          setGames(list);
+        } else {
+          setGames([]);
+        }
+        setLoadingGames(false);
+      },
+      (err) => {
+        console.error('Error loading games:', err);
+        setLoadingGames(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  // Count active/upcoming tournaments per game cleanly
+  useEffect(() => {
+    const tournamentsRef = ref(db, 'tournaments');
+    const unsubscribe = onValue(tournamentsRef, (snapshot) => {
+      if (!snapshot.exists()) {
+        setActiveMatchCounts({});
+        return;
+      }
+      const raw = snapshot.val() as Record<string, { gameId?: string; status?: string }>;
+      const counts: Record<string, number> = {};
+      Object.values(raw).forEach((t) => {
+        if (t?.gameId && (t.status === 'upcoming' || t.status === 'ongoing')) {
+          counts[t.gameId] = (counts[t.gameId] || 0) + 1;
+        }
+      });
+      setActiveMatchCounts(counts);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const track = gamesTrackRef.current;
+    if (!track) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScroll: track.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handleTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const track = gamesTrackRef.current;
+    const state = dragStateRef.current;
+    if (!track || !state.active) return;
+    const dx = e.clientX - state.startX;
+    if (Math.abs(dx) > 6) {
+      state.moved = true;
+    }
+    if (state.moved) {
+      track.scrollLeft = state.startScroll - dx;
+    }
+  };
+
+  const handleTrackPointerEnd = () => {
+    dragStateRef.current.active = false;
+    window.setTimeout(() => {
+      dragStateRef.current.moved = false;
+    }, 40);
+  };
+
+  const handleOpenGameCard = (game: LobbyGame) => {
+    if (dragStateRef.current.moved) return;
+    onSelectGame(game.id, game.name);
+  };
+
+  const renderGameCard = (game: LobbyGame, idx: number, variant: 'large' | 'compact') => {
+    const matchCount = activeMatchCounts[game.id] || 0;
+    const artSrc = game.imageUrl && !failedGameImg[game.id] ? game.imageUrl : modeFallbackUrl;
+    const seasonCode = `S${idx + 1}`;
+    const shieldSlot = idx % 2 === 0 ? MODE_SLOT.SHIELD_PURPLE : MODE_SLOT.SHIELD_BLUE;
+
+    return (
+      <div
+        key={game.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => handleOpenGameCard(game)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleOpenGameCard(game);
+          }
+        }}
+        className={`game-panel-card ${variant === 'large' ? 'game-panel-large' : 'game-panel-compact'}${idx === 0 ? ' game-panel-featured' : ''}`}
+        aria-label={`Open ${game.name} tournaments`}
+      >
+        <img
+          src={artSrc}
+          alt={game.name}
+          className="game-panel-art"
+          draggable={false}
+          onError={() => setFailedGameImg((prev) => ({ ...prev, [game.id]: true }))}
+        />
+        <div className="game-panel-scrim" aria-hidden="true" />
+
+        {variant === 'large' ? (
+          <div className="game-panel-large-overlay">
+            <div className="game-panel-meta-left">
+              <span className="game-panel-season">{seasonCode}</span>
+              <span
+                className="game-panel-new-badge"
+                style={{
+                  backgroundImage: `url(${modeUiAtlasUrl})`,
+                  backgroundSize: `${TOTAL_MODE_SLOTS * 100}% 100%`,
+                  backgroundPosition: `${(MODE_SLOT.TIPS_GOLD_BG / (TOTAL_MODE_SLOTS - 1)) * 100}% 0%`,
+                }}
+              >
+                {matchCount > 0 ? `${matchCount} Live` : 'New Season'}
+              </span>
+              <span className="game-panel-title">{game.name}</span>
+            </div>
+
+            <div className="game-panel-meta-right">
+              <ModeSprite
+                slot={shieldSlot}
+                width="clamp(28px, 4.4cqh, 46px)"
+                height="clamp(32px, 5cqh, 52px)"
+                label="Rank emblem"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="game-panel-compact-overlay">
+            {matchCount > 0 && (
+              <span className="game-panel-live-chip">{matchCount} Matches</span>
+            )}
+            <span className="game-panel-title game-panel-title-sm">{game.name}</span>
+          </div>
+        )}
+
+        {/* Bottom Dark Footer matching reference game cards */}
+        <div className="game-panel-footer">
+          <span className="game-panel-mode-pill">
+            <span>Enter</span>
+            <ModeSprite
+              slot={MODE_SLOT.SWITCH}
+              width="clamp(10px, 1.4cqh, 15px)"
+              height="clamp(8px, 1.1cqh, 12px)"
+              label="Select"
+            />
+          </span>
+
+          <div className="game-panel-footer-right">
+            {variant === 'large' && (
+              <span
+                className="game-panel-protect-tag"
+                style={{
+                  backgroundImage: `url(${modeUiAtlasUrl})`,
+                  backgroundSize: `${TOTAL_MODE_SLOTS * 100}% 100%`,
+                  backgroundPosition: `${(MODE_SLOT.PROTECT_BG / (TOTAL_MODE_SLOTS - 1)) * 100}% 0%`,
+                }}
+              >
+                {matchCount > 0 ? 'Active ^' : 'Ready ^'}
+              </span>
+            )}
+            <span className="game-panel-help-box" aria-hidden="true">
+              <ModeSprite
+                slot={MODE_SLOT.QUESTION}
+                width="clamp(9px, 1.2cqh, 13px)"
+                label="Info"
+              />
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // First 2 games render as full-height large showcase panels; 3rd+ stack 2 per column
+  const featuredGames = games.slice(0, 2);
+  const stackedColumns: LobbyGame[][] = [];
+  for (let i = 2; i < games.length; i += 2) {
+    stackedColumns.push(games.slice(i, i + 2));
+  }
 
   const leftMenuItems: {
     id: string;
@@ -438,14 +678,9 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         role="region"
         aria-label="Lobby Quick Controls"
       >
-        {/* Free Fire India Brand Mark */}
+        {/* New Slanted Free Fire India Full Emblem */}
         <div className="topright-brand" aria-label="Free Fire India">
           <div className="topright-logo-sprite" style={getHudBgStyle(4)} />
-          <div className="topright-india-row" aria-hidden="true">
-            <span className="india-bar-saffron" />
-            <span className="india-text">INDIA</span>
-            <span className="india-bar-green" />
-          </div>
         </div>
 
         {/* Guild */}
@@ -655,6 +890,39 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
             </button>
           ))}
         </nav>
+      </div>
+
+      {/* Center-Right Swipeable Game Selection Panels */}
+      <div className="landscape-games-area" aria-label="Game Selection Panels">
+        {loadingGames ? (
+          <div className="landscape-games-track">
+            <div className="game-panel-card game-panel-large game-panel-skeleton" />
+            <div className="game-panel-card game-panel-large game-panel-skeleton" />
+          </div>
+        ) : games.length > 0 ? (
+          <div
+            ref={gamesTrackRef}
+            className="landscape-games-track"
+            onPointerDown={handleTrackPointerDown}
+            onPointerMove={handleTrackPointerMove}
+            onPointerUp={handleTrackPointerEnd}
+            onPointerCancel={handleTrackPointerEnd}
+            onPointerLeave={handleTrackPointerEnd}
+          >
+            {featuredGames.map((game, idx) => renderGameCard(game, idx, 'large'))}
+
+            {stackedColumns.map((pair, colIdx) => (
+              <div
+                key={`stack-${pair[0]?.id || colIdx}`}
+                className="game-panel-stack-col"
+              >
+                {pair.map((game, offset) =>
+                  renderGameCard(game, 2 + colIdx * 2 + offset, 'compact')
+                )}
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {hudToast && (
