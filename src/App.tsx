@@ -11,12 +11,11 @@ import MasterPanel from './components/admin/MasterPanel';
 
 // Common Components
 import Loader from './components/common/Loader';
-import Header from './components/common/Header';
-import BottomNav from './components/common/BottomNav';
+import LandscapeShell from './components/common/LandscapeShell';
 
 // User Components
 import Auth from './components/user/Auth';
-import Home from './components/user/Home';
+import LandscapeLobbyHome from './components/user/LandscapeLobbyHome';
 import Wallet from './components/user/Wallet';
 import Leaderboard from './components/user/Leaderboard';
 import Earnings from './components/user/Earnings';
@@ -34,9 +33,6 @@ import ProfileSetup from './components/user/ProfileSetup';
 // Admin Components
 import AdminAuth from './components/admin/AdminAuth';
 import AdminLayout from './components/admin/AdminLayout';
-
-// Bypass React JSX type-check warning for marquee
-const Marquee = 'marquee' as any;
 
 // App Layout for Players
 const PlayerApp: React.FC = () => {
@@ -341,12 +337,24 @@ const PlayerApp: React.FC = () => {
 
   // Auth Guard
   if (!currentUser) {
-    return <Auth />;
+    return (
+      <LandscapeShell>
+        <div className="landscape-subview-shell">
+          <Auth />
+        </div>
+      </LandscapeShell>
+    );
   }
 
   // Profile Setup Guard for first-time tenant logins
   if (!userProfile) {
-    return <ProfileSetup onSetupComplete={() => {}} />;
+    return (
+      <LandscapeShell>
+        <div className="landscape-subview-shell">
+          <ProfileSetup onSetupComplete={() => {}} />
+        </div>
+      </LandscapeShell>
+    );
   }
 
   type NavSnapshot = {
@@ -497,16 +505,6 @@ const PlayerApp: React.FC = () => {
     });
   };
 
-  const handleSelectGame = (gameId: string, gameName: string) => {
-    navigateToSnapshot({
-      activeView: 'game',
-      selectedGame: { id: gameId, name: gameName },
-      profileSubView: null,
-      initialSelectedTournamentId: null,
-      initialModalType: null,
-    });
-  };
-
   const handleOpenPolicy = (type: 'privacy' | 'terms' | 'refund' | 'fairPlay' | 'refer') => {
     const titles = {
       privacy: 'Privacy Policy',
@@ -539,316 +537,235 @@ const PlayerApp: React.FC = () => {
     });
   };
 
-  // Maps activeView tab value to BottomNav section string
-  const activeSectionMap: Record<string, string> = {
-    home: 'home-section',
-    wallet: 'wallet-section',
-    leaderboard: 'leaderboard-section',
-    earnings: 'earnings-section',
-    profile: 'profile-section',
-    game: 'home-section',
-    earningZone: 'home-section'
+  const goToLobbyHome = () => {
+    navigateToSnapshot({
+      activeView: 'home',
+      selectedGame: null,
+      profileSubView: null,
+      initialSelectedTournamentId: null,
+      initialModalType: null,
+    });
   };
 
-  const reverseSectionMap: Record<string, 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'earningZone'> = {
-    'home-section': 'home',
-    'wallet-section': 'wallet',
-    'leaderboard-section': 'leaderboard',
-    'earnings-section': 'earnings',
-    'profile-section': 'profile',
-    'earningZone-section': 'earningZone'
-  };
+  const subViewTitle =
+    activeView === 'earningZone' || (activeView === 'profile' && profileSubView === 'earningZone')
+      ? 'Earning Zone'
+      : activeView === 'game' && selectedGame
+      ? selectedGame.name
+      : activeView.charAt(0).toUpperCase() + activeView.slice(1);
 
   return (
-    <div className="app-container d-flex flex-column" style={{ minHeight: '100vh' }}>
+    <LandscapeShell>
       {settings.maintenanceMode && isAdmin && (
-        <div style={{ background: '#dc2626', color: '#ffffff', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 'bold', textAlign: 'center', zIndex: 1060 }}>
-          <i className="bi bi-shield-fill-exclamation me-1"></i> Maintenance Mode is LIVE (Normal users are currently blocked)
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '10px',
+            right: '14px',
+            background: '#dc2626',
+            color: '#ffffff',
+            padding: '4px 10px',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            zIndex: 45,
+          }}
+        >
+          <i className="bi bi-shield-fill-exclamation me-1"></i> Maintenance Mode LIVE
         </div>
       )}
-      <Header 
-        title={
-          activeView === 'earningZone' || (activeView === 'profile' && profileSubView === 'earningZone')
-            ? 'Earning Zone'
-            : activeView === 'game' && selectedGame
-            ? selectedGame.name
-            : settings.appName
-        }
-        showBack={
-          activeView === 'game' || 
-          activeView === 'earningZone' || 
-          (activeView === 'profile' && profileSubView === 'earningZone')
-        }
-        onBack={() => {
-          if (activeView === 'profile' && profileSubView === 'earningZone') {
-            navigateViewBack({
+
+      {/* Blocked account indicator pill + modal trigger */}
+      {isBlocked && (
+        <div className="landscape-ban-chip" role="alert">
+          <i className="bi bi-exclamation-octagon-fill"></i>
+          {isTempBan ? (
+            <span>
+              Banned &bull;{' '}
+              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{tempBanCountdown}</span>
+            </span>
+          ) : (
+            <span>Account Banned</span>
+          )}
+          <button
+            type="button"
+            onClick={openBannedPopup}
+            aria-label="View ban reason and appeal helpline"
+            style={{
+              border: '1px solid rgba(255,255,255,0.4)',
+              background: 'rgba(0,0,0,0.25)',
+              color: '#fff',
+              width: '22px',
+              height: '22px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              padding: 0,
+            }}
+          >
+            <i className="bi bi-chevron-right" style={{ fontSize: '0.75rem' }}></i>
+          </button>
+        </div>
+      )}
+
+      {activeView === 'home' ? (
+        <LandscapeLobbyHome
+          onOpenProfile={() =>
+            navigateToSnapshot({
               activeView: 'profile',
               selectedGame: null,
               profileSubView: null,
               initialSelectedTournamentId: null,
               initialModalType: null,
-            });
-          } else {
-            navigateViewBack({
-              activeView: 'home',
+            })
+          }
+          onOpenWallet={() => {
+            if (isBlocked) return;
+            navigateToSnapshot({
+              activeView: 'wallet',
               selectedGame: null,
               profileSubView: null,
               initialSelectedTournamentId: null,
               initialModalType: null,
             });
-          }
-        }}
-        onOpenNotifications={openNotificationsModal}
-        onNavigateSection={(section) => {
-          const tab = reverseSectionMap[section] || 'home';
-          if (isBlocked && tab === 'wallet') return;
-          navigateToSnapshot({
-            activeView: tab,
-            selectedGame: null,
-            profileSubView: null,
-            initialSelectedTournamentId: null,
-            initialModalType: null,
-          });
-        }}
-      />
-
-      {/* Flush Red Snackbar Directly Under Header When Account is Blocked */}
-      {isBlocked && (
-        <div
-          role="alert"
-          style={{
-            position: 'sticky',
-            top: '60px',
-            marginTop: '-10px',
-            width: '100%',
-            background: '#DC2626',
-            color: '#FFFFFF',
-            padding: '8px 12px',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-            borderRadius: 0,
-            zIndex: 1025,
-            boxShadow: '0 2px 10px rgba(220, 38, 38, 0.35)',
           }}
-        >
-          <span style={{ width: '28px', flexShrink: 0 }} aria-hidden="true" />
-          <div className="d-flex align-items-center justify-content-center gap-2 text-center flex-wrap" style={{ flex: 1 }}>
-            <i className="bi bi-exclamation-octagon-fill" style={{ flexShrink: 0 }}></i>
-            {isTempBan ? (
-              <span>
-                Your account is banned &bull;{' '}
-                <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
-                  {tempBanCountdown}
-                </span>
-              </span>
-            ) : (
-              <span>Your account has been permanently banned.</span>
-            )}
+          onOpenNotifications={openNotificationsModal}
+        />
+      ) : (
+        <div className="landscape-subview-shell">
+          <div className="landscape-subview-bar">
+            <button
+              type="button"
+              className="landscape-back-lobby-btn"
+              onClick={() =>
+                navigateViewBack({
+                  activeView: 'home',
+                  selectedGame: null,
+                  profileSubView: null,
+                  initialSelectedTournamentId: null,
+                  initialModalType: null,
+                })
+              }
+            >
+              <i className="bi bi-arrow-left"></i>
+              <span>Lobby</span>
+            </button>
+            <span className="fw-bold text-white small">{subViewTitle}</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-light"
+              style={{ fontSize: '0.72rem', padding: '3px 9px' }}
+              onClick={goToLobbyHome}
+            >
+              Home
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={openBannedPopup}
-            aria-label="View ban reason and appeal helpline"
-            title="View ban details and support helpline"
-            style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.35)',
-              background: 'rgba(0, 0, 0, 0.2)',
-              color: '#FFFFFF',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0,
-              padding: 0,
-            }}
-          >
-            <i className="bi bi-chevron-right" style={{ fontSize: '0.9rem' }}></i>
-          </button>
+
+          <main className="main-content" style={{ minHeight: 'auto', paddingBottom: '28px' }}>
+            {activeView === 'wallet' && !isBlocked && <Wallet />}
+
+            {activeView === 'leaderboard' && <Leaderboard />}
+
+            {activeView === 'earnings' && <Earnings />}
+
+            {activeView === 'earningZone' && (
+              <EarningZone
+                onBack={() =>
+                  navigateViewBack({
+                    activeView: 'home',
+                    selectedGame: null,
+                    profileSubView: null,
+                    initialSelectedTournamentId: null,
+                    initialModalType: null,
+                  })
+                }
+              />
+            )}
+
+            {activeView === 'profile' && profileSubView === null && (
+              <Profile
+                onOpenPolicy={handleOpenPolicy}
+                onOpenMatchHistory={openHistoryModal}
+                onLogout={() => {
+                  if (confirm('Are you sure you want to logout?')) {
+                    auth.signOut();
+                  }
+                }}
+                onNavigateToView={(view) =>
+                  navigateToSnapshot({
+                    activeView: 'profile',
+                    selectedGame: null,
+                    profileSubView: view,
+                    initialSelectedTournamentId: null,
+                    initialModalType: null,
+                  })
+                }
+              />
+            )}
+
+            {activeView === 'profile' && profileSubView === 'earningZone' && (
+              <EarningZone
+                onBack={() =>
+                  navigateViewBack({
+                    activeView: 'profile',
+                    selectedGame: null,
+                    profileSubView: null,
+                    initialSelectedTournamentId: null,
+                    initialModalType: null,
+                  })
+                }
+              />
+            )}
+
+            {activeView === 'profile' && profileSubView === 'lanTournaments' && (
+              <LanTournaments
+                onBack={() =>
+                  navigateViewBack({
+                    activeView: 'profile',
+                    selectedGame: null,
+                    profileSubView: null,
+                    initialSelectedTournamentId: null,
+                    initialModalType: null,
+                  })
+                }
+              />
+            )}
+
+            {activeView === 'profile' && profileSubView === 'banned' && (
+              <BannedPlayers
+                onBack={() =>
+                  navigateViewBack({
+                    activeView: 'profile',
+                    selectedGame: null,
+                    profileSubView: null,
+                    initialSelectedTournamentId: null,
+                    initialModalType: null,
+                  })
+                }
+              />
+            )}
+
+            {activeView === 'game' && selectedGame && (
+              <Tournaments
+                gameId={selectedGame.id}
+                gameName={selectedGame.name}
+                initialSelectedTournamentId={initialSelectedTournamentId}
+                initialModalType={initialModalType}
+                onOpenChat={(tId, tName) => openChatModal({ id: tId, name: tName })}
+                onBack={() =>
+                  navigateViewBack({
+                    activeView: 'home',
+                    selectedGame: null,
+                    profileSubView: null,
+                    initialSelectedTournamentId: null,
+                    initialModalType: null,
+                  })
+                }
+              />
+            )}
+          </main>
         </div>
       )}
-
-      {/* Main viewport */}
-      <main className="main-content" style={isBlocked ? { paddingTop: '12px' } : undefined}>
-        {/* Global Announcement Alert Banner */}
-        {settings.announcementText && activeView === 'home' && (
-          <div className="alert alert-warning py-2 px-3 small mb-3 border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
-            <i className="bi bi-megaphone-fill text-dark animate-pulse"></i>
-            <Marquee className="text-dark fw-semibold m-0" scrollamount="4">
-              {settings.announcementText}
-            </Marquee>
-          </div>
-        )}
-
-        {activeView === 'home' && (
-          <Home 
-            onSelectGame={handleSelectGame}
-            onViewTournamentDetails={(tId, gId, gName) => {
-              navigateToSnapshot({
-                activeView: 'game',
-                selectedGame: { id: gId, name: gName },
-                profileSubView: null,
-                initialSelectedTournamentId: tId,
-                initialModalType: 'rules',
-              });
-            }}
-            onOpenChat={(tId, tName) => openChatModal({ id: tId, name: tName })}
-            onOpenPlayers={(tId, _tName, gId, gName) => {
-              navigateToSnapshot({
-                activeView: 'game',
-                selectedGame: { id: gId, name: gName },
-                profileSubView: null,
-                initialSelectedTournamentId: tId,
-                initialModalType: 'players',
-              });
-            }}
-            onOpenIdPass={(tId, gId, gName) => {
-              navigateToSnapshot({
-                activeView: 'game',
-                selectedGame: { id: gId, name: gName },
-                profileSubView: null,
-                initialSelectedTournamentId: tId,
-                initialModalType: 'idpass',
-              });
-            }}
-            onNavigateTab={(tab) => {
-              if (isBlocked && tab === 'wallet') return;
-              navigateToSnapshot({
-                activeView: tab,
-                selectedGame: null,
-                profileSubView: null,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              });
-            }}
-          />
-        )}
-
-
-        {activeView === 'wallet' && !isBlocked && <Wallet />}
-
-        {activeView === 'leaderboard' && <Leaderboard />}
-
-        {activeView === 'earnings' && <Earnings />}
-
-        {activeView === 'earningZone' && (
-          <EarningZone
-            onBack={() =>
-              navigateViewBack({
-                activeView: 'home',
-                selectedGame: null,
-                profileSubView: null,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              })
-            }
-          />
-        )}
-
-        {activeView === 'profile' && profileSubView === null && (
-          <Profile 
-            onOpenPolicy={handleOpenPolicy}
-            onOpenMatchHistory={openHistoryModal}
-            onLogout={() => {
-              if (confirm('Are you sure you want to logout?')) {
-                auth.signOut();
-              }
-            }}
-            onNavigateToView={(view) =>
-              navigateToSnapshot({
-                activeView: 'profile',
-                selectedGame: null,
-                profileSubView: view,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              })
-            }
-          />
-        )}
-
-        {activeView === 'profile' && profileSubView === 'earningZone' && (
-          <EarningZone
-            onBack={() =>
-              navigateViewBack({
-                activeView: 'profile',
-                selectedGame: null,
-                profileSubView: null,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              })
-            }
-          />
-        )}
-
-        {activeView === 'profile' && profileSubView === 'lanTournaments' && (
-          <LanTournaments
-            onBack={() =>
-              navigateViewBack({
-                activeView: 'profile',
-                selectedGame: null,
-                profileSubView: null,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              })
-            }
-          />
-        )}
-
-        {activeView === 'profile' && profileSubView === 'banned' && (
-          <BannedPlayers
-            onBack={() =>
-              navigateViewBack({
-                activeView: 'profile',
-                selectedGame: null,
-                profileSubView: null,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              })
-            }
-          />
-        )}
-
-        {activeView === 'game' && selectedGame && (
-          <Tournaments 
-            gameId={selectedGame.id}
-            gameName={selectedGame.name}
-            initialSelectedTournamentId={initialSelectedTournamentId}
-            initialModalType={initialModalType}
-            onOpenChat={(tId, tName) => openChatModal({ id: tId, name: tName })}
-            onBack={() =>
-              navigateViewBack({
-                activeView: 'home',
-                selectedGame: null,
-                profileSubView: null,
-                initialSelectedTournamentId: null,
-                initialModalType: null,
-              })
-            }
-          />
-        )}
-      </main>
-
-      {/* Bottom Nav Bar */}
-      <BottomNav 
-        activeSection={activeSectionMap[activeView] || 'home-section'}
-        onSelectSection={(section) => {
-          const tab = reverseSectionMap[section] || 'home';
-          if (isBlocked && tab === 'wallet') return;
-          navigateToSnapshot({
-            activeView: tab,
-            selectedGame: null,
-            profileSubView: null,
-            initialSelectedTournamentId: null,
-            initialModalType: null,
-          });
-        }}
-      />
 
       {/* OVERLAY: Real-time Tournament Chat Room */}
       {activeChat && (
@@ -1053,7 +970,7 @@ const PlayerApp: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </LandscapeShell>
   );
 };
 

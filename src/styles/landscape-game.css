@@ -1,0 +1,472 @@
+/* Always-Landscape Game Stage & Lobby HUD Styles */
+
+body.landscape-user-mode {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  background-color: #06060c !important;
+}
+
+.landscape-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #06060c;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Force-rotate portrait viewports into horizontal landscape mode */
+@media (orientation: portrait) {
+  .landscape-stage {
+    width: 100dvh;
+    height: 100vw;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center center;
+  }
+}
+
+.landscape-lobby-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0a0812;
+  font-family: 'GFF Devanagari', 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+.landscape-lobby-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+}
+
+/* Subtle vignette so the top-left HUD pops clearly against hangar sky */
+.landscape-lobby-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+      ellipse at center,
+      transparent 48%,
+      rgba(5, 4, 12, 0.42) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 6, 18, 0.32) 0%,
+      transparent 22%,
+      transparent 82%,
+      rgba(6, 5, 14, 0.45) 100%
+    );
+  pointer-events: none;
+}
+
+/* ============================================================
+   TOP-LEFT GAME HUD BAR
+   ============================================================ */
+.landscape-topleft-hud {
+  --hud-h: clamp(40px, 7.2vmin, 54px);
+  position: absolute;
+  top: clamp(8px, 1.8vmin, 14px);
+  left: clamp(10px, 2vmin, 20px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--hud-h);
+  max-width: calc(100% - clamp(20px, 4vmin, 40px));
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+}
+
+/* Square Avatar Frame (0px radius, crisp white border) */
+.hud-avatar-btn {
+  position: relative;
+  width: var(--hud-h);
+  height: var(--hud-h);
+  padding: 0;
+  margin: 0;
+  border: 2px solid #ffffff;
+  border-radius: 0;
+  background: #141724;
+  overflow: visible;
+  cursor: pointer;
+  flex-shrink: 0;
+  z-index: 2;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.hud-avatar-btn:hover,
+.hud-avatar-btn:active {
+  filter: brightness(1.08);
+}
+
+.hud-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.hud-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: calc(var(--hud-h) * 0.42);
+}
+
+/* Bottom-left small veteran trophy hexagon plate on avatar */
+.hud-veteran-badge {
+  position: absolute;
+  left: -3px;
+  bottom: -2px;
+  width: calc(var(--hud-h) * 0.4);
+  height: calc(var(--hud-h) * 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #4b5563 0%, #1f2937 100%);
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  box-shadow: inset 0 0 0 1px rgba(226, 232, 240, 0.65);
+  pointer-events: none;
+}
+
+/* Bottom-right level tag on avatar */
+.hud-level-pill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: calc(var(--hud-h) * 0.4);
+  padding: 0 3px;
+  height: calc(var(--hud-h) * 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 18, 0.85);
+  color: #ffffff;
+  font-size: calc(var(--hud-h) * 0.22);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Profile Banner Strip immediately right of avatar */
+.hud-banner-btn {
+  position: relative;
+  width: clamp(148px, 23vw, 224px);
+  height: var(--hud-h);
+  padding: 0 clamp(6px, 0.9vw, 10px) 4px clamp(6px, 0.9vw, 9px);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  text-align: left;
+  background: linear-gradient(
+    115deg,
+    #3d140c 0%,
+    #9c2f0c 26%,
+    #f97316 52%,
+    #ea580c 68%,
+    #581c0c 100%
+  );
+  transition: filter 0.14s ease;
+}
+
+.hud-banner-btn:hover {
+  filter: brightness(1.06);
+}
+
+.hud-banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* Subtle fiery sheen + readability scrim over banner */
+.hud-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      90deg,
+      rgba(12, 10, 18, 0.72) 0%,
+      rgba(12, 10, 18, 0.42) 55%,
+      rgba(12, 10, 18, 0.3) 100%
+    ),
+    radial-gradient(circle at 46% 52%, rgba(251, 146, 60, 0.24), transparent 58%);
+  pointer-events: none;
+}
+
+.hud-banner-text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+
+.hud-banner-name {
+  color: #ffffff;
+  font-size: calc(var(--hud-h) * 0.27);
+  font-weight: 700;
+  line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.hud-banner-subtitle {
+  color: rgba(248, 250, 252, 0.9);
+  font-size: calc(var(--hud-h) * 0.21);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.hud-banner-shield {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65));
+}
+
+/* Thin XP progress bar pinned along the bottom edge of avatar/banner seam */
+.hud-xp-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(10, 10, 16, 0.72);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hud-xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d1d5db 0%, #ffffff 100%);
+  transition: width 0.35s ease;
+}
+
+/* Slanted Translucent Currency & Status Rail */
+.hud-currency-rail {
+  height: calc(var(--hud-h) - 3px);
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(10px, 1.7vw, 22px);
+  padding: 0 clamp(22px, 2.8vw, 34px) 0 clamp(10px, 1.4vw, 18px);
+  background: linear-gradient(
+    90deg,
+    rgba(20, 16, 38, 0.88) 0%,
+    rgba(30, 24, 52, 0.82) 72%,
+    rgba(24, 20, 44, 0.72) 100%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.hud-rail-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(4px, 0.6vw, 7px);
+  padding: 2px 3px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.hud-rail-item:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+
+.hud-rail-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.hud-rail-value {
+  font-size: calc(var(--hud-h) * 0.31);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.hud-diamond-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hud-orange-dot {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  width: 5px;
+  height: 5px;
+  background: #f97316;
+  border-radius: 1px;
+  box-shadow: 0 0 6px rgba(249, 115, 22, 0.85);
+}
+
+.hud-prime-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-prime-level {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 2px;
+  color: #ffffff;
+  font-size: calc(var(--hud-h) * 0.27);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.hud-download-circle {
+  width: calc(var(--hud-h) * 0.56);
+  height: calc(var(--hud-h) * 0.56);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Sprite atlas renderer (7 horizontal 96x96 slots in hud_atlas.png) */
+.hud-sprite {
+  display: inline-block;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  background-size: 700% 100%;
+  pointer-events: none;
+}
+
+/* Lightweight status toast for non-navigated HUD controls */
+.hud-toast-pill {
+  position: absolute;
+  top: calc(clamp(8px, 1.8vmin, 14px) + clamp(40px, 7.2vmin, 54px) + 10px);
+  left: clamp(10px, 2vmin, 20px);
+  z-index: 35;
+  padding: 6px 12px;
+  background: rgba(15, 13, 28, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+/* Legacy subview container inside Always-Landscape stage */
+.landscape-subview-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--primary-bg, #0f172a);
+  color: var(--text-primary, #e2e8f0);
+}
+
+.landscape-subview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(22, 32, 51, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.landscape-back-lobby-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Compact ban notice in lobby mode */
+.landscape-ban-chip {
+  position: absolute;
+  top: clamp(8px, 1.8vmin, 14px);
+  right: clamp(10px, 2vmin, 20px);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(220, 38, 38, 0.92);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.45);
+}
