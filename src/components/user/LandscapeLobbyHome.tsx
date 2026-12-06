@@ -70,9 +70,11 @@ const MODE_SLOT = {
   SWITCH: 3,
   PROTECT_BG: 4,
   TIPS_GOLD_BG: 5,
+  STAR_GOLD: 6,
+  STAR_GREY: 7,
 } as const;
 
-const TOTAL_MODE_SLOTS = 6;
+const TOTAL_MODE_SLOTS = 8;
 
 const ModeSprite: React.FC<HudSpriteProps> = ({ slot, width, height, label }) => (
   <span
@@ -370,6 +372,13 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         />
         <div className="game-panel-scrim" aria-hidden="true" />
 
+        {variant === 'compact' && (
+          <div className="game-panel-top-strip">
+            <span className="game-panel-top-dot" aria-hidden="true" />
+            <span>{matchCount > 0 ? `${matchCount} Live Matches` : 'Duel of Honor'}</span>
+          </div>
+        )}
+
         {variant === 'large' ? (
           <div className="game-panel-large-overlay">
             <div className="game-panel-meta-left">
@@ -390,17 +399,26 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
             <div className="game-panel-meta-right">
               <ModeSprite
                 slot={shieldSlot}
-                width="clamp(28px, 4.4cqh, 46px)"
-                height="clamp(32px, 5cqh, 52px)"
+                width="calc(var(--grid-h) * 0.22)"
+                height="calc(var(--grid-h) * 0.25)"
                 label="Rank emblem"
               />
+              {idx > 0 && (
+                <div className="game-panel-stars" aria-hidden="true">
+                  {[0, 1, 2, 3, 4].map((sIdx) => (
+                    <ModeSprite
+                      key={sIdx}
+                      slot={sIdx < 3 ? MODE_SLOT.STAR_GOLD : MODE_SLOT.STAR_GREY}
+                      width="clamp(9px, 1.5cqh, 13px)"
+                      label="Rank star"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ) : (
           <div className="game-panel-compact-overlay">
-            {matchCount > 0 && (
-              <span className="game-panel-live-chip">{matchCount} Matches</span>
-            )}
             <span className="game-panel-title game-panel-title-sm">{game.name}</span>
           </div>
         )}
@@ -408,11 +426,11 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         {/* Bottom Dark Footer matching reference game cards */}
         <div className="game-panel-footer">
           <span className="game-panel-mode-pill">
-            <span>Enter</span>
+            <span>{matchCount > 0 ? `${matchCount} Matches` : 'Matches'}</span>
             <ModeSprite
               slot={MODE_SLOT.SWITCH}
-              width="clamp(10px, 1.4cqh, 15px)"
-              height="clamp(8px, 1.1cqh, 12px)"
+              width="clamp(10px, 1.5cqh, 14px)"
+              height="clamp(8px, 1.2cqh, 11px)"
               label="Select"
             />
           </span>
@@ -427,13 +445,13 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
                   backgroundPosition: `${(MODE_SLOT.PROTECT_BG / (TOTAL_MODE_SLOTS - 1)) * 100}% 0%`,
                 }}
               >
-                {matchCount > 0 ? 'Active ^' : 'Ready ^'}
+                Protecting &and;
               </span>
             )}
             <span className="game-panel-help-box" aria-hidden="true">
               <ModeSprite
                 slot={MODE_SLOT.QUESTION}
-                width="clamp(9px, 1.2cqh, 13px)"
+                width="clamp(9px, 1.3cqh, 12px)"
                 label="Info"
               />
             </span>

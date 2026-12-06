@@ -648,14 +648,15 @@ body.landscape-user-mode {
 }
 
 /* ============================================================
-   CENTER-RIGHT SWIPEABLE GAME SELECTION PANELS
+   CENTER-RIGHT SWIPEABLE GAME SELECTION PANELS (1:1 Squares + 1.7:1 Stacked Pairs)
    ============================================================ */
 .landscape-games-area {
+  --grid-h: clamp(168px, 58cqh, 300px);
   position: absolute;
-  left: calc(var(--hud-left) + var(--hud-h) + var(--hud-banner-w) + clamp(12px, 2cqw, 26px));
+  left: calc(var(--hud-left) + var(--hud-h) + var(--hud-banner-w) + clamp(14px, 2.2cqw, 28px));
   right: clamp(10px, 2cqw, 24px);
-  top: calc(var(--hud-top) + var(--hud-h) + clamp(10px, 2.2cqh, 22px));
-  bottom: clamp(12px, 3.8cqh, 30px);
+  top: calc(var(--hud-top) + var(--hud-h) + clamp(12px, 3cqh, 28px));
+  height: var(--grid-h);
   z-index: 25;
   display: flex;
   align-items: stretch;
@@ -666,7 +667,7 @@ body.landscape-user-mode {
   height: 100%;
   display: flex;
   align-items: stretch;
-  gap: clamp(6px, 1.1cqw, 12px);
+  gap: clamp(6px, 0.9cqw, 10px);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
@@ -686,24 +687,26 @@ body.landscape-user-mode {
 }
 
 .game-panel-large {
-  flex: 0 0 clamp(148px, 27cqw, 252px);
-  height: 100%;
+  flex: 0 0 var(--grid-h);
+  width: var(--grid-h);
+  height: var(--grid-h);
   scroll-snap-align: start;
 }
 
 .game-panel-stack-col {
-  flex: 0 0 clamp(134px, 23cqw, 218px);
-  height: 100%;
+  flex: 0 0 calc(var(--grid-h) * 0.85);
+  width: calc(var(--grid-h) * 0.85);
+  height: var(--grid-h);
   display: grid;
   grid-template-rows: 1fr 1fr;
-  gap: clamp(6px, 1.2cqh, 10px);
+  gap: clamp(5px, 1.2cqh, 9px);
   scroll-snap-align: start;
 }
 
 .game-panel-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   background: #0c0b16;
   cursor: pointer;
   display: flex;
@@ -714,7 +717,7 @@ body.landscape-user-mode {
 }
 
 .game-panel-card:hover {
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.88);
 }
 
 .game-panel-featured {
@@ -732,7 +735,7 @@ body.landscape-user-mode {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 42%;
   pointer-events: none;
 }
 
@@ -741,12 +744,36 @@ body.landscape-user-mode {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(6, 6, 14, 0.1) 0%,
-    rgba(6, 6, 14, 0.22) 52%,
-    rgba(6, 6, 14, 0.88) 88%,
+    rgba(6, 6, 14, 0.08) 0%,
+    rgba(6, 6, 14, 0.16) 52%,
+    rgba(6, 6, 14, 0.84) 86%,
     rgba(6, 6, 14, 0.96) 100%
   );
   pointer-events: none;
+}
+
+.game-panel-top-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 2px 6px;
+  background: rgba(8, 9, 18, 0.72);
+  color: rgba(248, 250, 252, 0.92);
+  font-size: clamp(7.5px, 1.35cqh, 10px);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.game-panel-top-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
 }
 
 .game-panel-large-overlay {
@@ -770,10 +797,10 @@ body.landscape-user-mode {
 
 .game-panel-season {
   color: #facc15;
-  font-size: clamp(12px, 2.8cqh, 20px);
+  font-size: clamp(14px, 3.6cqh, 22px);
   font-weight: 800;
   line-height: 1;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
 }
 
 .game-panel-new-badge {
@@ -791,7 +818,16 @@ body.landscape-user-mode {
 .game-panel-meta-right {
   flex-shrink: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 2px;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+}
+
+.game-panel-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
 }
 
 .game-panel-compact-overlay {
@@ -804,18 +840,9 @@ body.landscape-user-mode {
   gap: 2px;
 }
 
-.game-panel-live-chip {
-  padding: 1px 5px;
-  background: rgba(245, 158, 11, 0.92);
-  color: #0f172a;
-  font-size: clamp(7px, 1.3cqh, 10px);
-  font-weight: 800;
-  line-height: 1.2;
-}
-
 .game-panel-title {
   color: #ffffff;
-  font-size: clamp(11px, 2.3cqh, 17px);
+  font-size: clamp(12px, 2.5cqh, 18px);
   font-weight: 700;
   line-height: 1.15;
   text-transform: uppercase;
@@ -823,24 +850,24 @@ body.landscape-user-mode {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
 }
 
 .game-panel-title-sm {
-  font-size: clamp(10px, 1.95cqh, 14px);
+  font-size: clamp(10.5px, 2.1cqh, 14.5px);
 }
 
 .game-panel-footer {
   position: relative;
   z-index: 2;
-  height: clamp(22px, 4.4cqh, 30px);
-  padding: 0 clamp(6px, 0.9cqw, 10px);
-  background: rgba(10, 10, 18, 0.9);
+  height: clamp(22px, 4.4cqh, 28px);
+  padding: 0 clamp(5px, 0.8cqw, 9px);
+  background: rgba(10, 10, 18, 0.92);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -849,8 +876,8 @@ body.landscape-user-mode {
   align-items: center;
   gap: 5px;
   padding: 1px 6px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
   font-size: clamp(8px, 1.45cqh, 11px);
   font-weight: 600;
   line-height: 1.25;
@@ -874,7 +901,7 @@ body.landscape-user-mode {
 .game-panel-help-box {
   width: clamp(14px, 2.4cqh, 18px);
   height: clamp(14px, 2.4cqh, 18px);
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -884,7 +911,7 @@ body.landscape-user-mode {
   display: inline-block;
   flex-shrink: 0;
   background-repeat: no-repeat;
-  background-size: 600% 100%;
+  background-size: 800% 100%;
   pointer-events: none;
 }
 
