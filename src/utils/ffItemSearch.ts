@@ -183,6 +183,43 @@ export function searchFfItems(
   return scored.slice(0, limit).map((x) => x.item);
 }
 
+export function getAllHeadpicAvatars(catalog: CatalogCache): FfSearchResult[] {
+  const results: FfSearchResult[] = [];
+  const seenIds = new Set<string>();
+
+  for (const raw of catalog.items) {
+    const itemType = (raw.itemType || '').trim().toUpperCase();
+    const collectionType = (raw.collectionType || '').trim().toUpperCase();
+    if (itemType !== 'COLLECTION' || collectionType !== 'HEADPIC') continue;
+
+    const itemID = raw.itemID != null ? String(raw.itemID).trim() : '';
+    if (!itemID || seenIds.has(itemID)) continue;
+    seenIds.add(itemID);
+
+    const icon = (raw.icon || '').trim();
+    const hasRealIcon = Boolean(icon && icon.toLowerCase() !== 'unname');
+    if (!hasRealIcon && !catalog.cdnMap.has(itemID)) continue;
+
+    const candidateUrls = resolveCandidateUrls(raw, catalog.cdnMap, catalog.pngsSet);
+    if (candidateUrls.length === 0) continue;
+
+    const name = (raw.description || '').trim() || `Avatar ${itemID}`;
+    const subtitle = (raw.description2 || '').trim();
+
+    results.push({
+      itemID,
+      name,
+      subtitle,
+      itemType,
+      rarity: raw.Rare || 'NONE',
+      icon,
+      candidateUrls,
+    });
+  }
+
+  return results;
+}
+
 export function buildExternalItemSearchUrls(query: string) {
   const encoded = encodeURIComponent(query.trim()).replace(/%20/g, '+');
   const suffix = encoded ? `?q=${encoded}` : '';
