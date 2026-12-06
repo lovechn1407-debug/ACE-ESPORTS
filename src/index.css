@@ -2277,7 +2277,7 @@ body.footer-style-floating .bottom-nav {
 .avatar-preset-item {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: 0px;
   border: 2px solid var(--border-color);
   background: var(--primary-bg);
   overflow: hidden;
@@ -4549,7 +4549,7 @@ body.theme-emerald {
 .wa-sender-avatar {
   width: 28px;
   height: 28px;
-  border-radius: 0px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4564,6 +4564,8 @@ body.theme-emerald {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.25);
+  transform-origin: center;
 }
 
 /* Bubble */

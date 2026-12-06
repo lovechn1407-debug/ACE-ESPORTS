@@ -723,7 +723,6 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
         style={{
           width: size,
           height: size,
-          borderRadius: 0,
           fontSize: size >= 36 ? '0.82rem' : '0.72rem',
           backgroundColor: color
         }}
