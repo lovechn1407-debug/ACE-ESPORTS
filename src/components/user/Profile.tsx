@@ -684,9 +684,11 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             )}
 
             {selectedAvatar && (
-              <button className="avatar-save-btn" onClick={handleSaveAvatar} disabled={avatarSaving}>
-                {avatarSaving ? <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</> : <><i className="bi bi-check-circle-fill me-2"></i>Use This Avatar</>}
-              </button>
+              <div className="avatar-save-sticky">
+                <button className="avatar-save-btn" onClick={handleSaveAvatar} disabled={avatarSaving}>
+                  {avatarSaving ? <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</> : <><i className="bi bi-check-circle-fill me-2"></i>Use This Avatar</>}
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -731,9 +733,11 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             )}
 
             {selectedBanner && (
-              <button className="avatar-save-btn" onClick={handleSaveBanner} disabled={bannerSaving}>
-                {bannerSaving ? <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</> : <><i className="bi bi-check-circle-fill me-2"></i>Use This Banner</>}
-              </button>
+              <div className="avatar-save-sticky">
+                <button className="avatar-save-btn" onClick={handleSaveBanner} disabled={bannerSaving}>
+                  {bannerSaving ? <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</> : <><i className="bi bi-check-circle-fill me-2"></i>Use This Banner</>}
+                </button>
+              </div>
             )}
           </div>
         </div>

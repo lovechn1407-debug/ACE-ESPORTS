@@ -490,7 +490,15 @@ const AdminImageLibrary: React.FC = () => {
                     <span>No images uploaded in {sec.title} yet.</span>
                   </div>
                 ) : (
-                  <div className={`grid gap-3 ${sec.gridClass}`}>
+                  <div
+                    className={`grid gap-3 ${sec.gridClass} ${
+                      sec.key === 'avatars'
+                        ? activeFilter === 'avatars'
+                          ? 'max-h-[520px] overflow-y-auto pr-1'
+                          : 'max-h-[380px] overflow-y-auto pr-1'
+                        : ''
+                    }`}
+                  >
                     {sec.items.map((img) => (
                       <div
                         key={img.id}
@@ -499,6 +507,8 @@ const AdminImageLibrary: React.FC = () => {
                         <img
                           src={img.url}
                           alt={sec.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                         <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/70 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
