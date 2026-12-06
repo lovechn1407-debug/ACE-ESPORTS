@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { updateProfile } from 'firebase/auth';
 import { ref, get, update } from 'firebase/database';
 import { db } from '../../firebase';
@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useBackModal } from '../../hooks/useBackNav';
 import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
+import profileCardBg from '../../assets/profile_card_bg.webp';
 
 interface ProfileProps {
   onOpenPolicy: (type: 'privacy' | 'terms' | 'refund' | 'fairPlay' | 'refer') => void;
@@ -52,6 +53,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
   const [bannerSaving, setBannerSaving] = useState(false);
   const [bannerLibrary, setBannerLibrary] = useState<{ id: string; url: string }[]>([]);
   const [bannerLibraryLoading, setBannerLibraryLoading] = useState(false);
+  const [bannerError, setBannerError] = useState(false);
 
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
@@ -107,6 +109,18 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
       await update(ref(db, `users/${currentUser.uid}`), { bannerURL: selectedBanner });
       bannerPickerModal.close();
       setSelectedBanner(null);
+    } catch (err: any) { alert('Failed: ' + err.message); }
+    finally { setBannerSaving(false); }
+  };
+
+  const handleResetDefaultBanner = async () => {
+    if (!currentUser) return;
+    setBannerSaving(true);
+    try {
+      await update(ref(db, `users/${currentUser.uid}`), { bannerURL: null });
+      bannerPickerModal.close();
+      setSelectedBanner(null);
+      setBannerError(false);
     } catch (err: any) { alert('Failed: ' + err.message); }
     finally { setBannerSaving(false); }
   };
@@ -177,7 +191,11 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
   };
 
   const bannerURL = (userProfile as any)?.bannerURL || null;
-  const hasCustomBanner = Boolean(bannerURL);
+  const hasCustomBanner = Boolean(bannerURL) && !bannerError;
+
+  useEffect(() => {
+    setBannerError(false);
+  }, [bannerURL]);
 
   return (
     <section className="section pb-3 pt-0">
@@ -193,18 +211,42 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             marginRight: '-15px',
             marginTop: '-15px',
             aspectRatio: '1024 / 408',
-            backgroundImage: hasCustomBanner
-              ? `linear-gradient(135deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.35) 100%), url(${bannerURL})`
-              : `url('/images/profile_card_bg.webp')`,
-            backgroundSize: hasCustomBanner ? 'cover, cover' : '100% 100%',
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'center',
+            backgroundColor: '#1E202E',
             borderRadius: '0px',
             overflow: 'visible',
             boxShadow: 'none',
             border: 'none'
           }}
         >
+          <img
+            src={hasCustomBanner ? bannerURL : profileCardBg}
+            alt="Profile Card Background"
+            onError={() => {
+              if (hasCustomBanner) setBannerError(true);
+            }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: hasCustomBanner ? 'cover' : 'fill',
+              display: 'block',
+              pointerEvents: 'none',
+              userSelect: 'none',
+              zIndex: 0
+            }}
+          />
+          {hasCustomBanner && (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.35) 100%)',
+                pointerEvents: 'none',
+                zIndex: 1
+              }}
+            />
+          )}
           {/* Banner Edit Button - Top Left inset of Card */}
           <button
             onClick={openBannerPicker}
@@ -354,6 +396,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               position: 'absolute',
               left: '31%',
               top: '27%',
+              zIndex: 5,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
@@ -389,6 +432,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               position: 'absolute',
               left: '31%',
               top: '46%',
+              zIndex: 5,
               fontSize: 'clamp(0.7rem, 2.7vw, 0.9rem)',
               color: hasCustomBanner ? '#E2E8F0' : '#334155',
               textShadow: hasCustomBanner ? '0 1px 3px rgba(0,0,0,0.75)' : 'none',
@@ -408,6 +452,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               position: 'absolute',
               left: '31%',
               top: '61%',
+              zIndex: 5,
               fontWeight: 800,
               fontSize: 'clamp(0.85rem, 3.4vw, 1.15rem)',
               color: '#FFB300',
@@ -428,6 +473,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               position: 'absolute',
               right: '4%',
               bottom: '3%',
+              zIndex: 5,
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
@@ -711,6 +757,17 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             <button className="avatar-upload-btn" onClick={() => bannerFileRef.current?.click()}>
               <i className="bi bi-cloud-upload-fill me-2"></i>Upload Your Own Banner
             </button>
+
+            {bannerURL && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-warning w-100 mt-2"
+                onClick={handleResetDefaultBanner}
+                disabled={bannerSaving}
+              >
+                <i className="bi bi-arrow-counterclockwise me-1"></i>Use Default Profile Card
+              </button>
+            )}
 
             <div className="avatar-picker-divider"><span>or choose from library</span></div>
 
