@@ -3,10 +3,15 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
 import characterBg1 from '../../assets/landscape/character_bg1.png';
 import hudAtlasUrl from '../../assets/landscape/hud_atlas.png';
+import hudBgAtlasUrl from '../../assets/landscape/hud_bg_atlas.png';
+import lobbyBtnFrameUrl from '../../assets/landscape/lobby_btn_frame.png';
 
 interface LandscapeLobbyHomeProps {
-  onOpenProfile: () => void;
+  onOpenHome: () => void;
+  onOpenLeaderboard: () => void;
   onOpenWallet: () => void;
+  onOpenAccount: () => void;
+  onOpenFreeSpin: () => void;
   onOpenNotifications: () => void;
 }
 
@@ -19,9 +24,14 @@ const HUD_SLOT = {
   DOWNLOAD: 4,
   VETERAN: 5,
   GUILD_SHIELD: 6,
+  MENU_HOME: 7,
+  MENU_LEADERBOARD: 8,
+  MENU_WALLET: 9,
+  MENU_ACCOUNT: 10,
+  MENU_FREE_SPIN: 11,
 } as const;
 
-const TOTAL_HUD_SLOTS = 7;
+const TOTAL_HUD_SLOTS = 12;
 
 interface HudSpriteProps {
   slot: number;
@@ -45,8 +55,11 @@ const HudSprite: React.FC<HudSpriteProps> = ({ slot, width, height, label }) => 
 );
 
 const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
-  onOpenProfile,
+  onOpenHome,
+  onOpenLeaderboard,
   onOpenWallet,
+  onOpenAccount,
+  onOpenFreeSpin,
   onOpenNotifications,
 }) => {
   const { userProfile, isAdmin } = useAuth();
@@ -85,6 +98,52 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
     return () => window.clearTimeout(timer);
   }, [hudToast]);
 
+  const leftMenuItems: {
+    id: string;
+    label: string;
+    slot: number;
+    accent?: boolean;
+    dot?: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+  }[] = [
+    {
+      id: 'homepage',
+      label: 'HOMEPAGE',
+      slot: HUD_SLOT.MENU_HOME,
+      dot: true,
+      onClick: onOpenHome,
+    },
+    {
+      id: 'leaderboard',
+      label: 'LEADERBOARD',
+      slot: HUD_SLOT.MENU_LEADERBOARD,
+      onClick: onOpenLeaderboard,
+    },
+    {
+      id: 'wallet',
+      label: 'WALLET',
+      slot: HUD_SLOT.MENU_WALLET,
+      dot: !isBlocked,
+      disabled: isBlocked,
+      onClick: onOpenWallet,
+    },
+    {
+      id: 'account',
+      label: 'ACCOUNT',
+      slot: HUD_SLOT.MENU_ACCOUNT,
+      onClick: onOpenAccount,
+    },
+    {
+      id: 'freespin',
+      label: 'FREE SPIN',
+      slot: HUD_SLOT.MENU_FREE_SPIN,
+      accent: true,
+      dot: true,
+      onClick: onOpenFreeSpin,
+    },
+  ];
+
   return (
     <section className="landscape-lobby-root" aria-label="Game Lobby Homepage">
       {/* Full-bleed Homepage Arena Hangar Backdrop */}
@@ -94,17 +153,16 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         className="landscape-lobby-bg"
         draggable={false}
       />
-      <div className="landscape-lobby-vignette" aria-hidden="true" />
 
-      {/* Top-Left Player HUD Strip (matching topleft.jpg) */}
+      {/* Top-Left Player HUD Strip */}
       <div className="landscape-topleft-hud" role="region" aria-label="Player Status HUD">
         {/* Square Avatar with Veteran Crest + Level Tag */}
         <button
           type="button"
           className="hud-avatar-btn"
-          onClick={onOpenProfile}
-          title="Open Player Profile"
-          aria-label={`Open profile for ${displayName}`}
+          onClick={onOpenAccount}
+          title="Open Player Account"
+          aria-label={`Open account for ${displayName}`}
         >
           {avatarUrl && !avatarError ? (
             <img
@@ -132,12 +190,17 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
           </span>
         </button>
 
-        {/* Player Banner Plate (Avatar -> Username / Subtitle / Guild Shield / XP Track) */}
+        {/* Player Banner Plate (uses uploaded bannerURL or raw default eagle banner asset) */}
         <button
           type="button"
           className="hud-banner-btn"
-          onClick={onOpenProfile}
-          title="Customize Profile & Banner"
+          style={{
+            backgroundImage: `url(${hudBgAtlasUrl})`,
+            backgroundSize: '100% 200%',
+            backgroundPosition: '0% 100%',
+          }}
+          onClick={onOpenAccount}
+          title="Customize Account & Banner"
           aria-label="Profile banner"
         >
           {customBannerUrl && !bannerError && (
@@ -168,8 +231,15 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
           </div>
         </button>
 
-        {/* Slanted Translucent Currency & Pass Rail */}
-        <div className="hud-currency-rail">
+        {/* Slanted Currency & Pass Rail backed by raw HUD bar sprite */}
+        <div
+          className="hud-currency-rail"
+          style={{
+            backgroundImage: `url(${hudBgAtlasUrl})`,
+            backgroundSize: '100% 200%',
+            backgroundPosition: '0% 0%',
+          }}
+        >
           {/* Coins */}
           <button
             type="button"
@@ -260,6 +330,31 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Left-Edge Vertical Game Menu (Homepage, Leaderboard, Wallet, Account, Free Spin) */}
+      <nav className="landscape-left-menu" aria-label="Lobby Navigation Menu">
+        {leftMenuItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            disabled={item.disabled}
+            onClick={item.onClick}
+            className={`left-menu-btn${item.accent ? ' left-menu-btn-gold' : ''}`}
+            style={{
+              borderImageSource: `url(${lobbyBtnFrameUrl})`,
+            }}
+            title={item.disabled ? 'Disabled: Account blocked' : item.label}
+          >
+            {item.dot && <span className="left-menu-dot" aria-hidden="true" />}
+            <HudSprite
+              slot={item.slot}
+              width="calc(var(--menu-btn-h) * 0.64)"
+              label={item.label}
+            />
+            <span className="left-menu-label">{item.label}</span>
+          </button>
+        ))}
+      </nav>
 
       {hudToast && (
         <div className="hud-toast-pill" role="status">

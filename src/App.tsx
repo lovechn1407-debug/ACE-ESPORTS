@@ -610,9 +610,10 @@ const PlayerApp: React.FC = () => {
 
       {activeView === 'home' ? (
         <LandscapeLobbyHome
-          onOpenProfile={() =>
+          onOpenHome={goToLobbyHome}
+          onOpenLeaderboard={() =>
             navigateToSnapshot({
-              activeView: 'profile',
+              activeView: 'leaderboard',
               selectedGame: null,
               profileSubView: null,
               initialSelectedTournamentId: null,
@@ -629,6 +630,24 @@ const PlayerApp: React.FC = () => {
               initialModalType: null,
             });
           }}
+          onOpenAccount={() =>
+            navigateToSnapshot({
+              activeView: 'profile',
+              selectedGame: null,
+              profileSubView: null,
+              initialSelectedTournamentId: null,
+              initialModalType: null,
+            })
+          }
+          onOpenFreeSpin={() =>
+            navigateToSnapshot({
+              activeView: 'earningZone',
+              selectedGame: null,
+              profileSubView: null,
+              initialSelectedTournamentId: null,
+              initialModalType: null,
+            })
+          }
           onOpenNotifications={openNotificationsModal}
         />
       ) : (
