@@ -36,7 +36,7 @@ body.landscape-user-mode {
   --hud-h: clamp(40px, 7.2vmin, 54px);
   --hud-banner-w: clamp(148px, 23vw, 224px);
   --hud-left: clamp(10px, 2vmin, 20px);
-  --hud-top: clamp(8px, 1.8vmin, 14px);
+  --hud-top: clamp(4px, 1.1vmin, 9px);
   position: relative;
   width: 100%;
   height: 100%;
@@ -280,16 +280,16 @@ body.landscape-user-mode {
   transition: width 0.35s ease;
 }
 
-/* Slanted Currency & Status Rail backed by raw FF_UI_Lobby HUD bar asset */
+/* Slanted Translucent Currency & Status Rail (homepage sky shows through) */
 .hud-currency-rail {
   height: calc(var(--hud-h) - 3px);
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: clamp(10px, 1.7vw, 22px);
-  padding: 0 clamp(22px, 2.8vw, 34px) 0 clamp(10px, 1.4vw, 18px);
-  background-color: rgba(18, 14, 30, 0.78);
-  background-repeat: no-repeat;
+  gap: clamp(9px, 1.5vw, 20px);
+  padding: 0 clamp(22px, 2.6vw, 32px) 0 clamp(10px, 1.3vw, 18px);
+  background: rgba(6, 6, 14, 0.44);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 }
 
@@ -387,22 +387,26 @@ body.landscape-user-mode {
 }
 
 /* ============================================================
-   TOP-RIGHT UTILITY BAR (Free Fire India Brand + Controls + Telemetry)
+   TOP-RIGHT UTILITY BAR (same height, spacing & dark opacity as Top-Left rail)
    ============================================================ */
 .landscape-topright-hud {
   position: absolute;
   top: var(--hud-top);
-  right: var(--hud-left);
+  right: 0;
   z-index: 30;
   height: calc(var(--hud-h) - 3px);
   display: inline-flex;
   align-items: center;
-  gap: clamp(7px, 1.3vw, 16px);
-  padding: 0 clamp(10px, 1.5vw, 18px) 0 clamp(18px, 2.5vw, 30px);
-  background-color: rgba(18, 14, 30, 0.78);
-  background-repeat: no-repeat;
+  gap: clamp(9px, 1.5vw, 20px);
+  padding: 0 clamp(10px, 2vmin, 20px) 0 clamp(22px, 2.6vw, 32px);
+  background: linear-gradient(
+    90deg,
+    rgba(6, 6, 14, 0.16) 0%,
+    rgba(6, 6, 14, 0.44) 24%,
+    rgba(6, 6, 14, 0.46) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%);
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
 }
 
 .topright-brand {
@@ -411,13 +415,12 @@ body.landscape-user-mode {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding-right: clamp(2px, 0.5vw, 6px);
   flex-shrink: 0;
 }
 
 .topright-logo-sprite {
-  width: clamp(66px, 9.2vw, 118px);
-  height: calc(var(--hud-h) * 0.46);
+  width: calc(var(--hud-h) * 2.15);
+  height: calc(var(--hud-h) * 0.52);
   background-repeat: no-repeat;
 }
 
@@ -431,7 +434,7 @@ body.landscape-user-mode {
 .india-bar-saffron,
 .india-bar-green {
   flex: 1;
-  height: calc(var(--hud-h) * 0.12);
+  height: calc(var(--hud-h) * 0.13);
   transform: skewX(-18deg);
 }
 
@@ -445,7 +448,7 @@ body.landscape-user-mode {
 
 .india-text {
   color: #ffffff;
-  font-size: calc(var(--hud-h) * 0.16);
+  font-size: calc(var(--hud-h) * 0.18);
   font-weight: 800;
   font-style: italic;
   letter-spacing: 0.18em;
@@ -453,7 +456,7 @@ body.landscape-user-mode {
 }
 
 .topright-icon-btn {
-  padding: 2px;
+  padding: 2px 3px;
 }
 
 .topright-orange-dot {

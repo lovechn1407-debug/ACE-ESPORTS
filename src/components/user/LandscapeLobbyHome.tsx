@@ -339,8 +339,8 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
           </div>
         </button>
 
-        {/* Slanted Currency & Pass Rail backed by raw HUD bar sprite */}
-        <div className="hud-currency-rail" style={getHudBgStyle(0)}>
+        {/* Translucent Dark Currency & Pass Rail (homepage bg shows subtly through) */}
+        <div className="hud-currency-rail">
           {/* Coins */}
           <button
             type="button"
@@ -435,7 +435,6 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
       {/* Top-Right Utility Bar (Free Fire India Brand + Guild / Friends / Mail / Settings / Wi-Fi & Battery) */}
       <div
         className="landscape-topright-hud"
-        style={getHudBgStyle(0)}
         role="region"
         aria-label="Lobby Quick Controls"
       >
@@ -459,7 +458,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         >
           <HudSprite
             slot={HUD_SLOT.TR_GUILD}
-            width="calc(var(--hud-h) * 0.48)"
+            width="calc(var(--hud-h) * 0.54)"
             label="Guild"
           />
           <span className="topright-orange-dot" aria-hidden="true" />
@@ -475,7 +474,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         >
           <HudSprite
             slot={HUD_SLOT.TR_FRIENDS}
-            width="calc(var(--hud-h) * 0.52)"
+            width="calc(var(--hud-h) * 0.54)"
             label="Friends"
           />
         </button>
@@ -490,7 +489,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         >
           <HudSprite
             slot={HUD_SLOT.TR_MAIL}
-            width="calc(var(--hud-h) * 0.5)"
+            width="calc(var(--hud-h) * 0.54)"
             label="Mail"
           />
           <span className="topright-orange-dot" aria-hidden="true" />
@@ -506,7 +505,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         >
           <HudSprite
             slot={HUD_SLOT.TR_SETTINGS}
-            width="calc(var(--hud-h) * 0.48)"
+            width="calc(var(--hud-h) * 0.54)"
             label="Settings"
           />
         </button>
@@ -520,8 +519,8 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
           <span style={{ opacity: isOnline ? 1 : 0.35, display: 'inline-flex' }}>
             <HudSprite
               slot={HUD_SLOT.TR_WIFI}
-              width="calc(var(--hud-h) * 0.34)"
-              height="calc(var(--hud-h) * 0.25)"
+              width="calc(var(--hud-h) * 0.42)"
+              height="calc(var(--hud-h) * 0.28)"
               label="Wi-Fi signal"
             />
           </span>
@@ -535,8 +534,8 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
             />
             <HudSprite
               slot={HUD_SLOT.TR_BATTERY}
-              width="calc(var(--hud-h) * 0.36)"
-              height="calc(var(--hud-h) * 0.24)"
+              width="calc(var(--hud-h) * 0.42)"
+              height="calc(var(--hud-h) * 0.27)"
               label="Battery"
             />
           </span>
