@@ -289,8 +289,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <div
             style={{
               position: 'absolute',
-              left: '7%',
-              top: '21%',
+              left: '8.5%',
+              top: '29%',
               width: '19.5%',
               height: '49%',
               zIndex: 5
@@ -309,7 +309,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                 justifyContent: 'center',
                 backgroundColor: '#1e293b',
                 border: '2px solid #0F172A',
-                borderRadius: '4px',
+                borderRadius: '0px',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
                 position: 'relative'
               }}
@@ -320,7 +320,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover'
+                  objectFit: 'cover',
+                  borderRadius: '0px'
                 }}
               />
 
@@ -401,14 +402,14 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             onClick={() => { setNewName(userProfile?.displayName || ''); editNameModal.open(); }}
             style={{
               position: 'absolute',
-              left: '31%',
-              top: '27%',
+              left: '37%',
+              top: '25%',
               zIndex: 5,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
               cursor: 'pointer',
-              maxWidth: '64%',
+              maxWidth: '59%',
               fontFamily: "'GFF Devanagari', 'Poppins', sans-serif"
             }}
             title="Click to edit name"
@@ -436,13 +437,13 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <div
             style={{
               position: 'absolute',
-              left: '31%',
-              top: '46%',
+              left: '37%',
+              top: '42%',
               zIndex: 5,
               fontSize: 'clamp(0.7rem, 2.7vw, 0.9rem)',
               color: '#334155',
               fontWeight: 600,
-              maxWidth: '64%',
+              maxWidth: '59%',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap'
@@ -455,8 +456,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <div
             style={{
               position: 'absolute',
-              left: '31%',
-              top: '61%',
+              left: '37%',
+              top: '56%',
               zIndex: 5,
               fontWeight: 800,
               fontSize: 'clamp(0.85rem, 3.4vw, 1.15rem)',
@@ -477,22 +478,21 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             style={{
               position: 'absolute',
               right: '4%',
-              bottom: '3%',
+              bottom: '19.5%',
               zIndex: 5,
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
               fontWeight: 900,
-              fontSize: 'clamp(0.68rem, 2.7vw, 0.9rem)',
-              color: '#F8FAFC',
-              textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.75)',
+              fontSize: 'clamp(0.68rem, 2.6vw, 0.88rem)',
+              color: '#0F172A',
               fontFamily: "'GFF Devanagari', 'Poppins', sans-serif",
               letterSpacing: '0.02em',
               lineHeight: 1.2
             }}
           >
             <span>PLAYED:{userProfile?.totalMatches || 0}</span>
-            <span style={{ color: '#FACC15' }}>WIN:{userProfile?.wonMatches || 0}</span>
+            <span>WIN:{userProfile?.wonMatches || 0}</span>
           </div>
         </div>
       ) : (
