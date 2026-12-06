@@ -4,7 +4,12 @@ import { db } from '../../firebase';
 import { Button, Card, Chip, SearchField, Separator, Skeleton, Spinner, Tabs } from '@heroui/react';
 import { Check, Copy, ExternalLink, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
-import { getAllHeadpicAvatars, loadFfItemCatalog, type FfSearchResult } from '../../utils/ffItemSearch';
+import {
+  getAllHeadpicAvatars,
+  isOtherSiteAvatarUrl,
+  loadFfItemCatalog,
+  type FfSearchResult,
+} from '../../utils/ffItemSearch';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 const HEADPIC_SOURCE_URL =
@@ -163,7 +168,21 @@ const AdminImageLibrary: React.FC = () => {
         fetchCategory('uploads/banners'),
         fetchCategory('uploads/profileBanners')
       ]);
-      setAvatarLibrary(avatars);
+
+      // Auto-clean any other-site avatar URLs (e.g. ShahGCreator / ff-item.netlify.app) previously stored
+      const invalidAvatars = avatars.filter((a) => isOtherSiteAvatarUrl(a.url));
+      const cleanAvatars = avatars.filter((a) => !isOtherSiteAvatarUrl(a.url));
+      if (invalidAvatars.length > 0) {
+        const removals: Record<string, null> = {};
+        for (const bad of invalidAvatars) {
+          removals[bad.id] = null;
+        }
+        update(ref(db, 'uploads/avatars'), removals).catch((err) =>
+          console.error('Failed removing other-site avatars:', err)
+        );
+      }
+
+      setAvatarLibrary(cleanAvatars);
       setBannerLibrary(banners);
       setProfileBanners(profBanners);
     } catch (err) {
@@ -195,7 +214,7 @@ const AdminImageLibrary: React.FC = () => {
   const refreshAvatarsOnly = useCallback(async () => {
     try {
       const avatars = await fetchCategory('uploads/avatars');
-      setAvatarLibrary(avatars);
+      setAvatarLibrary(avatars.filter((a) => !isOtherSiteAvatarUrl(a.url)));
     } catch (err) {
       console.error('Error refreshing avatars:', err);
     }

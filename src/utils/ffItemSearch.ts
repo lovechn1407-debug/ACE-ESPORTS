@@ -88,6 +88,40 @@ export async function loadFfItemCatalog(): Promise<CatalogCache> {
   return pendingPromise;
 }
 
+export function resolveItemId2OnlyUrls(
+  item: FfCatalogRawItem,
+  cdnMap: Map<string, string>,
+  pngsSet: Set<string>
+): string[] {
+  const urls: string[] = [];
+  const pushUnique = (u?: string) => {
+    if (u && !urls.includes(u)) urls.push(u);
+  };
+
+  const itemIdStr = item.itemID != null ? String(item.itemID).trim() : '';
+  const icon = (item.icon || '').trim();
+  const hasRealIcon = Boolean(icon && icon.toLowerCase() !== 'unname');
+
+  // Strictly 0xme.github.io/ItemID2 sources only (no ff-item.netlify.app / ShahGCreator)
+  if (itemIdStr) pushUnique(cdnMap.get(itemIdStr));
+
+  if (hasRealIcon && pngsSet.has(`${icon}.png`)) {
+    pushUnique(`${FF_PNG_BASE}${icon}.png`);
+  }
+
+  if (hasRealIcon) {
+    pushUnique(`${FF_PNG_BASE}${icon}.png`);
+    pushUnique(`${OBB_SPRITE_BASE}${icon}.png`);
+  }
+
+  return urls;
+}
+
+export function isOtherSiteAvatarUrl(url: string): boolean {
+  const lower = (url || '').toLowerCase();
+  return lower.includes('shahgcreator') || lower.includes('ff-item.netlify.app');
+}
+
 export function resolveCandidateUrls(
   item: FfCatalogRawItem,
   cdnMap: Map<string, string>,
@@ -154,7 +188,7 @@ export function searchFfItems(
     // Skip blank unnamed entries unless user searched explicitly by itemID
     if (!name && (!itemID || !itemID.toLowerCase().includes(q))) continue;
 
-    const candidateUrls = resolveCandidateUrls(raw, catalog.cdnMap, catalog.pngsSet);
+    const candidateUrls = resolveItemId2OnlyUrls(raw, catalog.cdnMap, catalog.pngsSet);
     if (candidateUrls.length === 0) continue;
 
     let score = 0;
@@ -200,7 +234,7 @@ export function getAllHeadpicAvatars(catalog: CatalogCache): FfSearchResult[] {
     const hasRealIcon = Boolean(icon && icon.toLowerCase() !== 'unname');
     if (!hasRealIcon && !catalog.cdnMap.has(itemID)) continue;
 
-    const candidateUrls = resolveCandidateUrls(raw, catalog.cdnMap, catalog.pngsSet);
+    const candidateUrls = resolveItemId2OnlyUrls(raw, catalog.cdnMap, catalog.pngsSet);
     if (candidateUrls.length === 0) continue;
 
     const name = (raw.description || '').trim() || `Avatar ${itemID}`;

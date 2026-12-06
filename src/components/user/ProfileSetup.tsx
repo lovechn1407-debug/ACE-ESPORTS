@@ -4,6 +4,7 @@ import { rawRef } from '../../firebase-database-wrapper';
 import { db, auth } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
 
 interface ProfileSetupProps {
   onSetupComplete: () => void;
@@ -121,7 +122,10 @@ const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSetupComplete }) => {
         // 2. Fetch avatars list
         const avatarSnap = await get(ref(db, 'uploads/avatars'));
         if (avatarSnap.exists()) {
-          setAvatars(Object.values(avatarSnap.val()) as string[]);
+          const clean = (Object.values(avatarSnap.val()) as string[]).filter(
+            (url) => Boolean(url) && !isOtherSiteAvatarUrl(url)
+          );
+          setAvatars(clean);
         }
       } catch (err) {
         console.error('Error loading setup configurations:', err);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { get, ref } from 'firebase/database';
 import { db } from '../firebase';
-import { getAllHeadpicAvatars, loadFfItemCatalog } from './ffItemSearch';
+import { getAllHeadpicAvatars, isOtherSiteAvatarUrl, loadFfItemCatalog } from './ffItemSearch';
 
 let cachedLibraryUrls: string[] | null = null;
 let pendingLibraryFetch: Promise<string[]> | null = null;
@@ -26,7 +26,7 @@ export async function fetchImageLibraryAvatars(): Promise<string[]> {
       if (snap.exists()) {
         const urls = Object.values(snap.val())
           .map((v) => (typeof v === 'string' ? v : (v as { url?: string })?.url || ''))
-          .filter(Boolean);
+          .filter((url) => Boolean(url) && !isOtherSiteAvatarUrl(url));
         if (urls.length > 0) {
           cachedLibraryUrls = urls;
           return urls;

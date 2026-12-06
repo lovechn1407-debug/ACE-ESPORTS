@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useBackModal } from '../../hooks/useBackNav';
+import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
 
 interface ProfileProps {
   onOpenPolicy: (type: 'privacy' | 'terms' | 'refund' | 'fairPlay' | 'refer') => void;
@@ -61,7 +62,11 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     try {
       const snap = await get(ref(db, 'uploads/avatars'));
       if (snap.exists()) {
-        setAvatarLibrary(Object.entries(snap.val()).map(([id, url]) => ({ id, url: url as string })));
+        setAvatarLibrary(
+          Object.entries(snap.val())
+            .map(([id, url]) => ({ id, url: url as string }))
+            .filter((item) => Boolean(item.url) && !isOtherSiteAvatarUrl(item.url))
+        );
       } else setAvatarLibrary([]);
     } catch (err) { console.error(err); }
     finally { setAvatarLibraryLoading(false); }
@@ -178,14 +183,14 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
       {/* ── Profile Header Card ── */}
       {usePremiumCard ? (
-        <div 
+        <div
           className="profile-premium-card mb-3 animate-pulse-slow"
           style={{
             position: 'relative',
             width: '100%',
             aspectRatio: '2.05 / 1',
-            backgroundImage: bannerURL 
-              ? `url('/images/profile_card_bg.webp'), url(${bannerURL})` 
+            backgroundImage: bannerURL
+              ? `url('/images/profile_card_bg.webp'), url(${bannerURL})`
               : `url('/images/profile_card_bg.webp')`,
             backgroundSize: '100% 179%, cover',
             backgroundRepeat: 'no-repeat, no-repeat',
@@ -228,7 +233,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           </button>
 
           {/* Avatar Helper Box (With overflow: visible to allow camera button and badge to lie half inside/outside) */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               left: '12.5%',
@@ -265,9 +270,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                   objectFit: 'cover'
                 }}
               />
-              
+
               {/* Camera Hover overlay indicator */}
-              <div 
+              <div
                 style={{
                   position: 'absolute',
                   inset: 0,
@@ -312,8 +317,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
             {/* Badge overlay - Lies half inside and half outside at bottom right corner */}
             {(userProfile as any)?.appliedBadgeUrl && (
-              <span 
-                className="badge-sweep-wrap" 
+              <span
+                className="badge-sweep-wrap"
                 data-effect={(userProfile as any).appliedBadgeEffect || 'light-sweep'}
                 style={{
                   position: 'absolute',
@@ -339,7 +344,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <input type="file" ref={bannerFileRef} style={{ display: 'none' }} accept="image/*" onChange={handleBannerUpload} />
 
           {/* Account Name with Edit Name icon at the end */}
-          <div 
+          <div
             onClick={() => { setNewName(userProfile?.displayName || ''); editNameModal.open(); }}
             style={{
               position: 'absolute',
@@ -354,7 +359,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             }}
             title="Click to edit name"
           >
-            <span 
+            <span
               style={{
                 fontWeight: 900,
                 fontSize: '1.45rem',
@@ -370,7 +375,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           </div>
 
           {/* Gmail ID */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               left: '42%',
@@ -388,7 +393,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           </div>
 
           {/* Won Amt */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               left: '42%',
@@ -408,7 +413,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           </div>
 
           {/* PLAYED:{N} */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               left: '11.5%',
@@ -424,7 +429,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           </div>
 
           {/* WIN:{N} */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               left: '11.5%',
@@ -470,8 +475,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                 className="profile-avatar"
               />
               {(userProfile as any)?.appliedBadgeUrl && (
-                <span 
-                  className="badge-sweep-wrap" 
+                <span
+                  className="badge-sweep-wrap"
                   data-effect={(userProfile as any).appliedBadgeEffect || 'light-sweep'}
                   style={{
                     position: 'absolute',
