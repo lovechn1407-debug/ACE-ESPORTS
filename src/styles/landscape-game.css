@@ -33,6 +33,10 @@ body.landscape-user-mode {
 }
 
 .landscape-lobby-root {
+  --hud-h: clamp(40px, 7.2vmin, 54px);
+  --hud-banner-w: clamp(148px, 23vw, 224px);
+  --hud-left: clamp(10px, 2vmin, 20px);
+  --hud-top: clamp(8px, 1.8vmin, 14px);
   position: relative;
   width: 100%;
   height: 100%;
@@ -74,10 +78,9 @@ body.landscape-user-mode {
    TOP-LEFT GAME HUD BAR
    ============================================================ */
 .landscape-topleft-hud {
-  --hud-h: clamp(40px, 7.2vmin, 54px);
   position: absolute;
-  top: clamp(8px, 1.8vmin, 14px);
-  left: clamp(10px, 2vmin, 20px);
+  top: var(--hud-top);
+  left: var(--hud-left);
   z-index: 30;
   display: inline-flex;
   align-items: stretch;
@@ -168,7 +171,7 @@ body.landscape-user-mode {
 /* Profile Banner Strip immediately right of avatar (raw bg atlas default + optional bannerURL) */
 .hud-banner-btn {
   position: relative;
-  width: clamp(148px, 23vw, 224px);
+  width: var(--hud-banner-w);
   height: var(--hud-h);
   padding: 0 clamp(6px, 0.9vw, 10px) 4px clamp(6px, 0.9vw, 9px);
   margin: 0;
@@ -384,18 +387,92 @@ body.landscape-user-mode {
 }
 
 /* ============================================================
-   LEFT-EDGE VERTICAL GAME MENU (Homepage, Leaderboard, Wallet, Account, Free Spin)
+   LEFT COLUMN: PROMOTIONAL BANNERS + VERTICAL NAVIGATION MENU
    ============================================================ */
-.landscape-left-menu {
-  --menu-btn-h: clamp(32px, 6.2vmin, 46px);
+.landscape-left-column {
   position: absolute;
-  left: clamp(10px, 2vmin, 20px);
-  top: calc(clamp(8px, 1.8vmin, 14px) + clamp(40px, 7.2vmin, 54px) + clamp(16px, 3.2vmin, 30px));
+  left: var(--hud-left);
+  top: calc(var(--hud-top) + var(--hud-h) + clamp(8px, 1.8vmin, 14px));
   z-index: 28;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(5px, 1.15vmin, 9px);
+  gap: clamp(8px, 1.8vmin, 16px);
+}
+
+.landscape-promo-box {
+  width: calc(var(--hud-h) + var(--hud-banner-w));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(3px, 0.7vmin, 6px);
+}
+
+.landscape-promo-card,
+.landscape-promo-skeleton {
+  width: 100%;
+  height: clamp(50px, 14.5vmin, 92px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 10, 24, 0.75);
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.landscape-promo-skeleton {
+  opacity: 0.55;
+}
+
+.landscape-promo-swiper {
+  width: 100%;
+  height: 100%;
+}
+
+.landscape-promo-swiper .swiper-slide {
+  width: 100%;
+  height: 100%;
+}
+
+.landscape-promo-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.landscape-promo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landscape-promo-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 0.7vw, 7px);
+}
+
+.landscape-promo-tab {
+  width: clamp(22px, 3.2vw, 34px);
+  height: clamp(4px, 0.7vmin, 6px);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.landscape-promo-tab:hover {
+  filter: brightness(1.15);
+}
+
+.landscape-left-menu {
+  --menu-btn-h: clamp(29px, 5.8vmin, 42px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(4px, 1vmin, 8px);
 }
 
 .left-menu-btn {

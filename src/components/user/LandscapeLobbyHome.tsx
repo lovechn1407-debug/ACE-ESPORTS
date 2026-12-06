@@ -1,10 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ref, onValue } from 'firebase/database';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Autoplay, EffectFade } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+import 'swiper/css';
+import 'swiper/css/effect-fade';
+import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
 import characterBg1 from '../../assets/landscape/character_bg1.png';
 import hudAtlasUrl from '../../assets/landscape/hud_atlas.png';
 import hudBgAtlasUrl from '../../assets/landscape/hud_bg_atlas.png';
 import lobbyBtnFrameUrl from '../../assets/landscape/lobby_btn_frame.png';
+
+interface Promotion {
+  id: string;
+  imageUrl: string;
+  link?: string;
+}
 
 interface LandscapeLobbyHomeProps {
   onOpenHome: () => void;
@@ -32,6 +45,13 @@ const HUD_SLOT = {
 } as const;
 
 const TOTAL_HUD_SLOTS = 12;
+
+/** Vertical 4-slot atlas helper for src/assets/landscape/hud_bg_atlas.png */
+const getHudBgStyle = (slot: 0 | 1 | 2 | 3): React.CSSProperties => ({
+  backgroundImage: `url(${hudBgAtlasUrl})`,
+  backgroundSize: '100% 400%',
+  backgroundPosition: `0% ${(slot / 3) * 100}%`,
+});
 
 interface HudSpriteProps {
   slot: number;
@@ -66,6 +86,10 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
   const [bannerError, setBannerError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const [hudToast, setHudToast] = useState<string | null>(null);
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [loadingPromos, setLoadingPromos] = useState(true);
+  const [activePromoIdx, setActivePromoIdx] = useState(0);
+  const promoSwiperRef = useRef<SwiperType | null>(null);
 
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
   const customBannerUrl = (userProfile as { bannerURL?: string } | null)?.bannerURL || '';
@@ -97,6 +121,36 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
     const timer = window.setTimeout(() => setHudToast(null), 2200);
     return () => window.clearTimeout(timer);
   }, [hudToast]);
+
+  // Subscribe to site promotion banners from Firebase Realtime Database
+  useEffect(() => {
+    const promoRef = ref(db, 'promotions');
+    const unsubscribe = onValue(
+      promoRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const raw = snapshot.val() as Record<string, { imageUrl?: string; link?: string }>;
+          const list = Object.entries(raw)
+            .map(([id, val]) => ({
+              id,
+              imageUrl: val?.imageUrl || '',
+              link: val?.link,
+            }))
+            .filter((item) => Boolean(item.imageUrl));
+          setPromotions(list);
+        } else {
+          setPromotions([]);
+        }
+        setLoadingPromos(false);
+      },
+      (err) => {
+        console.error('Error loading promotions:', err);
+        setLoadingPromos(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
 
   const leftMenuItems: {
     id: string;
@@ -194,11 +248,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         <button
           type="button"
           className="hud-banner-btn"
-          style={{
-            backgroundImage: `url(${hudBgAtlasUrl})`,
-            backgroundSize: '100% 200%',
-            backgroundPosition: '0% 100%',
-          }}
+          style={getHudBgStyle(1)}
           onClick={onOpenAccount}
           title="Customize Account & Banner"
           aria-label="Profile banner"
@@ -232,14 +282,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         </button>
 
         {/* Slanted Currency & Pass Rail backed by raw HUD bar sprite */}
-        <div
-          className="hud-currency-rail"
-          style={{
-            backgroundImage: `url(${hudBgAtlasUrl})`,
-            backgroundSize: '100% 200%',
-            backgroundPosition: '0% 0%',
-          }}
-        >
+        <div className="hud-currency-rail" style={getHudBgStyle(0)}>
           {/* Coins */}
           <button
             type="button"
@@ -331,30 +374,105 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         </div>
       </div>
 
-      {/* Left-Edge Vertical Game Menu (Homepage, Leaderboard, Wallet, Account, Free Spin) */}
-      <nav className="landscape-left-menu" aria-label="Lobby Navigation Menu">
-        {leftMenuItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            disabled={item.disabled}
-            onClick={item.onClick}
-            className={`left-menu-btn${item.accent ? ' left-menu-btn-gold' : ''}`}
-            style={{
-              borderImageSource: `url(${lobbyBtnFrameUrl})`,
-            }}
-            title={item.disabled ? 'Disabled: Account blocked' : item.label}
-          >
-            {item.dot && <span className="left-menu-dot" aria-hidden="true" />}
-            <HudSprite
-              slot={item.slot}
-              width="calc(var(--menu-btn-h) * 0.64)"
-              label={item.label}
-            />
-            <span className="left-menu-label">{item.label}</span>
-          </button>
-        ))}
-      </nav>
+      {/* Left Column: Promotional Banners Carousel + Vertical Navigation Menu */}
+      <div className="landscape-left-column">
+        {loadingPromos ? (
+          <div className="landscape-promo-box" aria-hidden="true">
+            <div className="landscape-promo-skeleton" />
+          </div>
+        ) : (
+          promotions.length > 0 && (
+            <div className="landscape-promo-box" aria-label="Promotional Banners">
+              <div className="landscape-promo-card">
+                <Swiper
+                  modules={[Autoplay, EffectFade]}
+                  effect="fade"
+                  autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+                  loop={promotions.length > 1}
+                  slidesPerView={1}
+                  speed={650}
+                  onSwiper={(swiper) => {
+                    promoSwiperRef.current = swiper;
+                  }}
+                  onSlideChange={(swiper) => setActivePromoIdx(swiper.realIndex)}
+                  className="landscape-promo-swiper"
+                >
+                  {promotions.map((promo) => (
+                    <SwiperSlide key={promo.id}>
+                      {promo.link ? (
+                        <a
+                          href={promo.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="landscape-promo-link"
+                        >
+                          <img
+                            src={promo.imageUrl}
+                            alt="Promotion Banner"
+                            className="landscape-promo-img"
+                            draggable={false}
+                          />
+                        </a>
+                      ) : (
+                        <img
+                          src={promo.imageUrl}
+                          alt="Promotion Banner"
+                          className="landscape-promo-img"
+                          draggable={false}
+                        />
+                      )}
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+              </div>
+
+              {promotions.length > 1 && (
+                <div className="landscape-promo-tabs" role="tablist" aria-label="Promotion slides">
+                  {promotions.map((promo, idx) => {
+                    const isActive = activePromoIdx === idx;
+                    return (
+                      <button
+                        key={promo.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`View promotion ${idx + 1}`}
+                        className="landscape-promo-tab"
+                        style={getHudBgStyle(isActive ? 2 : 3)}
+                        onClick={() => promoSwiperRef.current?.slideToLoop(idx)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        )}
+
+        <nav className="landscape-left-menu" aria-label="Lobby Navigation Menu">
+          {leftMenuItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={item.disabled}
+              onClick={item.onClick}
+              className={`left-menu-btn${item.accent ? ' left-menu-btn-gold' : ''}`}
+              style={{
+                borderImageSource: `url(${lobbyBtnFrameUrl})`,
+              }}
+              title={item.disabled ? 'Disabled: Account blocked' : item.label}
+            >
+              {item.dot && <span className="left-menu-dot" aria-hidden="true" />}
+              <HudSprite
+                slot={item.slot}
+                width="calc(var(--menu-btn-h) * 0.64)"
+                label={item.label}
+              />
+              <span className="left-menu-label">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
 
       {hudToast && (
         <div className="hud-toast-pill" role="status">
