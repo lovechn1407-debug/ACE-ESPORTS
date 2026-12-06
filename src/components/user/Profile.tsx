@@ -210,43 +210,50 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             marginLeft: '-15px',
             marginRight: '-15px',
             marginTop: '-15px',
-            aspectRatio: '1024 / 408',
-            backgroundColor: '#1E202E',
+            aspectRatio: '404 / 161',
+            backgroundColor: 'transparent',
             borderRadius: '0px',
             overflow: 'visible',
             boxShadow: 'none',
             border: 'none'
           }}
         >
+          {/* User Custom Banner placed BEHIND the transparent Profile Card UI */}
+          {hasCustomBanner && (
+            <img
+              src={bannerURL}
+              alt="Profile Banner"
+              onError={() => setBannerError(true)}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                zIndex: 0
+              }}
+            />
+          )}
+
+          {/* Profile Card UI Frame (transparent areas reveal banner/bg underneath) */}
           <img
-            src={hasCustomBanner ? bannerURL : profileCardBg}
-            alt="Profile Card Background"
-            onError={() => {
-              if (hasCustomBanner) setBannerError(true);
-            }}
+            src={profileCardBg}
+            alt="Profile Card UI"
             style={{
               position: 'absolute',
               inset: 0,
               width: '100%',
               height: '100%',
-              objectFit: hasCustomBanner ? 'cover' : 'fill',
+              objectFit: 'fill',
               display: 'block',
               pointerEvents: 'none',
               userSelect: 'none',
-              zIndex: 0
+              zIndex: 1
             }}
           />
-          {hasCustomBanner && (
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.35) 100%)',
-                pointerEvents: 'none',
-                zIndex: 1
-              }}
-            />
-          )}
           {/* Banner Edit Button - Top Left inset of Card */}
           <button
             onClick={openBannerPicker}
@@ -410,8 +417,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               style={{
                 fontWeight: 900,
                 fontSize: 'clamp(1.05rem, 4.4vw, 1.55rem)',
-                color: hasCustomBanner ? '#FFFFFF' : '#0F172A',
-                textShadow: hasCustomBanner ? '0 1px 4px rgba(0,0,0,0.75)' : 'none',
+                color: '#0F172A',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -422,7 +428,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <i
               className="bi bi-pencil-fill"
-              style={{ fontSize: 'clamp(0.75rem, 2.8vw, 0.92rem)', color: hasCustomBanner ? '#FACC15' : '#64748B', flexShrink: 0 }}
+              style={{ fontSize: 'clamp(0.75rem, 2.8vw, 0.92rem)', color: '#64748B', flexShrink: 0 }}
             ></i>
           </div>
 
@@ -434,8 +440,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               top: '46%',
               zIndex: 5,
               fontSize: 'clamp(0.7rem, 2.7vw, 0.9rem)',
-              color: hasCustomBanner ? '#E2E8F0' : '#334155',
-              textShadow: hasCustomBanner ? '0 1px 3px rgba(0,0,0,0.75)' : 'none',
+              color: '#334155',
               fontWeight: 600,
               maxWidth: '64%',
               overflow: 'hidden',
@@ -479,15 +484,15 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               gap: '12px',
               fontWeight: 900,
               fontSize: 'clamp(0.68rem, 2.7vw, 0.9rem)',
-              color: hasCustomBanner ? '#FACC15' : '#0F172A',
-              textShadow: hasCustomBanner ? '0 1px 3px rgba(0,0,0,0.85)' : 'none',
+              color: '#F8FAFC',
+              textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.75)',
               fontFamily: "'GFF Devanagari', 'Poppins', sans-serif",
               letterSpacing: '0.02em',
               lineHeight: 1.2
             }}
           >
             <span>PLAYED:{userProfile?.totalMatches || 0}</span>
-            <span>WIN:{userProfile?.wonMatches || 0}</span>
+            <span style={{ color: '#FACC15' }}>WIN:{userProfile?.wonMatches || 0}</span>
           </div>
         </div>
       ) : (
