@@ -6,6 +6,7 @@ import { useAuth } from './contexts/AuthContext';
 import { useSettings } from './contexts/SettingsContext';
 import { syncPortalStylesheets } from './utils/stylesheetManager';
 import { isBanActive, isTemporaryBanActive, formatBanCountdown } from './utils/banStatus';
+import { invalidateBackStep, popBackStep, pushBackStep } from './utils/navigationHistory';
 import MasterPanel from './components/admin/MasterPanel';
 
 // Common Components
@@ -63,6 +64,40 @@ const PlayerApp: React.FC = () => {
   // Deep-link triggers from Home to Tournaments modal
   const [initialSelectedTournamentId, setInitialSelectedTournamentId] = useState<string | null>(null);
   const [initialModalType, setInitialModalType] = useState<'rules' | 'players' | 'idpass' | null>(null);
+
+  const mountedRef = useRef(true);
+  const viewStepIdRef = useRef<number | null>(null);
+  const chatStepIdRef = useRef<number | null>(null);
+  const notifStepIdRef = useRef<number | null>(null);
+  const historyStepIdRef = useRef<number | null>(null);
+  const resultStepIdRef = useRef<number | null>(null);
+  const policyStepIdRef = useRef<number | null>(null);
+  const bannedPopupStepIdRef = useRef<number | null>(null);
+
+  const openFlagsRef = useRef({
+    chat: false,
+    notif: false,
+    history: false,
+    result: false,
+    policy: false,
+    bannedPopup: false,
+  });
+
+  openFlagsRef.current = {
+    chat: Boolean(activeChat),
+    notif: showNotifications,
+    history: showHistory,
+    result: Boolean(viewingResult),
+    policy: Boolean(policyModal),
+    bannedPopup: showBannedPopup,
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const isBlocked = Boolean(isBanActive(userProfile, nowMs) && !isAdmin);
   const isTempBan = Boolean(isTemporaryBanActive(userProfile, nowMs) && !isAdmin);
@@ -314,9 +349,162 @@ const PlayerApp: React.FC = () => {
     return <ProfileSetup onSetupComplete={() => {}} />;
   }
 
+  type NavSnapshot = {
+    activeView: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone';
+    selectedGame: { id: string; name: string } | null;
+    profileSubView: null | 'earningZone' | 'banned' | 'lanTournaments';
+    initialSelectedTournamentId: string | null;
+    initialModalType: 'rules' | 'players' | 'idpass' | null;
+  };
+
+  const getCurrentSnapshot = (): NavSnapshot => ({
+    activeView,
+    selectedGame,
+    profileSubView,
+    initialSelectedTournamentId,
+    initialModalType,
+  });
+
+  const applyNavSnapshot = (snap: NavSnapshot, restoredStepId: number | null) => {
+    setActiveView(snap.activeView);
+    setSelectedGame(snap.selectedGame);
+    setProfileSubView(snap.profileSubView);
+    setInitialSelectedTournamentId(snap.initialSelectedTournamentId);
+    setInitialModalType(snap.initialModalType);
+    viewStepIdRef.current = restoredStepId;
+  };
+
+  const navigateToSnapshot = (next: NavSnapshot) => {
+    if (
+      activeView === next.activeView &&
+      profileSubView === next.profileSubView &&
+      (selectedGame?.id ?? null) === (next.selectedGame?.id ?? null) &&
+      initialSelectedTournamentId === next.initialSelectedTournamentId &&
+      initialModalType === next.initialModalType
+    ) {
+      return;
+    }
+    const prevSnapshot = getCurrentSnapshot();
+    const prevStepId = viewStepIdRef.current;
+    const newStepId = pushBackStep(
+      () => applyNavSnapshot(prevSnapshot, prevStepId),
+      () => mountedRef.current
+    );
+    applyNavSnapshot(next, newStepId);
+  };
+
+  const navigateViewBack = (fallback: NavSnapshot) => {
+    popBackStep(viewStepIdRef.current, () => applyNavSnapshot(fallback, null));
+  };
+
+  const openChatModal = (chat: { id: string; name: string }) => {
+    chatStepIdRef.current = pushBackStep(
+      () => {
+        setActiveChat(null);
+        chatStepIdRef.current = null;
+      },
+      () => mountedRef.current && openFlagsRef.current.chat
+    );
+    setActiveChat(chat);
+  };
+
+  const closeChatModal = () => {
+    popBackStep(chatStepIdRef.current, () => {
+      setActiveChat(null);
+      chatStepIdRef.current = null;
+    });
+  };
+
+  const openNotificationsModal = () => {
+    if (showNotifications) return;
+    notifStepIdRef.current = pushBackStep(
+      () => {
+        setShowNotifications(false);
+        notifStepIdRef.current = null;
+      },
+      () => mountedRef.current && openFlagsRef.current.notif
+    );
+    setShowNotifications(true);
+  };
+
+  const closeNotificationsModal = () => {
+    popBackStep(notifStepIdRef.current, () => {
+      setShowNotifications(false);
+      notifStepIdRef.current = null;
+    });
+  };
+
+  const openHistoryModal = () => {
+    if (showHistory) return;
+    historyStepIdRef.current = pushBackStep(
+      () => {
+        setShowHistory(false);
+        historyStepIdRef.current = null;
+      },
+      () => mountedRef.current && openFlagsRef.current.history
+    );
+    setShowHistory(true);
+  };
+
+  const closeHistoryModal = () => {
+    popBackStep(historyStepIdRef.current, () => {
+      setShowHistory(false);
+      historyStepIdRef.current = null;
+    });
+  };
+
+  const openResultModal = (result: { id: string; name: string }) => {
+    resultStepIdRef.current = pushBackStep(
+      () => {
+        setViewingResult(null);
+        resultStepIdRef.current = null;
+      },
+      () => mountedRef.current && openFlagsRef.current.result
+    );
+    setViewingResult(result);
+  };
+
+  const closeResultModal = () => {
+    popBackStep(resultStepIdRef.current, () => {
+      setViewingResult(null);
+      resultStepIdRef.current = null;
+    });
+  };
+
+  const closePolicyModal = () => {
+    popBackStep(policyStepIdRef.current, () => {
+      setPolicyModal(null);
+      policyStepIdRef.current = null;
+    });
+  };
+
+  const openBannedPopup = () => {
+    if (showBannedPopup) return;
+    bannedPopupStepIdRef.current = pushBackStep(
+      () => {
+        setShowBannedPopup(false);
+        bannedPopupStepIdRef.current = null;
+      },
+      () => mountedRef.current && openFlagsRef.current.bannedPopup
+    );
+    setShowBannedPopup(true);
+  };
+
+  const closeBannedPopup = () => {
+    popBackStep(bannedPopupStepIdRef.current, () => {
+      setShowBannedPopup(false);
+      bannedPopupStepIdRef.current = null;
+    });
+  };
+
   const handleSelectGame = (gameId: string, gameName: string) => {
-    setSelectedGame({ id: gameId, name: gameName });
-    setActiveView('game');
+    navigateToSnapshot({
+      activeView: 'game',
+      selectedGame: { id: gameId, name: gameName },
+      profileSubView: null,
+      initialSelectedTournamentId: null,
+      initialModalType: null,
+    });
   };
 
   const handleOpenPolicy = (type: 'privacy' | 'terms' | 'refund' | 'fairPlay' | 'refer') => {
@@ -336,6 +524,14 @@ const PlayerApp: React.FC = () => {
     else if (type === 'refer') {
       content = `Invite your friends and earn ₹${settings.referralBonus ?? 5} cash bonus for every friend who registers and joins tournaments. Your friend gets ₹${settings.signupBonus ?? 10} signup bonus instantly.`;
     }
+
+    policyStepIdRef.current = pushBackStep(
+      () => {
+        setPolicyModal(null);
+        policyStepIdRef.current = null;
+      },
+      () => mountedRef.current && openFlagsRef.current.policy
+    );
 
     setPolicyModal({
       title: titles[type],
@@ -384,22 +580,35 @@ const PlayerApp: React.FC = () => {
           (activeView === 'profile' && profileSubView === 'earningZone')
         }
         onBack={() => {
-          if (activeView === 'earningZone') {
-            setActiveView('home');
-          } else if (activeView === 'profile' && profileSubView === 'earningZone') {
-            setProfileSubView(null);
+          if (activeView === 'profile' && profileSubView === 'earningZone') {
+            navigateViewBack({
+              activeView: 'profile',
+              selectedGame: null,
+              profileSubView: null,
+              initialSelectedTournamentId: null,
+              initialModalType: null,
+            });
           } else {
-            setSelectedGame(null);
-            setActiveView('home');
+            navigateViewBack({
+              activeView: 'home',
+              selectedGame: null,
+              profileSubView: null,
+              initialSelectedTournamentId: null,
+              initialModalType: null,
+            });
           }
         }}
-        onOpenNotifications={() => setShowNotifications(true)}
+        onOpenNotifications={openNotificationsModal}
         onNavigateSection={(section) => {
           const tab = reverseSectionMap[section] || 'home';
           if (isBlocked && tab === 'wallet') return;
-          setSelectedGame(null);
-          setProfileSubView(null);
-          setActiveView(tab);
+          navigateToSnapshot({
+            activeView: tab,
+            selectedGame: null,
+            profileSubView: null,
+            initialSelectedTournamentId: null,
+            initialModalType: null,
+          });
         }}
       />
 
@@ -442,7 +651,7 @@ const PlayerApp: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setShowBannedPopup(true)}
+            onClick={openBannedPopup}
             aria-label="View ban reason and appeal helpline"
             title="View ban details and support helpline"
             style={{
@@ -481,30 +690,42 @@ const PlayerApp: React.FC = () => {
           <Home 
             onSelectGame={handleSelectGame}
             onViewTournamentDetails={(tId, gId, gName) => {
-              setInitialSelectedTournamentId(tId);
-              setInitialModalType('rules');
-              setSelectedGame({ id: gId, name: gName });
-              setActiveView('game');
+              navigateToSnapshot({
+                activeView: 'game',
+                selectedGame: { id: gId, name: gName },
+                profileSubView: null,
+                initialSelectedTournamentId: tId,
+                initialModalType: 'rules',
+              });
             }}
-            onOpenChat={(tId, tName) => setActiveChat({ id: tId, name: tName })}
+            onOpenChat={(tId, tName) => openChatModal({ id: tId, name: tName })}
             onOpenPlayers={(tId, _tName, gId, gName) => {
-              setInitialSelectedTournamentId(tId);
-              setInitialModalType('players');
-              setSelectedGame({ id: gId, name: gName });
-              setActiveView('game');
+              navigateToSnapshot({
+                activeView: 'game',
+                selectedGame: { id: gId, name: gName },
+                profileSubView: null,
+                initialSelectedTournamentId: tId,
+                initialModalType: 'players',
+              });
             }}
             onOpenIdPass={(tId, gId, gName) => {
-              setInitialSelectedTournamentId(tId);
-              setInitialModalType('idpass');
-              setSelectedGame({ id: gId, name: gName });
-              setActiveView('game');
+              navigateToSnapshot({
+                activeView: 'game',
+                selectedGame: { id: gId, name: gName },
+                profileSubView: null,
+                initialSelectedTournamentId: tId,
+                initialModalType: 'idpass',
+              });
             }}
             onNavigateTab={(tab) => {
               if (isBlocked && tab === 'wallet') return;
-              setSelectedGame(null);
-              setInitialSelectedTournamentId(null);
-              setInitialModalType(null);
-              setActiveView(tab);
+              navigateToSnapshot({
+                activeView: tab,
+                selectedGame: null,
+                profileSubView: null,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              });
             }}
           />
         )}
@@ -517,32 +738,80 @@ const PlayerApp: React.FC = () => {
         {activeView === 'earnings' && <Earnings />}
 
         {activeView === 'earningZone' && (
-          <EarningZone onBack={() => setActiveView('home')} />
+          <EarningZone
+            onBack={() =>
+              navigateViewBack({
+                activeView: 'home',
+                selectedGame: null,
+                profileSubView: null,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              })
+            }
+          />
         )}
 
         {activeView === 'profile' && profileSubView === null && (
           <Profile 
             onOpenPolicy={handleOpenPolicy}
-            onOpenMatchHistory={() => setShowHistory(true)}
+            onOpenMatchHistory={openHistoryModal}
             onLogout={() => {
               if (confirm('Are you sure you want to logout?')) {
                 auth.signOut();
               }
             }}
-            onNavigateToView={(view) => setProfileSubView(view)}
+            onNavigateToView={(view) =>
+              navigateToSnapshot({
+                activeView: 'profile',
+                selectedGame: null,
+                profileSubView: view,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              })
+            }
           />
         )}
 
         {activeView === 'profile' && profileSubView === 'earningZone' && (
-          <EarningZone onBack={() => setProfileSubView(null)} />
+          <EarningZone
+            onBack={() =>
+              navigateViewBack({
+                activeView: 'profile',
+                selectedGame: null,
+                profileSubView: null,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              })
+            }
+          />
         )}
 
         {activeView === 'profile' && profileSubView === 'lanTournaments' && (
-          <LanTournaments onBack={() => setProfileSubView(null)} />
+          <LanTournaments
+            onBack={() =>
+              navigateViewBack({
+                activeView: 'profile',
+                selectedGame: null,
+                profileSubView: null,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              })
+            }
+          />
         )}
 
         {activeView === 'profile' && profileSubView === 'banned' && (
-          <BannedPlayers onBack={() => setProfileSubView(null)} />
+          <BannedPlayers
+            onBack={() =>
+              navigateViewBack({
+                activeView: 'profile',
+                selectedGame: null,
+                profileSubView: null,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              })
+            }
+          />
         )}
 
         {activeView === 'game' && selectedGame && (
@@ -551,13 +820,16 @@ const PlayerApp: React.FC = () => {
             gameName={selectedGame.name}
             initialSelectedTournamentId={initialSelectedTournamentId}
             initialModalType={initialModalType}
-            onOpenChat={(tId, tName) => setActiveChat({ id: tId, name: tName })}
-            onBack={() => {
-              setSelectedGame(null);
-              setInitialSelectedTournamentId(null);
-              setInitialModalType(null);
-              setActiveView('home');
-            }}
+            onOpenChat={(tId, tName) => openChatModal({ id: tId, name: tName })}
+            onBack={() =>
+              navigateViewBack({
+                activeView: 'home',
+                selectedGame: null,
+                profileSubView: null,
+                initialSelectedTournamentId: null,
+                initialModalType: null,
+              })
+            }
           />
         )}
       </main>
@@ -568,9 +840,13 @@ const PlayerApp: React.FC = () => {
         onSelectSection={(section) => {
           const tab = reverseSectionMap[section] || 'home';
           if (isBlocked && tab === 'wallet') return;
-          setSelectedGame(null);
-          setProfileSubView(null);
-          setActiveView(tab);
+          navigateToSnapshot({
+            activeView: tab,
+            selectedGame: null,
+            profileSubView: null,
+            initialSelectedTournamentId: null,
+            initialModalType: null,
+          });
         }}
       />
 
@@ -579,23 +855,23 @@ const PlayerApp: React.FC = () => {
         <ChatModal 
           tournamentId={activeChat.id}
           tournamentName={activeChat.name}
-          onClose={() => setActiveChat(null)}
+          onClose={closeChatModal}
         />
       )}
 
       {/* OVERLAY: Notifications List Modal */}
       {showNotifications && (
         <NotificationsModal 
-          onClose={() => setShowNotifications(false)}
+          onClose={closeNotificationsModal}
         />
       )}
 
       {/* OVERLAY: Match History Modal */}
       {showHistory && (
         <MatchHistoryModal 
-          onClose={() => setShowHistory(false)}
+          onClose={closeHistoryModal}
           onViewResults={(tId, tName) => {
-            setViewingResult({ id: tId, name: tName });
+            openResultModal({ id: tId, name: tName });
           }}
         />
       )}
@@ -605,8 +881,13 @@ const PlayerApp: React.FC = () => {
         <MatchResultsModal
           tournamentId={viewingResult.id}
           tournamentName={viewingResult.name}
-          onClose={() => { setViewingResult(null); setShowHistory(false); }}
-          onBack={() => { setViewingResult(null); setShowHistory(true); }}
+          onClose={() => {
+            invalidateBackStep(historyStepIdRef.current);
+            setShowHistory(false);
+            historyStepIdRef.current = null;
+            closeResultModal();
+          }}
+          onBack={closeResultModal}
         />
       )}
 
@@ -615,16 +896,17 @@ const PlayerApp: React.FC = () => {
         <div 
           className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
           style={{ zIndex: 1060, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(5px)' }}
+          onClick={(e) => { if (e.target === e.currentTarget) closePolicyModal(); }}
         >
           <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '500px', maxHeight: '80vh', overflowY: 'auto' }}>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="modal-title m-0">{policyModal.title}</h5>
-              <button className="btn-close btn-close-white" onClick={() => setPolicyModal(null)}></button>
+              <button className="btn-close btn-close-white" onClick={closePolicyModal}></button>
             </div>
             <div className="text-secondary small text-start" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.7' }}>
               {policyModal.content}
             </div>
-            <button className="btn-custom btn-custom-secondary w-100 mt-4" onClick={() => setPolicyModal(null)}>Close</button>
+            <button className="btn-custom btn-custom-secondary w-100 mt-4" onClick={closePolicyModal}>Close</button>
           </div>
         </div>
       )}
@@ -634,7 +916,7 @@ const PlayerApp: React.FC = () => {
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
           style={{ zIndex: 1060, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)' }}
-          onClick={() => setShowBannedPopup(false)}
+          onClick={closeBannedPopup}
         >
           <div
             className="custom-card p-4 mx-3 text-start"
@@ -672,7 +954,7 @@ const PlayerApp: React.FC = () => {
                 type="button"
                 className="btn-close btn-close-white"
                 aria-label="Close"
-                onClick={() => setShowBannedPopup(false)}
+                onClick={closeBannedPopup}
               ></button>
             </div>
 
@@ -764,7 +1046,7 @@ const PlayerApp: React.FC = () => {
             <button
               type="button"
               className="btn-custom btn-custom-secondary w-100 mt-4"
-              onClick={() => setShowBannedPopup(false)}
+              onClick={closeBannedPopup}
             >
               Close
             </button>

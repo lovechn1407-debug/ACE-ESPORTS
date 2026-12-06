@@ -1,17 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import {
-  ref,
-  get,
-  set,
-  update,
-  remove,
-  runTransaction,
-  push,
-  serverTimestamp,
-  onValue,
-} from 'firebase/database';
+import { ref, get, set, update, remove, runTransaction, push, serverTimestamp, onValue } from 'firebase/database';
 import { db } from '../../firebase';
+import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 import {
   Alert,
   Avatar,
@@ -148,6 +139,7 @@ const AdminTournaments: React.FC = () => {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
+  const libraryAvatars = useImageLibraryAvatars();
   const [feedback, setFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(
     null
   );
@@ -1748,7 +1740,11 @@ const AdminTournaments: React.FC = () => {
                                     <Avatar.Image
                                       src={
                                         player.photoURL ||
-                                        `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(player.displayName)}`
+                                        getRandomLibraryAvatar(
+                                          libraryAvatars,
+                                          `admin-tourney-player-${player.uid}`,
+                                          player.displayName
+                                        )
                                       }
                                       alt={player.displayName}
                                     />

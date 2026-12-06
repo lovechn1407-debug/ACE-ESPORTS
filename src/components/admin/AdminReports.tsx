@@ -17,6 +17,7 @@ import {
 } from '@heroui/react';
 import { ArrowLeft, Flag, Search, Send, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 
 const hexToRgbStr = (hex: string): string => {
   const clean = (hex || '#FFFFFF').replace('#', '');
@@ -64,6 +65,7 @@ const AdminReports: React.FC = () => {
   const canRefund = canControl('reports', 'refund');
 
   const [reportGroups, setReportGroups] = useState<TournamentReportGroup[]>([]);
+  const libraryAvatars = useImageLibraryAvatars();
   const [filterStatus, setFilterStatus] = useState<'pending' | 'resolved'>('pending');
   const [loading, setLoading] = useState(true);
 
@@ -400,7 +402,11 @@ const AdminReports: React.FC = () => {
                         <Avatar.Image
                           src={
                             accused.photoURL ||
-                            `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(accused.username || accused.accusedPlayerName)}`
+                            getRandomLibraryAvatar(
+                              libraryAvatars,
+                              `admin-report-${accused.uid}`,
+                              accused.username || accused.accusedPlayerName
+                            )
                           }
                           alt={accused.accusedPlayerName}
                         />

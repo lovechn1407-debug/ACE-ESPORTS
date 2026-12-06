@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { formatBanCountdown, isBanActive, isTemporaryBanActive } from '../../utils/banStatus';
+import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 
 interface UserProfile {
   uid: string;
@@ -73,6 +74,7 @@ const AdminUsers: React.FC = () => {
   const canDelete = canControl('users', 'delete');
 
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const libraryAvatars = useImageLibraryAvatars();
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -427,8 +429,11 @@ const AdminUsers: React.FC = () => {
                     {filtered.map((u) => {
                       const avatarSrc =
                         u.photoURL ||
-                        'https://api.dicebear.com/7.x/adventurer/svg?seed=' +
-                          encodeURIComponent(u.displayName || u.uid);
+                        getRandomLibraryAvatar(
+                          libraryAvatars,
+                          `admin-user-${u.uid}`,
+                          u.displayName || u.uid
+                        );
                       return (
                         <Table.Row key={u.uid}>
                           <Table.Cell>
@@ -532,8 +537,11 @@ const AdminUsers: React.FC = () => {
                         <Avatar.Image
                           src={
                             selectedUser.photoURL ||
-                            'https://api.dicebear.com/7.x/adventurer/svg?seed=' +
-                              encodeURIComponent(selectedUser.displayName || selectedUser.uid)
+                            getRandomLibraryAvatar(
+                              libraryAvatars,
+                              `admin-user-${selectedUser.uid}`,
+                              selectedUser.displayName || selectedUser.uid
+                            )
                           }
                           alt={selectedUser.displayName}
                         />

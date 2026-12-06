@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { ref, push, query, limitToLast, onValue, get, set, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useBackModal } from '../../hooks/useBackNav';
+import { popBackStep, pushBackStep } from '../../utils/navigationHistory';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -177,7 +179,35 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
-  const [showGroupInfo, setShowGroupInfo] = useState(false);
+  const groupInfoModal = useBackModal(false);
+  const showGroupInfo = groupInfoModal.isOpen;
+  const setShowGroupInfo = (v: boolean) => (v ? groupInfoModal.open() : groupInfoModal.close());
+  const chatMountedRef = useRef(true);
+  const lightboxStepIdRef = useRef<number | null>(null);
+  const lightboxOpenRef = useRef(false);
+  lightboxOpenRef.current = Boolean(lightboxImage);
+  useEffect(() => {
+    chatMountedRef.current = true;
+    return () => { chatMountedRef.current = false; };
+  }, []);
+
+  const openLightbox = (img: { url: string; sender: string; time: number; caption?: string }) => {
+    lightboxStepIdRef.current = pushBackStep(
+      () => {
+        setLightboxImage(null);
+        lightboxStepIdRef.current = null;
+      },
+      () => chatMountedRef.current && lightboxOpenRef.current
+    );
+    setLightboxImage(img);
+  };
+
+  const closeLightbox = () => {
+    popBackStep(lightboxStepIdRef.current, () => {
+      setLightboxImage(null);
+      lightboxStepIdRef.current = null;
+    });
+  };
 
   // Composer trays
   const [activeTray, setActiveTray] = useState<'none' | 'emoji' | 'callouts'>('none');
@@ -381,13 +411,13 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (lightboxImage) setLightboxImage(null);
+        if (lightboxImage) closeLightbox();
         else if (pendingImage) {
           setPendingImage(null);
           setImageCaption('');
         } else if (activeBubbleMenuId) setActiveBubbleMenuId(null);
         else if (showHeaderMenu) setShowHeaderMenu(false);
-        else if (showGroupInfo) setShowGroupInfo(false);
+        else if (showGroupInfo) groupInfoModal.close();
         else if (showSearch) {
           setShowSearch(false);
           setSearchQuery('');
@@ -693,6 +723,7 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
         style={{
           width: size,
           height: size,
+          borderRadius: 0,
           fontSize: size >= 36 ? '0.82rem' : '0.72rem',
           backgroundColor: color
         }}
@@ -978,9 +1009,8 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
                       <div className="wa-bubble-wrap">
                         {/* WhatsApp Message Bubble */}
                         <div
-                          className={`wa-bubble ${isMine ? 'wa-bubble-out' : 'wa-bubble-in'} ${
-                            isFirstInGroup ? 'wa-has-tail' : ''
-                          }`}
+                          className={`wa-bubble ${isMine ? 'wa-bubble-out' : 'wa-bubble-in'} ${isFirstInGroup ? 'wa-has-tail' : ''
+                            }`}
                           style={
                             isSwiping
                               ? { transform: `translateX(${swipeState.offset}px)` }
@@ -1107,7 +1137,7 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
                               className="wa-bubble-image-wrap"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setLightboxImage({
+                                openLightbox({
                                   url: msg.imageUrl as string,
                                   sender: isMine ? 'You' : msg.displayName,
                                   time: msg.timestamp,
@@ -1404,14 +1434,14 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
 
         {/* Fullscreen Image Lightbox */}
         {lightboxImage && (
-          <div className="wa-lightbox-overlay" onClick={() => setLightboxImage(null)}>
+          <div className="wa-lightbox-overlay" onClick={closeLightbox}>
             <div className="wa-lightbox-header" onClick={(e) => e.stopPropagation()}>
               <div className="wa-header-left">
                 <button
                   type="button"
                   className="wa-icon-btn"
                   style={{ color: '#e9edef' }}
-                  onClick={() => setLightboxImage(null)}
+                  onClick={closeLightbox}
                   aria-label="Close viewer"
                 >
                   <i className="bi bi-arrow-left"></i>

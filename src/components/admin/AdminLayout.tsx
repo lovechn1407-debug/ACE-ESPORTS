@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 
 import { AdminPermissionsProvider, useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { useBackModal, useBackSubView } from '../../hooks/useBackNav';
 import AdminDashboard from './AdminDashboard';
 import AdminGames from './AdminGames';
 import AdminTournaments from './AdminTournaments';
@@ -149,18 +150,25 @@ const AdminLayoutInner: React.FC = () => {
       : 'dashboard'
   ) as AdminTab;
 
-  const [activeTab, setActiveTab] = useState<AdminTab>(defaultTab);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const {
+    value: activeTab,
+    pushView: pushAdminTab,
+    resetView: resetAdminTab,
+  } = useBackSubView<AdminTab>(defaultTab);
+  const mobileDrawer = useBackModal(false);
+  const mobileMenuOpen = mobileDrawer.isOpen;
 
   const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
   const loginLoggedRef = useRef(false);
 
-  const [showSupportChat, setShowSupportChat] = useState(false);
+  const supportChatModal = useBackModal(false);
+  const showSupportChat = supportChatModal.isOpen;
   const [supportMessages, setSupportMessages] = useState<any[]>([]);
   const [supportMsgText, setSupportMsgText] = useState('');
 
   const [showExpiryWarning, setShowExpiryWarning] = useState(false);
-  const [showSubDetailsModal, setShowSubDetailsModal] = useState(false);
+  const subDetailsModal = useBackModal(false);
+  const showSubDetailsModal = subDetailsModal.isOpen;
   const [showRenewContacts, setShowRenewContacts] = useState(false);
   const [supportSettings, setSupportSettings] = useState<any>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -189,9 +197,9 @@ const AdminLayoutInner: React.FC = () => {
 
   useEffect(() => {
     if (isStaff && accessibleMenus.length > 0 && !accessibleMenus.includes(activeTab)) {
-      setActiveTab(accessibleMenus[0] as AdminTab);
+      resetAdminTab(accessibleMenus[0] as AdminTab);
     }
-  }, [isStaff, accessibleMenus, activeTab]);
+  }, [isStaff, accessibleMenus, activeTab, resetAdminTab]);
 
   useEffect(() => {
     const unsubs: (() => void)[] = [];
@@ -427,10 +435,10 @@ const AdminLayoutInner: React.FC = () => {
     if (isSubExpired) {
       const isCurrentTabLocked = !unlockedTabs.includes(activeTab) && activeTab !== 'tournaments';
       if (isCurrentTabLocked) {
-        setActiveTab((unlockedTabs[0] || 'withdrawals') as AdminTab);
+        resetAdminTab((unlockedTabs[0] || 'withdrawals') as AdminTab);
       }
     }
-  }, [isSubExpired, activeTab, unlockedTabs]);
+  }, [isSubExpired, activeTab, unlockedTabs, resetAdminTab]);
 
   const handleLogout = () => {
     if (confirm('Logout from Admin Console?')) {
@@ -481,7 +489,7 @@ const AdminLayoutInner: React.FC = () => {
           size="sm"
           variant="ghost"
           className="lg:hidden"
-          onPress={() => setMobileMenuOpen(false)}
+          onPress={mobileDrawer.close}
           aria-label="Close sidebar"
         >
           <X className="size-4" />
@@ -545,8 +553,8 @@ const AdminLayoutInner: React.FC = () => {
                         alert('This feature is locked because your subscription has expired. Renew to unlock.');
                         return;
                       }
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
+                      mobileDrawer.closeSilently();
+                      pushAdminTab(item.id);
                     }}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -596,7 +604,7 @@ const AdminLayoutInner: React.FC = () => {
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={mobileDrawer.close}
           />
           <aside className="relative z-10 h-full w-72 max-w-[85vw] shadow-2xl">
             {renderSidebarContent()}
@@ -614,7 +622,7 @@ const AdminLayoutInner: React.FC = () => {
               size="sm"
               variant="secondary"
               className="lg:hidden"
-              onPress={() => setMobileMenuOpen(true)}
+              onPress={mobileDrawer.open}
               aria-label="Open menu"
             >
               <Menu className="size-4" />
@@ -656,7 +664,7 @@ const AdminLayoutInner: React.FC = () => {
                           variant="secondary"
                           fullWidth
                           className="h-auto flex-col items-start gap-0.5 py-2 text-left whitespace-normal"
-                          onPress={() => setActiveTab(w.actionTab)}
+                          onPress={() => pushAdminTab(w.actionTab)}
                         >
                           <span className="text-xs font-semibold text-foreground">{w.label}</span>
                           <span className="text-[11px] text-muted">{w.message}</span>
@@ -676,7 +684,7 @@ const AdminLayoutInner: React.FC = () => {
                 className="hidden gap-1.5 sm:inline-flex"
                 onPress={() => {
                   setShowRenewContacts(false);
-                  setShowSubDetailsModal(true);
+                  subDetailsModal.open();
                 }}
               >
                 <CalendarClock className={`size-3.5 ${isSubExpired ? 'text-danger' : 'text-warning'}`} />
@@ -691,7 +699,7 @@ const AdminLayoutInner: React.FC = () => {
               size="sm"
               variant="secondary"
               className="gap-1.5"
-              onPress={() => setShowSupportChat(true)}
+              onPress={supportChatModal.open}
             >
               <MessageSquare className="size-3.5" />
               <span className="hidden sm:inline">Support</span>
@@ -741,7 +749,7 @@ const AdminLayoutInner: React.FC = () => {
       </div>
 
       {/* Host Support Chat Modal */}
-      <Modal isOpen={showSupportChat} onOpenChange={(open) => !open && setShowSupportChat(false)}>
+      <Modal isOpen={showSupportChat} onOpenChange={(open) => !open && supportChatModal.close()}>
         <Modal.Backdrop>
           <Modal.Container size="md">
             <Modal.Dialog>
@@ -839,7 +847,7 @@ const AdminLayoutInner: React.FC = () => {
                   onPress={() => {
                     handleDismissExpiryWarning();
                     setShowRenewContacts(true);
-                    setShowSubDetailsModal(true);
+                    subDetailsModal.open();
                   }}
                 >
                   Renew Now
@@ -853,7 +861,7 @@ const AdminLayoutInner: React.FC = () => {
       {/* Subscription Details Modal */}
       <Modal
         isOpen={showSubDetailsModal}
-        onOpenChange={(open) => !open && setShowSubDetailsModal(false)}
+        onOpenChange={(open) => !open && subDetailsModal.close()}
       >
         <Modal.Backdrop>
           <Modal.Container size="md" scroll="inside">
@@ -946,7 +954,7 @@ const AdminLayoutInner: React.FC = () => {
                 )}
               </Modal.Body>
               <Modal.Footer>
-                <Button variant="secondary" onPress={() => setShowSubDetailsModal(false)}>
+                <Button variant="secondary" onPress={subDetailsModal.close}>
                   Close
                 </Button>
                 {!showRenewContacts && (

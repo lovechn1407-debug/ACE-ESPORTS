@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 
 interface MatchResultsModalProps {
   tournamentId: string;
@@ -44,6 +45,7 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
   const [mode, setMode] = useState<'Solo' | 'Duo' | 'Squad'>('Solo');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const libraryAvatars = useImageLibraryAvatars();
 
   useEffect(() => {
     const fetchResults = async () => {
@@ -187,7 +189,13 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
               {results.map((player, idx) => {
                 const rs = getRankStyle(player.rank);
                 const isMe = player.uid === currentUser?.uid;
-                const avatarUrl = player.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(player.displayName)}&background=1E293B&color=E2E8F0&bold=true&size=36`;
+                const avatarUrl =
+                  player.photoURL ||
+                  getRandomLibraryAvatar(
+                    libraryAvatars,
+                    `result-leader-${tournamentId}-${player.uid}`,
+                    player.displayName
+                  );
                 const teammates = player.teammates || [];
                 const isTeamMode = mode === 'Duo' || mode === 'Squad';
                 const isBlacklisted = !!player.blacklisted;
@@ -330,9 +338,13 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
                           
                           <div style={{ width: '24px', height: '24px', flexShrink: 0, border: '0.5px solid rgba(255,255,255,0.08)' }}>
                             <img
-                              src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(tm.username)}`}
+                              src={getRandomLibraryAvatar(
+                                libraryAvatars,
+                                `result-tm-${tournamentId}-${player.uid}-${tmIdx}-${tm.username}`,
+                                tm.username
+                              )}
                               alt="tm"
-                              style={{ width: '24px', height: '24px', objectFit: 'cover', filter: isBlacklisted ? 'grayscale(0.5) brightness(0.6)' : 'none' }}
+                              style={{ width: '24px', height: '24px', objectFit: 'cover', borderRadius: '0px', filter: isBlacklisted ? 'grayscale(0.5) brightness(0.6)' : 'none' }}
                             />
                           </div>
 

@@ -4,6 +4,7 @@ import { ref, get, update } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { useBackModal } from '../../hooks/useBackNav';
 
 interface ProfileProps {
   onOpenPolicy: (type: 'privacy' | 'terms' | 'refund' | 'fairPlay' | 'refer') => void;
@@ -28,21 +29,24 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
   const { settings } = useSettings();
   const usePremiumCard = true;
 
-  const [editNameOpen, setEditNameOpen] = useState(false);
+  const editNameModal = useBackModal(false);
+  const editNameOpen = editNameModal.isOpen;
   const [newName, setNewName] = useState(userProfile?.displayName || '');
   const [nameLoading, setNameLoading] = useState(false);
   const [nameError, setNameError] = useState('');
 
   // ── Avatar picker state ──
   const [avatarLoading, setAvatarLoading] = useState(false);
-  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const avatarPickerModal = useBackModal(false, () => setSelectedAvatar(null));
+  const avatarPickerOpen = avatarPickerModal.isOpen;
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarLibrary, setAvatarLibrary] = useState<{ id: string; url: string }[]>([]);
   const [avatarLibraryLoading, setAvatarLibraryLoading] = useState(false);
 
   // ── Banner picker state ──
-  const [bannerPickerOpen, setBannerPickerOpen] = useState(false);
+  const bannerPickerModal = useBackModal(false, () => setSelectedBanner(null));
+  const bannerPickerOpen = bannerPickerModal.isOpen;
   const [selectedBanner, setSelectedBanner] = useState<string | null>(null);
   const [bannerSaving, setBannerSaving] = useState(false);
   const [bannerLibrary, setBannerLibrary] = useState<{ id: string; url: string }[]>([]);
@@ -74,8 +78,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     finally { setBannerLibraryLoading(false); }
   };
 
-  const openAvatarPicker = () => { setAvatarPickerOpen(true); fetchAvatarLibrary(); };
-  const openBannerPicker = () => { setBannerPickerOpen(true); fetchBannerLibrary(); };
+  const openAvatarPicker = () => { avatarPickerModal.open(); fetchAvatarLibrary(); };
+  const openBannerPicker = () => { bannerPickerModal.open(); fetchBannerLibrary(); };
 
   // ── Save Preset Avatar ──
   const handleSaveAvatar = async () => {
@@ -84,7 +88,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     try {
       await update(ref(db, `users/${currentUser.uid}`), { photoURL: selectedAvatar });
       await updateProfile(currentUser, { photoURL: selectedAvatar });
-      setAvatarPickerOpen(false);
+      avatarPickerModal.close();
       setSelectedAvatar(null);
     } catch (err: any) { alert('Failed: ' + err.message); }
     finally { setAvatarSaving(false); }
@@ -96,7 +100,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     setBannerSaving(true);
     try {
       await update(ref(db, `users/${currentUser.uid}`), { bannerURL: selectedBanner });
-      setBannerPickerOpen(false);
+      bannerPickerModal.close();
       setSelectedBanner(null);
     } catch (err: any) { alert('Failed: ' + err.message); }
     finally { setBannerSaving(false); }
@@ -106,7 +110,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !currentUser) return;
-    setAvatarPickerOpen(false);
+    avatarPickerModal.closeSilently();
     setAvatarLoading(true);
     const formData = new FormData();
     formData.append('image', file);
@@ -127,7 +131,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !currentUser) return;
-    setBannerPickerOpen(false);
+    bannerPickerModal.closeSilently();
     setBannerSaving(true);
     const formData = new FormData();
     formData.append('image', file);
@@ -155,7 +159,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     try {
       await updateProfile(currentUser, { displayName: newName.trim() });
       await update(ref(db, `users/${currentUser.uid}`), { displayName: newName.trim() });
-      setEditNameOpen(false);
+      editNameModal.close();
       alert('Name updated!');
     } catch (err: any) { setNameError(err.message || 'Failed.'); }
     finally { setNameLoading(false); }
@@ -336,7 +340,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
           {/* Account Name with Edit Name icon at the end */}
           <div 
-            onClick={() => { setNewName(userProfile?.displayName || ''); setEditNameOpen(true); }}
+            onClick={() => { setNewName(userProfile?.displayName || ''); editNameModal.open(); }}
             style={{
               position: 'absolute',
               left: '42%',
@@ -507,7 +511,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             <span className="profile-name">{userProfile?.displayName || 'Guest User'}</span>
             <button
               className="edit-name-btn"
-              onClick={() => { setNewName(userProfile?.displayName || ''); setEditNameOpen(true); }}
+              onClick={() => { setNewName(userProfile?.displayName || ''); editNameModal.open(); }}
               aria-label="Edit Name"
             >
               <i className="bi bi-pencil-square"></i>
@@ -638,14 +642,14 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
       {/* ══════════ AVATAR PICKER MODAL ══════════ */}
       {avatarPickerOpen && (
-        <div className="avatar-picker-backdrop" onClick={(e) => { if (e.target === e.currentTarget) { setAvatarPickerOpen(false); setSelectedAvatar(null); } }}>
+        <div className="avatar-picker-backdrop" onClick={(e) => { if (e.target === e.currentTarget) { avatarPickerModal.close(); setSelectedAvatar(null); } }}>
           <div className="avatar-picker-modal">
             <div className="avatar-picker-header">
               <div>
                 <h5 className="m-0">Choose Avatar</h5>
                 <p className="m-0 text-secondary" style={{ fontSize: '0.8rem' }}>Pick from library or upload your own</p>
               </div>
-              <button className="avatar-picker-close" onClick={() => { setAvatarPickerOpen(false); setSelectedAvatar(null); }}>
+              <button className="avatar-picker-close" onClick={() => { avatarPickerModal.close(); setSelectedAvatar(null); }}>
                 <i className="bi bi-x-lg"></i>
               </button>
             </div>
@@ -685,14 +689,14 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
       {/* ══════════ BANNER PICKER MODAL ══════════ */}
       {bannerPickerOpen && (
-        <div className="avatar-picker-backdrop" onClick={(e) => { if (e.target === e.currentTarget) { setBannerPickerOpen(false); setSelectedBanner(null); } }}>
+        <div className="avatar-picker-backdrop" onClick={(e) => { if (e.target === e.currentTarget) { bannerPickerModal.close(); setSelectedBanner(null); } }}>
           <div className="avatar-picker-modal">
             <div className="avatar-picker-header">
               <div>
                 <h5 className="m-0">Choose Banner</h5>
                 <p className="m-0 text-secondary" style={{ fontSize: '0.8rem' }}>Shown as your profile &amp; leaderboard background</p>
               </div>
-              <button className="avatar-picker-close" onClick={() => { setBannerPickerOpen(false); setSelectedBanner(null); }}>
+              <button className="avatar-picker-close" onClick={() => { bannerPickerModal.close(); setSelectedBanner(null); }}>
                 <i className="bi bi-x-lg"></i>
               </button>
             </div>
@@ -736,7 +740,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '400px' }}>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="modal-title m-0">Change Your Name</h5>
-              <button className="btn-close btn-close-white" onClick={() => setEditNameOpen(false)}></button>
+              <button className="btn-close btn-close-white" onClick={editNameModal.close}></button>
             </div>
             <form onSubmit={handleNameChangeSubmit}>
               {nameError && <div className="alert alert-danger py-2 small">{nameError}</div>}
@@ -745,7 +749,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
                 <input type="text" className="form-control" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Enter name" required />
               </div>
               <div className="d-flex gap-2">
-                <button type="button" className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => setEditNameOpen(false)}>Cancel</button>
+                <button type="button" className="btn-custom btn-custom-secondary flex-grow-1" onClick={editNameModal.close}>Cancel</button>
                 <button type="submit" className="btn-custom btn-custom-primary flex-grow-1" disabled={nameLoading}>{nameLoading ? 'Saving...' : 'Save'}</button>
               </div>
             </form>

@@ -13,6 +13,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
 import MatchResultsModal from './MatchResultsModal';
 import type { BannedItem } from '../../utils/ffItemSearch';
+import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
+import { useBackModal } from '../../hooks/useBackNav';
 
 interface TournamentsProps {
   gameId: string;
@@ -67,6 +69,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
 }) => {
   const { currentUser, userProfile, isAdmin } = useAuth();
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
+  const libraryAvatars = useImageLibraryAvatars();
 
   useEffect(() => {
     console.log('Loading matches for', gameName, 'back action:', !!onBack);
@@ -80,14 +83,20 @@ const Tournaments: React.FC<TournamentsProps> = ({
   // Modal active objects
   const [selectedTourney, setSelectedTourney] = useState<Tournament | null>(null);
   
-  // Modals visibility toggles
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  // Modals visibility toggles (backed by browser history so System Back closes open modals)
+  const detailsModal = useBackModal(false, () => setActiveBannedInfo(null));
+  const showDetailsModal = detailsModal.isOpen;
   const [activeBannedInfo, setActiveBannedInfo] = useState<BannedItem | null>(null);
-  const [showJoinModal, setShowJoinModal] = useState(false);
-  const [showIdPassModal, setShowIdPassModal] = useState(false);
-  const [showPlayersModal, setShowPlayersModal] = useState(false);
-  const [showResultsModal, setShowResultsModal] = useState(false);
-  const [showReportModal, setShowReportModal] = useState(false);
+  const joinModal = useBackModal(false);
+  const showJoinModal = joinModal.isOpen;
+  const idPassModal = useBackModal(false);
+  const showIdPassModal = idPassModal.isOpen;
+  const playersModal = useBackModal(false);
+  const showPlayersModal = playersModal.isOpen;
+  const resultsModal = useBackModal(false);
+  const showResultsModal = resultsModal.isOpen;
+  const reportModal = useBackModal(false);
+  const showReportModal = reportModal.isOpen;
 
   // Join Tournament form states
   const [joinUsername, setJoinUsername] = useState('');
@@ -208,19 +217,20 @@ const Tournaments: React.FC<TournamentsProps> = ({
   // Open Details Modal
   const handleOpenDetails = (t: Tournament) => {
     setSelectedTourney(t);
-    setShowDetailsModal(true);
+    detailsModal.open();
   };
 
   // Open ID & Password Modal
   const handleOpenIdPass = (t: Tournament) => {
     setSelectedTourney(t);
-    setShowIdPassModal(true);
+    idPassModal.open();
   };
 
   // Fetch and Open Players Modal
-  const handleOpenPlayers = async (t: Tournament) => {
+  const handleOpenPlayers = async (t: Tournament, skipHistoryPush = false) => {
     setSelectedTourney(t);
-    setShowPlayersModal(true);
+    if (skipHistoryPush) playersModal.setIsOpen(true);
+    else playersModal.open();
     setLoadingPlayers(true);
     setRegisteredPlayersList([]);
     try {
@@ -295,7 +305,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
   // Open Results Modal
   const handleOpenResults = (t: Tournament) => {
     setSelectedTourney(t);
-    setShowResultsModal(true);
+    resultsModal.open();
   };
 
   // Open Report Modal
@@ -308,8 +318,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
     setReportDesc('');
     setEvidenceFile(null);
     setReportMsg(null);
-    setShowResultsModal(false);
-    setShowReportModal(true);
+    reportModal.open();
   };
 
   // Apply Coupon
@@ -415,7 +424,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
     setJoinMsg('');
     setFetchedPlayer(null);
     setFetchError('');
-    setShowJoinModal(true);
+    joinModal.open();
   };
 
   // Submit Join Registration Transaction
@@ -544,7 +553,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       });
 
       alert(`Successfully registered! ₹${totalFee.toFixed(2)} deducted.`);
-      setShowJoinModal(false);
+      joinModal.close();
 
       // Refresh list
       const tRef = ref(db, `tournaments/${selectedTourney.id}`);
@@ -621,7 +630,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       await set(newReportRef, reportData);
 
       setReportMsg({ text: 'Report submitted successfully!', type: 'success' });
-      setTimeout(() => setShowReportModal(false), 2000);
+      setTimeout(() => reportModal.close(), 2000);
     } catch (err: any) {
       console.error(err);
       setReportMsg({ text: err.message || 'Failed to submit report.', type: 'danger' });
@@ -637,11 +646,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
       if (match) {
         setSelectedTourney(match);
         if (initialModalType === 'rules') {
-          setShowDetailsModal(true);
+          detailsModal.setIsOpen(true);
         } else if (initialModalType === 'players') {
-          handleOpenPlayers(match);
+          handleOpenPlayers(match, true);
         } else if (initialModalType === 'idpass') {
-          setShowIdPassModal(true);
+          idPassModal.setIsOpen(true);
         }
       }
     }
@@ -869,7 +878,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       {/* Rules Details Modal Overlay */}
       {showDetailsModal && selectedTourney && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) { setShowDetailsModal(false); setActiveBannedInfo(null); } }}
+          onClick={(e) => { if (e.target === e.currentTarget) { detailsModal.close(); setActiveBannedInfo(null); } }}
           className="position-fixed top-0 start-0 w-100 h-100"
           style={{
             zIndex: 1050,
@@ -908,7 +917,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => { setShowDetailsModal(false); setActiveBannedInfo(null); }}
+                onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
                 style={{
                   width: '30px', height: '30px', borderRadius: '6px',
                   background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
@@ -1222,7 +1231,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
             <div style={{ display: 'flex', gap: '8px', padding: '14px 18px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
               <button
                 className="btn-custom btn-custom-secondary w-100"
-                onClick={() => { setShowDetailsModal(false); setActiveBannedInfo(null); }}
+                onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
                 style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
               >
                 Close Factsheet
@@ -1238,7 +1247,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
           <div className="custom-card p-4 mx-3 text-center" style={{ width: '100%', maxWidth: '400px' }}>
             <div className="d-flex justify-content-between align-items-center mb-4">
               <h5 className="modal-title m-0 text-white fw-bold"><i className="bi bi-shield-lock-fill text-warning me-2"></i>Room Access</h5>
-              <button className="btn-close btn-close-white" onClick={() => setShowIdPassModal(false)}></button>
+              <button className="btn-close btn-close-white" onClick={idPassModal.close}></button>
             </div>
             
             <div className="p-3 bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-3 text-warning text-start mb-4" style={{ fontSize: '0.78rem' }}>
@@ -1279,7 +1288,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       {/* Joined Players Modal Overlay */}
       {showPlayersModal && selectedTourney && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) setShowPlayersModal(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) playersModal.close(); }}
           className="position-fixed top-0 start-0 w-100 h-100"
           style={{
             zIndex: 1050,
@@ -1318,7 +1327,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => setShowPlayersModal(false)}
+                onClick={playersModal.close}
                 style={{
                   width: '30px', height: '30px', borderRadius: '6px',
                   background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
@@ -1364,12 +1373,23 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               
                               <div style={{ width: '38px', height: '38px', flexShrink: 0 }}>
                                 <img 
-                                  src={player.photoURL || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(player.username || player.displayName)}`} 
+                                  src={
+                                    player.photoURL ||
+                                    getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `solo-player-${selectedTourney?.id || gameId}-${player.uid}`,
+                                      player.username || player.displayName
+                                    )
+                                  } 
                                   alt="avatar" 
                                   className="w-100 h-100 object-fit-cover"
                                   style={{ border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
                                   onError={(e) => {
-                                    (e.target as HTMLImageElement).src = `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(player.uid)}`;
+                                    (e.target as HTMLImageElement).src = getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `solo-player-err-${player.uid}`,
+                                      player.username || player.displayName
+                                    );
                                   }}
                                 />
                               </div>
@@ -1463,12 +1483,23 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
                                   <div style={{ width: '38px', height: '38px', flexShrink: 0 }}>
                                     <img 
-                                      src={team.photoURL || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(team.username || team.displayName)}`} 
+                                      src={
+                                        team.photoURL ||
+                                        getRandomLibraryAvatar(
+                                          libraryAvatars,
+                                          `duo-leader-${selectedTourney?.id || gameId}-${team.uid}`,
+                                          team.username || team.displayName
+                                        )
+                                      } 
                                       alt="avatar" 
                                       className="w-100 h-100 object-fit-cover"
                                       style={{ border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
                                       onError={(e) => {
-                                        (e.target as HTMLImageElement).src = `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(team.uid)}`;
+                                        (e.target as HTMLImageElement).src = getRandomLibraryAvatar(
+                                          libraryAvatars,
+                                          `duo-leader-err-${team.uid}`,
+                                          team.username || team.displayName
+                                        );
                                       }}
                                     />
                                   </div>
@@ -1589,12 +1620,23 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 
                                 <div style={{ width: '38px', height: '38px', flexShrink: 0 }}>
                                   <img 
-                                    src={team.photoURL || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(team.username || team.displayName)}`} 
+                                    src={
+                                      team.photoURL ||
+                                      getRandomLibraryAvatar(
+                                        libraryAvatars,
+                                        `squad-leader-${selectedTourney?.id || gameId}-${team.uid}`,
+                                        team.username || team.displayName
+                                      )
+                                    } 
                                     alt="avatar" 
                                     className="w-100 h-100 object-fit-cover"
                                     style={{ border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
                                     onError={(e) => {
-                                      (e.target as HTMLImageElement).src = `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(team.uid)}`;
+                                      (e.target as HTMLImageElement).src = getRandomLibraryAvatar(
+                                        libraryAvatars,
+                                        `squad-leader-err-${team.uid}`,
+                                        team.username || team.displayName
+                                      );
                                     }}
                                   />
                                 </div>
@@ -1706,7 +1748,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
             <div style={{ display: 'flex', gap: '8px', padding: '14px 18px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
               <button
                 className="btn-custom btn-custom-secondary w-100"
-                onClick={() => setShowPlayersModal(false)}
+                onClick={playersModal.close}
                 style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
               >
                 Close Roster
@@ -1719,7 +1761,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       {/* Registration Details Form Modal Overlay */}
       {showJoinModal && selectedTourney && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) setShowJoinModal(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) joinModal.close(); }}
           className="position-fixed top-0 start-0 w-100 h-100"
           style={{
             zIndex: 1050,
@@ -1758,7 +1800,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => setShowJoinModal(false)}
+                onClick={joinModal.close}
                 style={{
                   width: '30px', height: '30px', borderRadius: '6px',
                   background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
@@ -1875,7 +1917,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           <div className="d-flex align-items-center gap-3">
                             <div className="uid-avatar-circle">
                               <img 
-                                src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(fetchedPlayer.nickname || joinGameUid)}`}
+                                src={getRandomLibraryAvatar(
+                                  libraryAvatars,
+                                  `uid-verify-${joinGameUid}`,
+                                  fetchedPlayer.nickname || joinGameUid
+                                )}
                                 alt="avatar"
                                 className="w-100 h-100 object-fit-cover"
                               />
@@ -1987,7 +2033,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                         <button
                           type="button"
                           className="btn-custom btn-custom-secondary w-100"
-                          onClick={() => setShowJoinModal(false)}
+                          onClick={joinModal.close}
                           style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
                         >
                           Cancel
@@ -2008,7 +2054,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <button
                       type="button"
                       className="btn-custom btn-custom-secondary w-100 mt-auto"
-                      onClick={() => setShowJoinModal(false)}
+                      onClick={joinModal.close}
                       style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
                     >
                       Cancel Registration
@@ -2209,7 +2255,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <button
                       type="button"
                       className="btn-custom btn-custom-secondary w-100"
-                      onClick={() => setShowJoinModal(false)}
+                      onClick={joinModal.close}
                       style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
                     >
                       Cancel
@@ -2235,7 +2281,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
         <MatchResultsModal
           tournamentId={selectedTourney.id}
           tournamentName={selectedTourney.name}
-          onClose={() => setShowResultsModal(false)}
+          onClose={resultsModal.close}
           onReportClick={
             currentUser && selectedTourney.fullResults?.some(p => p.uid === currentUser.uid)
               ? handleOpenReport
@@ -2247,9 +2293,9 @@ const Tournaments: React.FC<TournamentsProps> = ({
       {/* Redesigned Report Player Modal */}
       {showReportModal && selectedTourney && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) setShowReportModal(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) reportModal.close(); }}
           className="position-fixed top-0 start-0 w-100 h-100"
-          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+          style={{ zIndex: 1080, background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
         >
           {/* Bottom sheet */}
           <div style={{
@@ -2288,7 +2334,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => setShowReportModal(false)}
+                onClick={reportModal.close}
                 style={{
                   width: '32px', height: '32px', borderRadius: '8px',
                   background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)',
@@ -2381,7 +2427,14 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 
                                 <div style={{ width: '36px', height: '36px', flexShrink: 0 }}>
                                   <img 
-                                    src={p.photoURL || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(p.inGameUsername || p.displayName)}`} 
+                                    src={
+                                      p.photoURL ||
+                                      getRandomLibraryAvatar(
+                                        libraryAvatars,
+                                        `report-player-${p.uid}`,
+                                        p.inGameUsername || p.displayName
+                                      )
+                                    } 
                                     alt="avatar" 
                                     style={{ width: '36px', height: '36px', objectFit: 'cover', border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
                                   />
@@ -2614,7 +2667,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
             }}>
               <button
                 type="button"
-                onClick={() => { setShowReportModal(false); setShowResultsModal(true); }}
+                onClick={reportModal.close}
                 style={{
                   flex: 1, padding: '12px',
                   borderRadius: '10px',

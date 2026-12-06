@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
+import { useBackModal, useBackSubView } from '../../hooks/useBackNav';
 
 interface Transaction {
   id: string;
@@ -19,7 +20,12 @@ const Wallet: React.FC = () => {
   const { settings } = useSettings();
 
   // Sub-views: 'wallet' | 'recharge_1' | 'recharge_2' | 'recharge_3'
-  const [subView, setSubView] = useState<'wallet' | 'recharge_1' | 'recharge_2' | 'recharge_3'>('wallet');
+  const {
+    value: subView,
+    pushView: pushSubView,
+    popView: popSubView,
+    resetView: resetSubView,
+  } = useBackSubView<'wallet' | 'recharge_1' | 'recharge_2' | 'recharge_3'>('wallet');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
 
@@ -31,7 +37,8 @@ const Wallet: React.FC = () => {
   const [rechargeLoading, setRechargeLoading] = useState(false);
 
   // Withdrawal state
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const withdrawModal = useBackModal(false);
+  const showWithdrawModal = withdrawModal.isOpen;
   const [withdrawAmt, setWithdrawAmt] = useState<string>('');
   const [withdrawMethod, setWithdrawMethod] = useState<string>('');
   const [withdrawMsg, setWithdrawMsg] = useState<{ text: string; type: 'success' | 'danger' | 'warning' } | null>(null);
@@ -134,7 +141,7 @@ const Wallet: React.FC = () => {
       return;
     }
     setRechargeError('');
-    setSubView('recharge_2');
+    pushSubView('recharge_2');
   };
 
   const handleRechargeSubmit = async () => {
@@ -144,7 +151,7 @@ const Wallet: React.FC = () => {
     }
     if (rechargeAmt < 10 || rechargeAmt > 1000) {
       setRechargeError('Please enter an amount between ₹10 and ₹1000.');
-      setSubView('recharge_1');
+      popSubView('recharge_1');
       return;
     }
     if (!utr.trim()) {
@@ -190,7 +197,7 @@ const Wallet: React.FC = () => {
 
       await set(push(ref(db, 'deposits')), depositRequest);
       alert('Deposit request submitted successfully! Funds will credit after admin verification.');
-      setSubView('wallet');
+      resetSubView('wallet');
       setUtr('');
     } catch (err: any) {
       setRechargeError(`Request failed: ${err.message}`);
@@ -279,7 +286,7 @@ const Wallet: React.FC = () => {
       setWithdrawMsg({ text: 'Withdrawal request submitted successfully!', type: 'success' });
       setWithdrawAmt('');
       setWithdrawMethod('');
-      setTimeout(() => setShowWithdrawModal(false), 1500);
+      setTimeout(() => withdrawModal.close(), 1500);
     } catch (err: any) {
       setWithdrawMsg({ text: err.message, type: 'danger' });
       // Removed client-side refund on error to prevent double-refund exploits.
@@ -349,10 +356,10 @@ const Wallet: React.FC = () => {
 
             {/* Quick Actions */}
             <div className="d-flex gap-3 position-relative z-2 mb-4">
-              <button className="wallet-action-btn add-money-btn flex-grow-1" onClick={() => setSubView('recharge_1')}>
+              <button className="wallet-action-btn add-money-btn flex-grow-1" onClick={() => pushSubView('recharge_1')}>
                 <i className="bi bi-plus-circle-fill"></i> Add Cash
               </button>
-              <button className="wallet-action-btn withdraw-btn flex-grow-1" onClick={() => setShowWithdrawModal(true)}>
+              <button className="wallet-action-btn withdraw-btn flex-grow-1" onClick={withdrawModal.open}>
                 <i className="bi bi-cash-stack"></i> Withdraw
               </button>
             </div>
@@ -825,7 +832,7 @@ const Wallet: React.FC = () => {
               {rechargeError && <div className="alert alert-danger py-2 small mb-3">{rechargeError}</div>}
 
               <div className="d-flex gap-2">
-                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => setSubView('wallet')}>
+                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => popSubView('wallet')}>
                   Cancel
                 </button>
                 <button className="btn-custom btn-custom-primary flex-grow-1" onClick={handleRechargeNext1}>
@@ -884,10 +891,10 @@ const Wallet: React.FC = () => {
               </div>
 
               <div className="d-flex gap-2">
-                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => setSubView('recharge_1')}>
+                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => popSubView('recharge_1')}>
                   Back
                 </button>
-                <button className="btn-custom btn-custom-primary flex-grow-1" onClick={() => setSubView('recharge_3')}>
+                <button className="btn-custom btn-custom-primary flex-grow-1" onClick={() => pushSubView('recharge_3')}>
                   Next
                 </button>
               </div>
@@ -951,7 +958,7 @@ const Wallet: React.FC = () => {
               {rechargeError && <div className="alert alert-danger py-2 small mb-3">{rechargeError}</div>}
 
               <div className="d-flex gap-2">
-                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => setSubView('recharge_2')}>
+                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => popSubView('recharge_2')}>
                   Back
                 </button>
                 <button 
@@ -970,7 +977,7 @@ const Wallet: React.FC = () => {
       {/* ── Withdrawal Modal ── */}
       {showWithdrawModal && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) setShowWithdrawModal(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) withdrawModal.close(); }}
           className="position-fixed top-0 start-0 w-100 h-100"
           style={{
             zIndex: 1050,
@@ -1009,7 +1016,7 @@ const Wallet: React.FC = () => {
                 </div>
               </div>
               <button
-                onClick={() => setShowWithdrawModal(false)}
+                onClick={withdrawModal.close}
                 style={{
                   width: '30px', height: '30px', borderRadius: '6px',
                   background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
@@ -1191,7 +1198,7 @@ const Wallet: React.FC = () => {
                 <button
                   type="button"
                   className="btn-custom btn-custom-secondary w-100"
-                  onClick={() => setShowWithdrawModal(false)}
+                  onClick={withdrawModal.close}
                   style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
                 >
                   Cancel

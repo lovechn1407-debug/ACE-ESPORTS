@@ -3,6 +3,8 @@ import { ref, get, set, update, push, remove, onValue, serverTimestamp } from 'f
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
+import { useBackSubView } from '../../hooks/useBackNav';
+import { invalidateBackStep, popBackStep, pushBackStep } from '../../utils/navigationHistory';
 
 const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
@@ -86,13 +88,25 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
   const [loading, setLoading] = useState(true);
 
   // Navigation within LAN view: list | details | lobby
-  const [subView, setSubView] = useState<'list' | 'details' | 'lobby'>('list');
+  const {
+    value: subView,
+    pushView: pushLanView,
+    popView: popLanView,
+  } = useBackSubView<'list' | 'details' | 'lobby'>('list');
   const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
   const [detailsTab, setDetailsTab] = useState<'desc' | 'matches' | 'schedule' | 'status'>('desc');
   const [detailsAppDetail, setDetailsAppDetail] = useState<any>(null);
 
   // Application Modal State
   const [applyTarget, setApplyTarget] = useState<LanTournament | null>(null);
+  const applyStepIdRef = useRef<number | null>(null);
+  const lanMountedRef = useRef(true);
+  const applyOpenRef = useRef(false);
+  applyOpenRef.current = Boolean(applyTarget);
+  useEffect(() => {
+    lanMountedRef.current = true;
+    return () => { lanMountedRef.current = false; };
+  }, []);
   const [appRealName, setAppRealName] = useState('');
   const [appCollege, setAppCollege] = useState('I.T.S Engineering');
   const [appBranch, setAppBranch] = useState('B.Tech');
@@ -241,6 +255,13 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
       return;
     }
     const ranks = GAME_RANKS[t.game] || GAME_RANKS['FREE FIRE'];
+    applyStepIdRef.current = pushBackStep(
+      () => {
+        setApplyTarget(null);
+        applyStepIdRef.current = null;
+      },
+      () => lanMountedRef.current && applyOpenRef.current
+    );
     setApplyTarget(t);
     setAppRealName(userProfile?.displayName || '');
     setAppCollege('I.T.S Engineering');
@@ -289,7 +310,10 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
       updates[`users/${currentUser.uid}/lanApplications/${applyTarget.id}`] = { status: 'pending-r1' };
 
       await update(ref(db), updates);
-      setApplyTarget(null);
+      popBackStep(applyStepIdRef.current, () => {
+        setApplyTarget(null);
+        applyStepIdRef.current = null;
+      });
       alert('Application submitted successfully! Check your status on the tournament card.');
     } catch (err: any) {
       alert('Failed to submit application: ' + err.message);
@@ -472,8 +496,7 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
           type="button"
           className="btn btn-sm btn-outline-secondary"
           onClick={() => {
-            setSubView('list');
-            setActiveTournamentId(null);
+            popLanView('list', () => setActiveTournamentId(null));
           }}
         >
           <i className="bi bi-arrow-left"></i> All LAN Events
@@ -530,7 +553,7 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
                           onClick={() => {
                             setActiveTournamentId(t.id);
                             setDetailsTab('desc');
-                            setSubView('details');
+                            pushLanView('details', () => setActiveTournamentId(null));
                           }}
                         >
                           Details
@@ -564,7 +587,7 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
                             className="btn-custom btn-custom-primary btn-sm"
                             onClick={() => {
                               setActiveTournamentId(t.id);
-                              setSubView('lobby');
+                              pushLanView('lobby', () => setActiveTournamentId(null));
                             }}
                           >
                             Enter Tournament
@@ -669,7 +692,7 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
                   <button
                     type="button"
                     className="btn-custom btn-custom-primary btn-sm"
-                    onClick={() => setSubView('lobby')}
+                    onClick={() => pushLanView('lobby')}
                   >
                     Enter Tournament Lobby
                   </button>
@@ -867,7 +890,11 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
               <button
                 type="button"
                 className="btn-close btn-close-white"
-                onClick={() => setApplyTarget(null)}
+                onClick={() => {
+                  invalidateBackStep(applyStepIdRef.current);
+                  popBackStep(applyStepIdRef.current, () => setApplyTarget(null));
+                  applyStepIdRef.current = null;
+                }}
               ></button>
             </div>
 
@@ -1040,7 +1067,12 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
                 <button
                   type="button"
                   className="btn-custom btn-custom-secondary btn-sm"
-                  onClick={() => setApplyTarget(null)}
+                  onClick={() => {
+                    popBackStep(applyStepIdRef.current, () => {
+                      setApplyTarget(null);
+                      applyStepIdRef.current = null;
+                    });
+                  }}
                 >
                   Close
                 </button>
