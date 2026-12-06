@@ -89,6 +89,7 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loadingPromos, setLoadingPromos] = useState(true);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
+  const [promoRatios, setPromoRatios] = useState<Record<string, number>>({});
   const promoSwiperRef = useRef<SwiperType | null>(null);
 
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
@@ -107,6 +108,10 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
 
   const coinBalance = Math.floor(userProfile?.balance ?? 0);
   const diamondBalance = Math.floor(userProfile?.winningCash ?? 0);
+  const activePromo = promotions[activePromoIdx] || promotions[0];
+  const activePromoRatio = activePromo && promoRatios[activePromo.id]
+    ? promoRatios[activePromo.id]
+    : 2.33;
 
   useEffect(() => {
     setBannerError(false);
@@ -383,68 +388,83 @@ const LandscapeLobbyHome: React.FC<LandscapeLobbyHomeProps> = ({
         ) : (
           promotions.length > 0 && (
             <div className="landscape-promo-box" aria-label="Promotional Banners">
-              <div className="landscape-promo-card">
-                <Swiper
-                  modules={[Autoplay, EffectFade]}
-                  effect="fade"
-                  autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
-                  loop={promotions.length > 1}
-                  slidesPerView={1}
-                  speed={650}
-                  onSwiper={(swiper) => {
-                    promoSwiperRef.current = swiper;
-                  }}
-                  onSlideChange={(swiper) => setActivePromoIdx(swiper.realIndex)}
-                  className="landscape-promo-swiper"
-                >
-                  {promotions.map((promo) => (
-                    <SwiperSlide key={promo.id}>
-                      {promo.link ? (
-                        <a
-                          href={promo.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="landscape-promo-link"
-                        >
-                          <img
-                            src={promo.imageUrl}
-                            alt="Promotion Banner"
-                            className="landscape-promo-img"
-                            draggable={false}
-                          />
-                        </a>
-                      ) : (
+              <div
+                className="landscape-promo-fit-wrap"
+                style={{ '--promo-ratio': String(activePromoRatio) } as React.CSSProperties}
+              >
+                <div className="landscape-promo-card">
+                  <Swiper
+                    modules={[Autoplay, EffectFade]}
+                    effect="fade"
+                    autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+                    loop={promotions.length > 1}
+                    slidesPerView={1}
+                    speed={650}
+                    onSwiper={(swiper) => {
+                      promoSwiperRef.current = swiper;
+                    }}
+                    onSlideChange={(swiper) => setActivePromoIdx(swiper.realIndex)}
+                    className="landscape-promo-swiper"
+                  >
+                    {promotions.map((promo) => {
+                      const handleImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+                        const img = e.currentTarget;
+                        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                          const ratio = img.naturalWidth / img.naturalHeight;
+                          setPromoRatios((prev) =>
+                            prev[promo.id] === ratio ? prev : { ...prev, [promo.id]: ratio }
+                          );
+                        }
+                      };
+                      const imgEl = (
                         <img
                           src={promo.imageUrl}
                           alt="Promotion Banner"
                           className="landscape-promo-img"
                           draggable={false}
+                          onLoad={handleImgLoad}
                         />
-                      )}
-                    </SwiperSlide>
-                  ))}
-                </Swiper>
-              </div>
-
-              {promotions.length > 1 && (
-                <div className="landscape-promo-tabs" role="tablist" aria-label="Promotion slides">
-                  {promotions.map((promo, idx) => {
-                    const isActive = activePromoIdx === idx;
-                    return (
-                      <button
-                        key={promo.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-label={`View promotion ${idx + 1}`}
-                        className="landscape-promo-tab"
-                        style={getHudBgStyle(isActive ? 2 : 3)}
-                        onClick={() => promoSwiperRef.current?.slideToLoop(idx)}
-                      />
-                    );
-                  })}
+                      );
+                      return (
+                        <SwiperSlide key={promo.id}>
+                          {promo.link ? (
+                            <a
+                              href={promo.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="landscape-promo-link"
+                            >
+                              {imgEl}
+                            </a>
+                          ) : (
+                            imgEl
+                          )}
+                        </SwiperSlide>
+                      );
+                    })}
+                  </Swiper>
                 </div>
-              )}
+
+                {promotions.length > 1 && (
+                  <div className="landscape-promo-tabs" role="tablist" aria-label="Promotion slides">
+                    {promotions.map((promo, idx) => {
+                      const isActive = activePromoIdx === idx;
+                      return (
+                        <button
+                          key={promo.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          aria-label={`View promotion ${idx + 1}`}
+                          className="landscape-promo-tab"
+                          style={getHudBgStyle(isActive ? 2 : 3)}
+                          onClick={() => promoSwiperRef.current?.slideToLoop(idx)}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )
         )}

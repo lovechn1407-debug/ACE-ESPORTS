@@ -401,17 +401,26 @@ body.landscape-user-mode {
 }
 
 .landscape-promo-box {
+  --promo-max-h: clamp(56px, 21vmin, 132px);
   width: calc(var(--hud-h) + var(--hud-banner-w));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.landscape-promo-fit-wrap {
+  --promo-ratio: 2.33;
+  width: min(100%, calc(var(--promo-max-h) * var(--promo-ratio)));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: clamp(3px, 0.7vmin, 6px);
+  transition: width 0.2s ease;
 }
 
-.landscape-promo-card,
-.landscape-promo-skeleton {
+.landscape-promo-card {
   width: 100%;
-  height: clamp(50px, 14.5vmin, 92px);
+  aspect-ratio: var(--promo-ratio);
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(12, 10, 24, 0.75);
   overflow: hidden;
@@ -419,6 +428,11 @@ body.landscape-user-mode {
 }
 
 .landscape-promo-skeleton {
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  max-height: var(--promo-max-h);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 10, 24, 0.75);
   opacity: 0.55;
 }
 
@@ -442,7 +456,7 @@ body.landscape-user-mode {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .landscape-promo-tabs {
