@@ -9,6 +9,7 @@ import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
 import { preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import StripMarqueeText from '../common/StripMarqueeText';
 import profileCardBg from '../../assets/profile_card_bg.webp';
 
 interface ProfileProps {
@@ -643,11 +644,12 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <div className="profile-clean-text">
               <span className="profile-clean-title">Earning Zone</span>
-              <span className="profile-clean-subtitle">Spin &amp; win daily bonus rewards</span>
+              <span className="profile-clean-subtitle">
+                <StripMarqueeText align="left" text="Spin & win daily bonus rewards" />
+              </span>
             </div>
           </div>
           <div className="profile-clean-right">
-            <span className="profile-clean-pill profile-clean-pill-success">SPIN &amp; WIN</span>
             <i className="bi bi-chevron-right profile-clean-chevron"></i>
           </div>
         </button>
@@ -663,11 +665,12 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <div className="profile-clean-text">
               <span className="profile-clean-title">Official LAN Tournament</span>
-              <span className="profile-clean-subtitle">View live LAN brackets &amp; register squad</span>
+              <span className="profile-clean-subtitle">
+                <StripMarqueeText align="left" text="View live LAN brackets & register squad" />
+              </span>
             </div>
           </div>
           <div className="profile-clean-right">
-            <span className="profile-clean-pill profile-clean-pill-info">LIVE EVENTS</span>
             <i className="bi bi-chevron-right profile-clean-chevron"></i>
           </div>
         </button>
@@ -683,11 +686,12 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <div className="profile-clean-text">
               <span className="profile-clean-title">Banned Players List</span>
-              <span className="profile-clean-subtitle">Suspended accounts &amp; fair-play action log</span>
+              <span className="profile-clean-subtitle">
+                <StripMarqueeText align="left" text="Suspended accounts & fair-play log" />
+              </span>
             </div>
           </div>
           <div className="profile-clean-right">
-            <span className="profile-clean-pill profile-clean-pill-danger">PUBLIC LOG</span>
             <i className="bi bi-chevron-right profile-clean-chevron"></i>
           </div>
         </button>
@@ -699,7 +703,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <div className="profile-clean-text">
               <span className="profile-clean-title">Notifications</span>
-              <span className="profile-clean-subtitle">Match reminders, room ID &amp; result alerts</span>
+              <span className="profile-clean-subtitle">
+                <StripMarqueeText align="left" text="Match alerts, room ID & results" />
+              </span>
             </div>
           </div>
           <div className="profile-clean-right form-check form-switch m-0 p-0">
@@ -725,7 +731,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <div className="profile-clean-text">
               <span className="profile-clean-title">Match History</span>
-              <span className="profile-clean-subtitle">Joined matches, kills &amp; prize receipts</span>
+              <span className="profile-clean-subtitle">
+                <StripMarqueeText align="left" text="Joined matches, kills & prize receipts" />
+              </span>
             </div>
           </div>
           <div className="profile-clean-right">
@@ -744,7 +752,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             </span>
             <div className="profile-clean-text">
               <span className="profile-clean-title">Refer &amp; Earn</span>
-              <span className="profile-clean-subtitle">Invite friends &amp; earn bonus wallet rewards</span>
+              <span className="profile-clean-subtitle">
+                <StripMarqueeText align="left" text="Invite friends & earn bonus rewards" />
+              </span>
             </div>
           </div>
           <div className="profile-clean-right">
@@ -764,7 +774,10 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             <div className="profile-clean-text">
               <span className="profile-clean-title">Contact Support</span>
               <span className="profile-clean-subtitle">
-                WhatsApp: {settings.supportContact || '9389660753'}
+                <StripMarqueeText
+                  align="left"
+                  text={`WhatsApp: ${settings.supportContact || '9389660753'}`}
+                />
               </span>
             </div>
           </div>

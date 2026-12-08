@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 
 interface StripMarqueeTextProps {
   text: string;
+  align?: 'center' | 'left';
 }
 
 /**
- * Renders text centered inside a fixed-size corner strip.
- * If the text is wider than the strip box, it automatically scrolls as a smooth seamless marquee.
+ * Renders text inside a single-line container (centered by default, or left-aligned).
+ * If the text is wider than the container, it automatically scrolls as a smooth seamless marquee.
  */
-const StripMarqueeText: React.FC<StripMarqueeTextProps> = ({ text }) => {
+const StripMarqueeText: React.FC<StripMarqueeTextProps> = ({ text, align = 'center' }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
   const [overflows, setOverflows] = useState(false);
@@ -31,7 +32,7 @@ const StripMarqueeText: React.FC<StripMarqueeTextProps> = ({ text }) => {
   }, [text]);
 
   return (
-    <div ref={containerRef} className="match-strip-viewport">
+    <div ref={containerRef} className={`match-strip-viewport ${align === 'left' ? 'is-left' : ''}`}>
       {/* Hidden/static width probe when animating, or direct label when centered */}
       {!overflows ? (
         <span ref={measureRef} className="match-strip-static">
