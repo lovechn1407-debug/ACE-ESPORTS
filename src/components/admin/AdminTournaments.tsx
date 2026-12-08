@@ -1835,26 +1835,30 @@ const AdminTournaments: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div className="relative z-10 flex items-center justify-between gap-2">
+                    <div className="relative z-10 flex items-center gap-2">
                       <h3 className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-foreground">
                         <Gamepad2 size={16} className="shrink-0 text-accent" />
                         <span className="truncate">{name || 'Bermuda Grand Cup'}</span>
                       </h3>
-                      <Chip color="warning" variant="soft" size="sm" className="shrink-0">
-                        02d 14h 30m
-                      </Chip>
                     </div>
 
                     <div className="space-y-1.5">
-                      <p className="flex items-center gap-1.5 text-xs text-muted">
-                        <Calendar size={13} />
-                        {startTimeStr
-                          ? new Date(startTimeStr).toLocaleString([], {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                          })
-                          : '07/15/2026, 18:00'}
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                          <Calendar size={13} className="shrink-0" />
+                          <span className="truncate">
+                            {startTimeStr
+                              ? new Date(startTimeStr).toLocaleString([], {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              })
+                              : '07/15/2026, 18:00'}
+                          </span>
+                        </p>
+                        <Chip color="warning" variant="soft" size="sm" className="shrink-0">
+                          02d 14h 30m
+                        </Chip>
+                      </div>
                       {tagsStr.split(',').map((s) => s.trim()).filter(Boolean).length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {tagsStr

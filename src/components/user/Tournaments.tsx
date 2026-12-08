@@ -766,12 +766,17 @@ const Tournaments: React.FC<TournamentsProps> = ({
                         <i className="bi bi-joystick text-accent shrink-0"></i>
                         <span className="text-truncate">{t.name}</span>
                       </h3>
-                      <div className="tournament-card-timer shrink-0" style={{ color: t.status === 'cancelled' ? '#EF4444' : undefined }}>{timerTxt}</div>
                     </div>
                     
-                    <p className="small text-secondary mb-2">
-                      <i className="bi bi-calendar-event me-1"></i> {new Date(t.startTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
-                    </p>
+                    <div className="tournament-date-row">
+                      <p className="tournament-card-date">
+                        <i className="bi bi-calendar-event shrink-0"></i>
+                        <span className="text-truncate">
+                          {new Date(t.startTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                        </span>
+                      </p>
+                      <div className="tournament-card-timer shrink-0" style={{ color: t.status === 'cancelled' ? '#EF4444' : undefined }}>{timerTxt}</div>
+                    </div>
 
                     {Array.isArray(t.tags) && t.tags.length > 0 && (
                       <div className="tournament-card-tags mb-2">
