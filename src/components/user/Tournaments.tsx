@@ -2126,522 +2126,580 @@ const Tournaments: React.FC<TournamentsProps> = ({
       )}
 
       {/* Registration Details Form Modal Overlay */}
-      {showJoinModal && selectedTourney && (
-        <div
-          onClick={(e) => { if (e.target === e.currentTarget) joinModal.close(); }}
-          className="position-fixed top-0 start-0 w-100 h-100"
-          style={{
-            zIndex: 1050,
-            background: 'rgba(0,0,0,0.72)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-          }}
-        >
-          {/* Bottom sheet */}
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0,
-            maxHeight: '92vh',
-            background: '#0D1526',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '14px 14px 0 0',
-            display: 'flex', flexDirection: 'column',
-            animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
-            overflow: 'hidden',
-          }}>
-            {/* Drag handle */}
-            <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
+      {showJoinModal && selectedTourney && (() => {
+        const joinBanner = selectedTourney.bannerUrl || makeSvgPlaceholder(selectedTourney.name || 'Tournament');
+        const baseFee = selectedTourney.entryFee;
+        const finalFee = appliedCoupon ? Math.max(0, baseFee - appliedCoupon.discount) : baseFee;
 
-            {/* Header */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '14px 18px 12px',
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
-              flexShrink: 0,
-            }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-                  Register for Match
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '1px', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '280px' }}>
-                  {selectedTourney.name}
-                </div>
-              </div>
+        const glassCardStyle: React.CSSProperties = {
+          padding: '13px 14px',
+          background: 'rgba(255, 255, 255, 0.04)',
+          border: 'none',
+          borderRadius: '12px',
+          marginBottom: '12px',
+        };
+
+        const fieldInputStyle: React.CSSProperties = {
+          width: '100%',
+          background: 'rgba(9, 15, 27, 0.85)',
+          border: 'none',
+          borderRadius: '10px',
+          color: '#F1F5F9',
+          fontSize: '0.8rem',
+          padding: '9px 12px',
+          outline: 'none',
+        };
+
+        const fieldLabelStyle: React.CSSProperties = {
+          display: 'block',
+          fontSize: '0.68rem',
+          fontWeight: 700,
+          color: '#94A3B8',
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          marginBottom: '6px',
+        };
+
+        const secondaryBtnStyle: React.CSSProperties = {
+          flex: 1,
+          borderRadius: '11px',
+          border: 'none',
+          background: 'rgba(255, 255, 255, 0.08)',
+          color: '#E2E8F0',
+          fontSize: '0.82rem',
+          fontWeight: 700,
+          padding: '11px 14px',
+          cursor: 'pointer',
+        };
+
+        const primaryBtnStyle: React.CSSProperties = {
+          flex: 1,
+          borderRadius: '11px',
+          border: 'none',
+          background: 'linear-gradient(135deg, #FACC15 0%, #F59E0B 100%)',
+          color: '#0F172A',
+          fontSize: '0.82rem',
+          fontWeight: 800,
+          padding: '11px 14px',
+          cursor: joinLoading ? 'not-allowed' : 'pointer',
+          opacity: joinLoading ? 0.75 : 1,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+        };
+
+        const renderCouponSection = () => (
+          <div style={glassCardStyle}>
+            <label style={fieldLabelStyle}>Promo Coupon Code</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value)}
+                placeholder="Enter Promo Code"
+                style={{ ...fieldInputStyle, flex: 1 }}
+              />
               <button
-                onClick={joinModal.close}
+                type="button"
+                onClick={handleApplyCoupon}
                 style={{
-                  width: '30px', height: '30px', borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: 'rgba(250, 204, 21, 0.16)',
+                  color: '#FACC15',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  padding: '0 14px',
+                  cursor: 'pointer',
+                  flexShrink: 0,
                 }}
               >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
+                Apply
               </button>
             </div>
-
-            {/* Scrollable details */}
-            <form onSubmit={handleJoinSubmit} style={{ flex: 1, overflowY: 'auto', padding: '12px 14px 24px', display: 'flex', flexDirection: 'column' }}>
-              {joinMsg && (
-                <div className="alert alert-danger py-2 px-3 border-0 rounded-2 small mb-3" style={{ fontSize: '0.75rem' }}>
-                  <i className="bi bi-exclamation-triangle-fill me-2"></i>{joinMsg}
-                </div>
-              )}
-
-              {/* Wallet Balance Widget Card */}
-              <div style={{
-                background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0.02) 100%)',
-                border: '1px solid rgba(59, 130, 246, 0.15)',
-                borderRadius: '8px', padding: '12px 16px',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                marginBottom: '16px'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <i className="bi bi-wallet2" style={{ color: '#38BDF8', fontSize: '1.05rem' }}></i>
-                  <div>
-                    <span style={{ fontSize: '0.62rem', color: '#64748B', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Your Balance</span>
-                    <strong style={{ fontSize: '0.9rem', color: '#CBD5E1' }}>₹{userProfile?.balance?.toFixed(2) || '0.00'}</strong>
-                  </div>
-                </div>
-                <span style={{ fontSize: '0.62rem', background: 'rgba(56, 189, 248, 0.12)', color: '#38BDF8', padding: '2px 6px', borderRadius: '4px', fontWeight: 600 }}>Esports Wallet</span>
+            {couponMsg && (
+              <div style={{ fontSize: '0.72rem', marginTop: '7px', fontWeight: 600, color: couponMsg.type === 'success' ? '#34D399' : '#F87171' }}>
+                <i className={`bi bi-${couponMsg.type === 'success' ? 'check-circle' : 'exclamation-circle'}-fill me-1`}></i>
+                {couponMsg.text}
               </div>
+            )}
+          </div>
+        );
 
-              {/* Entry Fee Ledger Summary */}
+        const renderDuoSection = () => (
+          <div style={glassCardStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.7rem', fontWeight: 800, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
+              <i className="bi bi-people-fill"></i>
+              <span>Teammate Details</span>
+            </div>
+            <div style={{ marginBottom: '9px' }}>
+              <label style={{ display: 'block', fontSize: '0.66rem', color: '#94A3B8', marginBottom: '4px', fontWeight: 600 }}>Teammate Username (IGN)</label>
+              <input
+                type="text"
+                value={joinTeammateName}
+                onChange={(e) => setJoinTeammateName(e.target.value)}
+                placeholder="Teammate Game IGN"
+                required
+                style={fieldInputStyle}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.66rem', color: '#94A3B8', marginBottom: '4px', fontWeight: 600 }}>Teammate UID</label>
+              <input
+                type="text"
+                value={joinTeammateUid}
+                onChange={(e) => setJoinTeammateUid(e.target.value)}
+                placeholder="Teammate Free Fire UID"
+                required
+                style={fieldInputStyle}
+              />
+            </div>
+          </div>
+        );
+
+        return (
+          <div
+            onClick={(e) => { if (e.target === e.currentTarget) joinModal.close(); }}
+            className="position-fixed top-0 start-0 w-100 h-100"
+            style={{
+              zIndex: 1050,
+              background: 'rgba(5, 8, 17, 0.78)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+            }}
+          >
+            {/* Bottom sheet */}
+            <div style={{
+              position: 'absolute', bottom: 0, left: 0, right: 0,
+              maxHeight: '92vh',
+              background: '#0D1526',
+              border: 'none',
+              borderRadius: '18px 18px 0 0',
+              display: 'flex', flexDirection: 'column',
+              animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
+              overflow: 'hidden',
+              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.6)',
+            }}>
+              {/* Floating drag handle & close trigger over top banner */}
               <div style={{
-                background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.06) 0%, rgba(250, 204, 21, 0.02) 100%)',
-                border: '1px solid rgba(250, 204, 21, 0.15)',
-                borderRadius: '8px', padding: '12px 14px',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                marginBottom: '16px'
-              }}>
-                <span style={{ fontSize: '0.74rem', color: '#94A3B8' }}>Deduction Entry Fee</span>
-                <strong style={{ fontSize: '1rem', color: '#FACC15' }}>
-                  ₹{(() => {
-                    const fee = selectedTourney.entryFee;
-                    const baseFee = fee;
-                    return appliedCoupon ? Math.max(0, baseFee - appliedCoupon.discount).toFixed(0) : baseFee.toFixed(0);
-                  })()}
-                </strong>
-              </div>
+                position: 'absolute', top: '10px', left: '50%', transform: 'translateX(-50%)',
+                width: '38px', height: '3.5px', background: 'rgba(255,255,255,0.28)',
+                borderRadius: '99px', zIndex: 20, pointerEvents: 'none',
+              }} />
+              <button
+                type="button"
+                onClick={joinModal.close}
+                aria-label="Close Registration"
+                style={{
+                  position: 'absolute', top: '12px', right: '14px', zIndex: 20,
+                  width: '32px', height: '32px', borderRadius: '999px',
+                  background: 'rgba(15, 23, 42, 0.72)',
+                  backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                  border: 'none', color: '#E2E8F0', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}
+              >
+                <i className="bi bi-x-lg" style={{ fontSize: '0.78rem' }}></i>
+              </button>
 
-              {registrationMode === 'api' ? (
-                /* ───── API VERIFY MODE ───── */
-                <>
-                  {/* UID Entry + Fetch */}
-                  <div style={{ marginBottom: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8', marginBottom: '6px' }}>Your Game UID</label>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <input
-                        type="text"
-                        className="form-control"
-                        value={joinGameUid}
-                        onChange={(e) => { setJoinGameUid(e.target.value); setFetchedPlayer(null); setFetchError(''); }}
-                        placeholder="Enter Free Fire UID"
-                        required
-                        style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.8rem' }}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-custom-accent px-3 flex-shrink-0"
-                        onClick={handleFetchPlayerInfo}
-                        disabled={fetchingUid || !joinGameUid.trim()}
-                        style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
-                      >
-                        {fetchingUid ? (
-                          <span className="spinner-border spinner-border-sm" style={{ width: '14px', height: '14px' }}></span>
-                        ) : (
-                          <><i className="bi bi-search me-1"></i>Verify</>
-                        )}
-                      </button>
+              {/* Scrollable form */}
+              <form
+                onSubmit={handleJoinSubmit}
+                style={{ flex: 1, overflowY: 'auto', position: 'relative', display: 'flex', flexDirection: 'column', paddingBottom: '22px' }}
+              >
+                {/* Top darkened banner hero with smooth gradient dissolve */}
+                <div style={{ position: 'relative', width: '100%', height: '132px', overflow: 'hidden', flexShrink: 0, zIndex: 1 }}>
+                  <img
+                    src={joinBanner}
+                    alt={selectedTourney.name}
+                    style={{
+                      width: '100%', height: '100%', objectFit: 'cover', display: 'block',
+                      filter: 'brightness(0.64) contrast(1.06)',
+                      WebkitMaskImage:
+                        'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.82) 48%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0.16) 86%, rgba(0,0,0,0) 100%)',
+                      maskImage:
+                        'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.82) 48%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0.16) 86%, rgba(0,0,0,0) 100%)',
+                    }}
+                  />
+                </div>
+
+                {/* Blurred flipped reflection behind top registration summary */}
+                <div
+                  className="tournament-content-reflection"
+                  aria-hidden="true"
+                  style={{ top: '86px', height: '280px', bottom: 'auto' }}
+                >
+                  <img src={joinBanner} alt="" />
+                </div>
+
+                <div style={{ position: 'relative', zIndex: 2, marginTop: '-48px', padding: '0 15px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  {/* Eyebrow + Mode pill */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                    <div style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.07em',
+                      textTransform: 'uppercase', color: '#FACC15',
+                      textShadow: '0 1px 6px rgba(0,0,0,0.85)',
+                    }}>
+                      <i className="bi bi-controller"></i>
+                      <span>Register for Match</span>
                     </div>
-                    {fetchError && (
-                      <div style={{ marginTop: '6px', padding: '8px 10px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.12)', borderRadius: '6px', fontSize: '0.72rem', color: '#F87171' }}>
-                        <i className="bi bi-exclamation-circle-fill me-1.5"></i>{fetchError}
-                      </div>
+                    {selectedTourney.mode && (
+                      <span style={{
+                        fontSize: '0.65rem', fontWeight: 700,
+                        padding: '2px 8px', borderRadius: '999px',
+                        background: 'rgba(15, 23, 42, 0.72)', color: '#CBD5E1',
+                        backdropFilter: 'blur(6px)',
+                      }}>
+                        {selectedTourney.mode}
+                      </span>
                     )}
                   </div>
 
-                  {/* Fetched Player Card */}
-                  {fetchedPlayer && (
-                    fetchedPlayer.banStatus === 'Banned' ? (
-                      <div style={{ padding: '12px 14px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.15)', borderRadius: '6px', marginBottom: '16px', textAlign: 'start' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                          <i className="bi bi-shield-slash-fill" style={{ color: '#EF4444', fontSize: '1rem' }}></i>
-                          <strong style={{ color: '#EF4444', fontSize: '0.8rem' }}>Account Suspended / Banned</strong>
-                        </div>
-                        <p style={{ fontSize: '0.72rem', color: '#94A3B8', margin: '0 0 10px' }}>UID <strong style={{ color: '#E2E8F0' }}>{joinGameUid}</strong> has been blacklisted for security policies. Resubmit with a normal account.</p>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-warning w-100"
-                          onClick={() => { setFetchedPlayer(null); setJoinGameUid(''); setFetchError(''); }}
-                          style={{ fontSize: '0.7rem', padding: '6px', borderRadius: '4px' }}
-                        >
-                          Try Another UID
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="uid-player-card" style={{ marginBottom: '16px' }}>
-                        <div className="d-flex align-items-center justify-content-between mb-3">
-                          <div className="d-flex align-items-center gap-3">
-                            <div className="uid-avatar-circle">
-                              <img 
-                                src={getRandomLibraryAvatar(
-                                  libraryAvatars,
-                                  `uid-verify-${joinGameUid}`,
-                                  fetchedPlayer.nickname || joinGameUid
-                                )}
-                                alt="avatar"
-                                className="w-100 h-100 object-fit-cover"
-                              />
-                            </div>
-                            <div>
-                              <div className="text-white fw-bold" style={{ fontSize: '0.82rem' }}>{fetchedPlayer.nickname}</div>
-                              <div className="text-secondary" style={{ fontSize: '0.68rem' }}>UID: {joinGameUid} &bull; {fetchedPlayer.region}</div>
-                            </div>
-                          </div>
-                          <span className="uid-verified-badge"><i className="bi bi-patch-check-fill me-1"></i>Verified</span>
-                        </div>
-                        <div className="row g-2 text-center">
-                          <div className="col-4">
-                            <div className="uid-stat-block">
-                              <span className="uid-stat-label">Level</span>
-                              <strong className="uid-stat-value text-accent" style={{ fontSize: '0.8rem' }}>{fetchedPlayer.level}</strong>
-                            </div>
-                          </div>
-                          <div className="col-8">
-                            <div className="uid-stat-block">
-                              <span className="uid-stat-label">Rank Division</span>
-                              <strong className="uid-stat-value text-warning" style={{ fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fetchedPlayer.rankingName}</strong>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="mt-2">
-                          <div className="d-flex justify-content-between mb-1" style={{ fontSize: '0.62rem' }}>
-                            <span className="text-secondary">Exp Progress</span>
-                            <span className="text-accent font-monospace">{fetchedPlayer.levelProgress}</span>
-                          </div>
-                          <div className="progress" style={{ height: '4px', background: 'rgba(255,255,255,0.06)' }}>
-                            <div className="progress-bar" style={{ width: fetchedPlayer.levelProgress, background: 'linear-gradient(to right, var(--accent-color), #fb923c)' }}></div>
-                          </div>
-                        </div>
-                      </div>
-                    )
+                  {/* Match Title */}
+                  <h5 style={{
+                    fontWeight: 800, fontSize: '1.08rem', color: '#F8FAFC',
+                    marginBottom: '14px', letterSpacing: '-0.01em',
+                    textShadow: '0 2px 10px rgba(0,0,0,0.85)',
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {selectedTourney.name}
+                  </h5>
+
+                  {joinMsg && (
+                    <div style={{
+                      padding: '10px 12px',
+                      borderRadius: '11px',
+                      border: 'none',
+                      background: 'rgba(239, 68, 68, 0.14)',
+                      color: '#FCA5A5',
+                      fontSize: '0.76rem',
+                      fontWeight: 600,
+                      marginBottom: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}>
+                      <i className="bi bi-exclamation-triangle-fill" style={{ color: '#F87171', flexShrink: 0 }}></i>
+                      <span>{joinMsg}</span>
+                    </div>
                   )}
 
-                  {/* Promo Coupons + Duo Details — only loaded after verification */}
-                  {fetchedPlayer && fetchedPlayer.banStatus !== 'Banned' && (
-                    <>
-                      {/* Coupon Code section */}
+                  {/* Unified Wallet & Entry Fee Strip */}
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    border: 'none',
+                    borderRadius: '12px',
+                    padding: '12px 14px',
+                    marginBottom: '14px',
+                  }}>
+                    <div style={{
+                      paddingRight: '12px',
+                      borderRight: '1px dashed rgba(255, 255, 255, 0.14)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                    }}>
                       <div style={{
-                        padding: '12px 14px', background: 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px', marginBottom: '12px'
+                        width: '34px', height: '34px', borderRadius: '9px',
+                        background: 'rgba(56, 189, 248, 0.14)', color: '#38BDF8',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '0.98rem', flexShrink: 0,
                       }}>
-                        <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>Promo Coupon Code</label>
-                        <div style={{ display: 'flex', gap: '6px' }}>
+                        <i className="bi bi-wallet2"></i>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+                          Your Balance
+                        </span>
+                        <strong style={{ fontSize: '0.94rem', color: '#F8FAFC', fontVariantNumeric: 'tabular-nums' }}>
+                          ₹{userProfile?.balance?.toFixed(2) || '0.00'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{
+                      paddingLeft: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}>
+                      <div>
+                        <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+                          Entry Fee
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                          <strong style={{ fontSize: '1.02rem', color: '#FACC15', fontVariantNumeric: 'tabular-nums' }}>
+                            ₹{finalFee.toFixed(0)}
+                          </strong>
+                          {appliedCoupon && finalFee < baseFee && (
+                            <span style={{ fontSize: '0.7rem', color: '#64748B', textDecoration: 'line-through' }}>
+                              ₹{baseFee.toFixed(0)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {appliedCoupon && (
+                        <span style={{
+                          fontSize: '0.62rem',
+                          fontWeight: 800,
+                          padding: '3px 7px',
+                          borderRadius: '999px',
+                          background: 'rgba(16, 185, 129, 0.16)',
+                          color: '#34D399',
+                        }}>
+                          Saved ₹{appliedCoupon.discount}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {registrationMode === 'api' ? (
+                    /* ───── API VERIFY MODE ───── */
+                    <>
+                      <div style={glassCardStyle}>
+                        <label style={fieldLabelStyle}>Your Game UID</label>
+                        <div style={{ display: 'flex', gap: '8px' }}>
                           <input
                             type="text"
-                            value={couponCode}
-                            onChange={(e) => setCouponCode(e.target.value)}
-                            placeholder="Enter Promo Code"
-                            style={{ flex: 1, background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 10px' }}
+                            value={joinGameUid}
+                            onChange={(e) => { setJoinGameUid(e.target.value); setFetchedPlayer(null); setFetchError(''); }}
+                            placeholder="Enter Free Fire UID"
+                            required
+                            style={{ ...fieldInputStyle, flex: 1 }}
                           />
                           <button
                             type="button"
-                            className="btn btn-sm btn-custom-secondary"
-                            onClick={handleApplyCoupon}
-                            style={{ fontSize: '0.74rem', padding: '6px 12px', borderRadius: '6px' }}
+                            onClick={handleFetchPlayerInfo}
+                            disabled={fetchingUid || !joinGameUid.trim()}
+                            style={{
+                              borderRadius: '10px',
+                              border: 'none',
+                              background: 'linear-gradient(135deg, #FACC15 0%, #F59E0B 100%)',
+                              color: '#0F172A',
+                              fontSize: '0.78rem',
+                              fontWeight: 800,
+                              padding: '0 14px',
+                              flexShrink: 0,
+                              cursor: fetchingUid || !joinGameUid.trim() ? 'not-allowed' : 'pointer',
+                              opacity: !joinGameUid.trim() ? 0.55 : 1,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                            }}
                           >
-                            Apply
+                            {fetchingUid ? (
+                              <span className="spinner-border spinner-border-sm" style={{ width: '14px', height: '14px' }}></span>
+                            ) : (
+                              <><i className="bi bi-search"></i>Verify</>
+                            )}
                           </button>
                         </div>
-                        {couponMsg && (
-                          <div style={{ fontSize: '0.7rem', marginTop: '6px', color: couponMsg.type === 'success' ? '#10B981' : '#EF4444' }}>
-                            <i className={`bi bi-${couponMsg.type === 'success' ? 'check-circle' : 'exclamation-circle'}-fill me-1`}></i>
-                            {couponMsg.text}
+                        {fetchError && (
+                          <div style={{
+                            marginTop: '8px', padding: '8px 10px',
+                            background: 'rgba(239, 68, 68, 0.12)', border: 'none',
+                            borderRadius: '8px', fontSize: '0.72rem', color: '#FCA5A5',
+                          }}>
+                            <i className="bi bi-exclamation-circle-fill me-1.5" style={{ color: '#F87171' }}></i>{fetchError}
                           </div>
                         )}
                       </div>
 
-                      {/* Duo Details Box */}
-                      {selectedTourney.mode === 'Duo' && (
-                        <div style={{
-                          padding: '14px', background: 'rgba(255,255,255,0.015)',
-                          border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px', marginBottom: '12px'
-                        }}>
-                          <h6 style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>Teammate Register IGN</h6>
-                          <div className="mb-2">
-                            <label style={{ display: 'block', fontSize: '0.65rem', color: '#64748B', marginBottom: '4px' }}>Teammate Username (IGN)</label>
-                            <input
-                              type="text"
-                              value={joinTeammateName}
-                              onChange={(e) => setJoinTeammateName(e.target.value)}
-                              placeholder="Teammate Game IGN"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.78rem', padding: '7px 10px' }}
-                            />
+                      {/* Fetched Player Card */}
+                      {fetchedPlayer && (
+                        fetchedPlayer.banStatus === 'Banned' ? (
+                          <div style={{
+                            padding: '13px 14px',
+                            background: 'rgba(239, 68, 68, 0.1)',
+                            border: 'none',
+                            borderRadius: '12px',
+                            marginBottom: '12px',
+                            textAlign: 'start',
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                              <i className="bi bi-shield-slash-fill" style={{ color: '#F87171', fontSize: '1rem' }}></i>
+                              <strong style={{ color: '#FCA5A5', fontSize: '0.82rem' }}>Account Suspended / Banned</strong>
+                            </div>
+                            <p style={{ fontSize: '0.74rem', color: '#CBD5E1', margin: '0 0 10px', lineHeight: 1.5 }}>
+                              UID <strong style={{ color: '#F8FAFC' }}>{joinGameUid}</strong> has been blacklisted for security policies. Resubmit with a valid account.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => { setFetchedPlayer(null); setJoinGameUid(''); setFetchError(''); }}
+                              style={{
+                                width: '100%',
+                                border: 'none',
+                                background: 'rgba(250, 204, 21, 0.16)',
+                                color: '#FACC15',
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                padding: '8px',
+                                borderRadius: '9px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Try Another UID
+                            </button>
                           </div>
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.65rem', color: '#64748B', marginBottom: '4px' }}>Teammate UID</label>
-                            <input
-                              type="text"
-                              value={joinTeammateUid}
-                              onChange={(e) => setJoinTeammateUid(e.target.value)}
-                              placeholder="Teammate Free Fire UID"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.78rem', padding: '7px 10px' }}
-                            />
+                        ) : (
+                          <div className="uid-player-card" style={{ marginBottom: '12px' }}>
+                            <div className="d-flex align-items-center justify-content-between mb-3">
+                              <div className="d-flex align-items-center gap-3">
+                                <div className="uid-avatar-circle">
+                                  <img
+                                    src={getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `uid-verify-${joinGameUid}`,
+                                      fetchedPlayer.nickname || joinGameUid
+                                    )}
+                                    alt="avatar"
+                                    className="w-100 h-100 object-fit-cover"
+                                  />
+                                </div>
+                                <div>
+                                  <div className="text-white fw-bold" style={{ fontSize: '0.84rem' }}>{fetchedPlayer.nickname}</div>
+                                  <div className="text-secondary" style={{ fontSize: '0.7rem' }}>UID: {joinGameUid} &bull; {fetchedPlayer.region}</div>
+                                </div>
+                              </div>
+                              <span className="uid-verified-badge"><i className="bi bi-patch-check-fill me-1"></i>Verified</span>
+                            </div>
+                            <div className="row g-2 text-center">
+                              <div className="col-4">
+                                <div className="uid-stat-block">
+                                  <span className="uid-stat-label">Level</span>
+                                  <strong className="uid-stat-value text-accent" style={{ fontSize: '0.82rem' }}>{fetchedPlayer.level}</strong>
+                                </div>
+                              </div>
+                              <div className="col-8">
+                                <div className="uid-stat-block">
+                                  <span className="uid-stat-label">Rank Division</span>
+                                  <strong className="uid-stat-value text-warning" style={{ fontSize: '0.76rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fetchedPlayer.rankingName}</strong>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="mt-2">
+                              <div className="d-flex justify-content-between mb-1" style={{ fontSize: '0.64rem' }}>
+                                <span className="text-secondary">Exp Progress</span>
+                                <span className="text-accent font-monospace">{fetchedPlayer.levelProgress}</span>
+                              </div>
+                              <div className="progress" style={{ height: '4px', background: 'rgba(255,255,255,0.06)', borderRadius: '99px' }}>
+                                <div className="progress-bar" style={{ width: fetchedPlayer.levelProgress, background: 'linear-gradient(to right, var(--accent-color), #fb923c)' }}></div>
+                              </div>
+                            </div>
                           </div>
+                        )
+                      )}
+
+                      {/* Promo Coupons + Duo Details — only loaded after verification */}
+                      {fetchedPlayer && fetchedPlayer.banStatus !== 'Banned' && (
+                        <>
+                          {renderCouponSection()}
+                          {selectedTourney.mode === 'Duo' && renderDuoSection()}
+
+                          <div style={{ display: 'flex', gap: '8px', marginTop: 'auto', paddingTop: '4px' }}>
+                            <button type="button" onClick={joinModal.close} style={secondaryBtnStyle}>
+                              Cancel
+                            </button>
+                            <button type="submit" disabled={joinLoading} style={primaryBtnStyle}>
+                              {joinLoading ? 'Checking balance...' : <><i className="bi bi-check-lg"></i>Confirm Join</>}
+                            </button>
+                          </div>
+                        </>
+                      )}
+
+                      {!fetchedPlayer && (
+                        <button type="button" onClick={joinModal.close} style={{ ...secondaryBtnStyle, width: '100%', flex: 'none', marginTop: 'auto' }}>
+                          Cancel Registration
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    /* ───── MANUAL ENTRY MODE ───── */
+                    <>
+                      <div style={glassCardStyle}>
+                        <div style={{ marginBottom: '10px' }}>
+                          <label style={fieldLabelStyle}>Your Game Username (IGN)</label>
+                          <input
+                            type="text"
+                            value={joinUsername}
+                            onChange={(e) => setJoinUsername(e.target.value)}
+                            placeholder="In-Game nickname"
+                            required
+                            style={fieldInputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={fieldLabelStyle}>Your Free Fire UID</label>
+                          <input
+                            type="text"
+                            value={joinGameUid}
+                            onChange={(e) => setJoinGameUid(e.target.value)}
+                            placeholder="e.g. 2453801299"
+                            required
+                            style={fieldInputStyle}
+                          />
+                        </div>
+                      </div>
+
+                      {renderCouponSection()}
+                      {selectedTourney.mode === 'Duo' && renderDuoSection()}
+
+                      {/* Squad Details Box */}
+                      {selectedTourney.mode === 'Squad' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
+                          {[
+                            { label: 'Teammate 1 Details', name: joinTeammateName, setName: setJoinTeammateName, uid: joinTeammateUid, setUid: setJoinTeammateUid },
+                            { label: 'Teammate 2 Details', name: joinTeammate2Name, setName: setJoinTeammate2Name, uid: joinTeammate2Uid, setUid: setJoinTeammate2Uid },
+                            { label: 'Teammate 3 Details', name: joinTeammate3Name, setName: setJoinTeammate3Name, uid: joinTeammate3Uid, setUid: setJoinTeammate3Uid },
+                          ].map((mate) => (
+                            <div key={mate.label} style={{ ...glassCardStyle, marginBottom: 0 }}>
+                              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+                                {mate.label}
+                              </div>
+                              <div style={{ display: 'flex', gap: '8px' }}>
+                                <input
+                                  type="text"
+                                  value={mate.name}
+                                  onChange={(e) => mate.setName(e.target.value)}
+                                  placeholder="IGN"
+                                  required
+                                  style={{ ...fieldInputStyle, flex: 1 }}
+                                />
+                                <input
+                                  type="text"
+                                  value={mate.uid}
+                                  onChange={(e) => mate.setUid(e.target.value)}
+                                  placeholder="UID"
+                                  required
+                                  style={{ ...fieldInputStyle, flex: 1 }}
+                                />
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       )}
 
-
-
-                      {/* Footer Actions */}
-                      <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
-                        <button
-                          type="button"
-                          className="btn-custom btn-custom-secondary w-100"
-                          onClick={joinModal.close}
-                          style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
-                        >
+                      <div style={{ display: 'flex', gap: '8px', marginTop: 'auto', paddingTop: '4px' }}>
+                        <button type="button" onClick={joinModal.close} style={secondaryBtnStyle}>
                           Cancel
                         </button>
-                        <button
-                          type="submit"
-                          className="btn-custom btn-custom-accent w-100"
-                          disabled={joinLoading}
-                          style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
-                        >
-                          {joinLoading ? 'Checking balance...' : <><i className="bi bi-check-lg me-1"></i>Confirm Join</>}
+                        <button type="submit" disabled={joinLoading} style={primaryBtnStyle}>
+                          {joinLoading ? 'Registering...' : <><i className="bi bi-check-lg"></i>Register</>}
                         </button>
                       </div>
                     </>
                   )}
-
-                  {!fetchedPlayer && (
-                    <button
-                      type="button"
-                      className="btn-custom btn-custom-secondary w-100 mt-auto"
-                      onClick={joinModal.close}
-                      style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
-                    >
-                      Cancel Registration
-                    </button>
-                  )}
-                </>
-              ) : (
-                /* ───── MANUAL ENTRY MODE ───── */
-                <>
-                  <div style={{ marginBottom: '14px' }}>
-                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8', marginBottom: '6px' }}>Your Game Username (IGN)</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={joinUsername}
-                      onChange={(e) => setJoinUsername(e.target.value)}
-                      placeholder="In-Game nickname"
-                      required
-                      style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.8rem' }}
-                    />
-                  </div>
-
-                  <div style={{ marginBottom: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8', marginBottom: '6px' }}>Your Free Fire UID</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={joinGameUid}
-                      onChange={(e) => setJoinGameUid(e.target.value)}
-                      placeholder="e.g. 2453801299"
-                      required
-                      style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.8rem' }}
-                    />
-                  </div>
-
-                  {/* Promo Coupons box */}
-                  <div style={{
-                    padding: '12px 14px', background: 'rgba(255,255,255,0.015)',
-                    border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px', marginBottom: '12px'
-                  }}>
-                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>Promo Coupon Code</label>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder="Enter Promo Code"
-                        style={{ flex: 1, background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 10px' }}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-custom-secondary"
-                        onClick={handleApplyCoupon}
-                        style={{ fontSize: '0.74rem', padding: '6px 12px', borderRadius: '6px' }}
-                      >
-                        Apply
-                      </button>
-                    </div>
-                    {couponMsg && (
-                      <div style={{ fontSize: '0.7rem', marginTop: '6px', color: couponMsg.type === 'success' ? '#10B981' : '#EF4444' }}>
-                        <i className={`bi bi-${couponMsg.type === 'success' ? 'check-circle' : 'exclamation-circle'}-fill me-1`}></i>
-                        {couponMsg.text}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Duo Details Box */}
-                  {selectedTourney.mode === 'Duo' && (
-                    <div style={{
-                      padding: '14px', background: 'rgba(255,255,255,0.015)',
-                      border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px', marginBottom: '12px'
-                    }}>
-                      <h6 style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>Teammate Register IGN</h6>
-                      <div className="mb-2">
-                        <label style={{ display: 'block', fontSize: '0.65rem', color: '#64748B', marginBottom: '4px' }}>Teammate Username (IGN)</label>
-                        <input
-                          type="text"
-                          value={joinTeammateName}
-                          onChange={(e) => setJoinTeammateName(e.target.value)}
-                          placeholder="Teammate Game IGN"
-                          required
-                          style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.78rem', padding: '7px 10px' }}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.65rem', color: '#64748B', marginBottom: '4px' }}>Teammate UID</label>
-                        <input
-                          type="text"
-                          value={joinTeammateUid}
-                          onChange={(e) => setJoinTeammateUid(e.target.value)}
-                          placeholder="Teammate Free Fire UID"
-                          required
-                          style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.78rem', padding: '7px 10px' }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Squad Details Box */}
-                  {selectedTourney.mode === 'Squad' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
-                      {/* Teammate 1 */}
-                      <div style={{
-                        padding: '10px 12px', background: 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px'
-                      }}>
-                        <h6 style={{ fontSize: '0.7rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>Teammate 1 Details</h6>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <div style={{ flex: 1 }}>
-                            <input
-                              type="text"
-                              value={joinTeammateName}
-                              onChange={(e) => setJoinTeammateName(e.target.value)}
-                              placeholder="IGN"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 8px' }}
-                            />
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <input
-                              type="text"
-                              value={joinTeammateUid}
-                              onChange={(e) => setJoinTeammateUid(e.target.value)}
-                              placeholder="UID"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 8px' }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Teammate 2 */}
-                      <div style={{
-                        padding: '10px 12px', background: 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px'
-                      }}>
-                        <h6 style={{ fontSize: '0.7rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>Teammate 2 Details</h6>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <div style={{ flex: 1 }}>
-                            <input
-                              type="text"
-                              value={joinTeammate2Name}
-                              onChange={(e) => setJoinTeammate2Name(e.target.value)}
-                              placeholder="IGN"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 8px' }}
-                            />
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <input
-                              type="text"
-                              value={joinTeammate2Uid}
-                              onChange={(e) => setJoinTeammate2Uid(e.target.value)}
-                              placeholder="UID"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 8px' }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Teammate 3 */}
-                      <div style={{
-                        padding: '10px 12px', background: 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px'
-                      }}>
-                        <h6 style={{ fontSize: '0.7rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>Teammate 3 Details</h6>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <div style={{ flex: 1 }}>
-                            <input
-                              type="text"
-                              value={joinTeammate3Name}
-                              onChange={(e) => setJoinTeammate3Name(e.target.value)}
-                              placeholder="IGN"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 8px' }}
-                            />
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <input
-                              type="text"
-                              value={joinTeammate3Uid}
-                              onChange={(e) => setJoinTeammate3Uid(e.target.value)}
-                              placeholder="UID"
-                              required
-                              style={{ width: '100%', background: '#090F1B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', fontSize: '0.76rem', padding: '6px 8px' }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-
-
-                  {/* Footer Actions */}
-                  <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
-                    <button
-                      type="button"
-                      className="btn-custom btn-custom-secondary w-100"
-                      onClick={joinModal.close}
-                      style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="btn-custom btn-custom-accent w-100"
-                      disabled={joinLoading}
-                      style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
-                    >
-                      {joinLoading ? 'Registering...' : <><i className="bi bi-check-lg me-1"></i>Register</>}
-                    </button>
-                  </div>
-                </>
-              )}
-            </form>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Results Modal — uses shared MatchResultsModal component */}
       {showResultsModal && selectedTourney && (
