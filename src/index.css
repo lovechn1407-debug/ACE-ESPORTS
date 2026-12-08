@@ -4053,7 +4053,7 @@ button.profile-clean-row:active {
   position: relative;
   z-index: 3;
   margin-top: -28px;
-  padding: 10px 12px 12px;
+  padding: 8px 0 11px;
   background: transparent;
   border-top: none;
   overflow: hidden;
@@ -4061,11 +4061,19 @@ button.profile-clean-row:active {
 
 .game-deck-title {
   display: block;
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: #fff;
+  width: 100%;
+  padding: 5px 12px;
+  background: linear-gradient(110deg, #FEF08A 0%, #FACC15 48%, #F59E0B 100%);
+  color: #090D16;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   margin-bottom: 0;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 /* ============================================
