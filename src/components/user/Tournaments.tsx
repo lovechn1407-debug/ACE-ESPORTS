@@ -19,6 +19,7 @@ import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import StripMarqueeText from '../common/StripMarqueeText';
+import bannedItemCardBg from '../../assets/banned_item_card_bg.png';
 
 interface TournamentsProps {
   gameId: string;
@@ -1210,15 +1211,22 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             }}
                             style={{
                               position: 'relative',
+                              aspectRatio: '140 / 178',
                               padding: '10px 6px 8px',
-                              borderRadius: '10px',
-                              background: isInfoActive ? 'rgba(239,68,68,0.16)' : 'rgba(239,68,68,0.075)',
+                              borderRadius: '6px',
+                              backgroundColor: 'transparent',
+                              backgroundImage: `url(${bannedItemCardBg})`,
+                              backgroundSize: '100% 100%',
+                              backgroundPosition: 'center',
+                              backgroundRepeat: 'no-repeat',
                               border: 'none',
+                              boxShadow: isInfoActive ? '0 0 0 2px #EF4444' : 'none',
+                              overflow: 'hidden',
                               display: 'flex',
                               flexDirection: 'column',
                               alignItems: 'center',
-                              justifyContent: 'flex-start',
-                              gap: '6px',
+                              justifyContent: 'space-between',
+                              gap: '4px',
                               textAlign: 'center',
                               cursor: hasDesc ? 'pointer' : 'default',
                             }}
@@ -1227,10 +1235,10 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               title="Banned"
                               style={{
                                 position: 'absolute', top: '5px', left: '6px',
-                                color: 'rgba(248,113,113,0.75)', fontSize: '0.68rem', lineHeight: 1
+                                color: '#DC2626', fontSize: '0.7rem', lineHeight: 1, zIndex: 2
                               }}
                             >
-                              <i className="bi bi-slash-circle"></i>
+                              <i className="bi bi-slash-circle-fill"></i>
                             </span>
 
                             {hasDesc && (
@@ -1243,11 +1251,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                   setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
                                 }}
                                 style={{
-                                  position: 'absolute', top: '4px', right: '4px',
+                                  position: 'absolute', top: '4px', right: '4px', zIndex: 2,
                                   width: '18px', height: '18px', borderRadius: '999px',
-                                  background: isInfoActive ? '#EF4444' : 'rgba(255,255,255,0.1)',
+                                  background: isInfoActive ? '#EF4444' : 'rgba(15,23,42,0.72)',
                                   border: 'none',
-                                  color: isInfoActive ? '#FFFFFF' : '#CBD5E1',
+                                  color: '#FFFFFF',
                                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                                   padding: 0, cursor: 'pointer', fontSize: '0.65rem'
                                 }}
@@ -1257,21 +1265,38 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             )}
 
                             <div style={{
-                              width: '52px', height: '52px', borderRadius: '8px',
-                              background: 'rgba(15,23,42,0.55)',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              padding: '4px', marginTop: '4px'
+                              width: '100%',
+                              flex: '1 1 auto',
+                              minHeight: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '6px 4px 2px',
                             }}>
                               <img
                                 src={item.imageUrl}
                                 alt={item.name}
-                                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  maxWidth: '82px',
+                                  maxHeight: '82px',
+                                  objectFit: 'contain',
+                                }}
                               />
                             </div>
 
                             <div style={{
-                              fontSize: '0.72rem', fontWeight: 600, color: '#F1F5F9',
-                              lineHeight: '1.25', wordBreak: 'break-word'
+                              width: '100%',
+                              fontSize: '0.73rem',
+                              fontWeight: 800,
+                              color: '#0F172A',
+                              lineHeight: '1.15',
+                              wordBreak: 'break-word',
+                              overflow: 'hidden',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
                             }}>
                               {item.name}
                             </div>
