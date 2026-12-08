@@ -630,103 +630,244 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
 
       {/* ── Account Settings ── */}
-      <h3 className="section-title">Account Settings</h3>
-      <div className="list-group custom-card mb-4" style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-        {/* Earning Zone - Unique Premium Style */}
+      <h3 className="profile-clean-section-title">Account Settings</h3>
+      <div className="profile-clean-card">
         <button
-          className="list-group-item list-group-item-action border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center"
+          type="button"
+          className="profile-clean-row"
           onClick={() => onNavigateToView('earningZone')}
-          style={{
-            background: 'linear-gradient(90deg, rgba(250, 204, 21, 0.08) 0%, rgba(250, 204, 21, 0.01) 60%, transparent 100%)',
-            borderLeft: '3px solid #FACC15'
-          }}
         >
-          <div className="d-flex align-items-center">
-            <i className="bi bi-gift-fill text-warning me-3" style={{ fontSize: '1.1rem' }}></i>
-            <div>
-              <span className="fw-bold" style={{ color: '#FDE68A' }}>Earning Zone</span>
-              <span className="badge bg-warning text-dark ms-2" style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: '3px' }}>SPIN & WIN</span>
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-gift" style={{ color: '#FACC15' }}></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Earning Zone</span>
+              <span className="profile-clean-subtitle">Spin &amp; win daily bonus rewards</span>
             </div>
           </div>
-          <i className="bi bi-chevron-right text-warning"></i>
+          <div className="profile-clean-right">
+            <span className="profile-clean-pill profile-clean-pill-success">SPIN &amp; WIN</span>
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
 
-        {/* Official LAN Tournament - Restored Feature */}
         <button
-          className="list-group-item list-group-item-action border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center"
+          type="button"
+          className="profile-clean-row"
           onClick={() => onNavigateToView('lanTournaments')}
-          style={{
-            background: 'linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0.01) 60%, transparent 100%)',
-            borderLeft: '3px solid #3B82F6'
-          }}
         >
-          <div className="d-flex align-items-center">
-            <i className="bi bi-person-video3 text-info me-3" style={{ fontSize: '1.1rem' }}></i>
-            <div>
-              <span className="fw-bold" style={{ color: '#93C5FD' }}>Official LAN Tournament</span>
-              <span className="badge bg-info text-dark ms-2" style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: '3px' }}>LIVE EVENTS</span>
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-trophy" style={{ color: '#60A5FA' }}></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Official LAN Tournament</span>
+              <span className="profile-clean-subtitle">View live LAN brackets &amp; register squad</span>
             </div>
           </div>
-          <i className="bi bi-chevron-right text-info"></i>
+          <div className="profile-clean-right">
+            <span className="profile-clean-pill profile-clean-pill-info">LIVE EVENTS</span>
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
 
-        {/* Banned Players List - Unique Premium Style */}
         <button
-          className="list-group-item list-group-item-action border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center"
+          type="button"
+          className="profile-clean-row"
           onClick={() => onNavigateToView('banned')}
-          style={{
-            background: 'linear-gradient(90deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.01) 60%, transparent 100%)',
-            borderLeft: '3px solid #EF4444'
-          }}
         >
-          <div className="d-flex align-items-center">
-            <i className="bi bi-shield-fill-x text-danger me-3" style={{ fontSize: '1.1rem' }}></i>
-            <div>
-              <span className="fw-bold" style={{ color: '#FCA5A5' }}>Banned Players List</span>
-              <span className="badge bg-danger text-white ms-2" style={{ fontSize: '0.6rem', fontWeight: 600, padding: '2px 6px', borderRadius: '3px' }}>PUBLIC LOG</span>
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-shield-x" style={{ color: '#F87171' }}></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Banned Players List</span>
+              <span className="profile-clean-subtitle">Suspended accounts &amp; fair-play action log</span>
             </div>
           </div>
-          <i className="bi bi-chevron-right text-danger"></i>
+          <div className="profile-clean-right">
+            <span className="profile-clean-pill profile-clean-pill-danger">PUBLIC LOG</span>
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
 
-        <div className="list-group-item bg-transparent border-bottom border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-3">
-          <span className="text-light"><i className="bi bi-bell-fill text-warning me-3"></i> Notifications</span>
-          <div className="form-check form-switch">
-            <input className="form-check-input" type="checkbox" role="switch" id="notificationPreferenceSwitch"
+        <div className="profile-clean-row" style={{ cursor: 'default' }}>
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-bell"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Notifications</span>
+              <span className="profile-clean-subtitle">Match reminders, room ID &amp; result alerts</span>
+            </div>
+          </div>
+          <div className="profile-clean-right form-check form-switch m-0 p-0">
+            <input
+              className="form-check-input profile-clean-switch"
+              type="checkbox"
+              role="switch"
+              id="notificationPreferenceSwitch"
               checked={userProfile?.notificationsEnabled !== false}
-              onChange={(e) => handleToggleNotifications(e.target.checked)} />
+              onChange={(e) => handleToggleNotifications(e.target.checked)}
+            />
           </div>
         </div>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={onOpenMatchHistory}>
-          <span><i className="bi bi-clock-history text-warning me-3"></i> Match History</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={onOpenMatchHistory}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-clock-history"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Match History</span>
+              <span className="profile-clean-subtitle">Joined matches, kills &amp; prize receipts</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={() => onOpenPolicy('refer')}>
-          <span><i className="bi bi-person-plus-fill text-warning me-3"></i> Refer &amp; Earn</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={() => onOpenPolicy('refer')}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-person-plus"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Refer &amp; Earn</span>
+              <span className="profile-clean-subtitle">Invite friends &amp; earn bonus wallet rewards</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={handleContactSupport}>
-          <span><i className="bi bi-whatsapp text-success me-3"></i> Contact Support</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={handleContactSupport}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-whatsapp" style={{ color: '#22C55E' }}></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Contact Support</span>
+              <span className="profile-clean-subtitle">
+                WhatsApp: {settings.supportContact || '9389660753'}
+              </span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={() => onOpenPolicy('privacy')}>
-          <span><i className="bi bi-shield-lock-fill text-warning me-3"></i> Privacy Policy</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+      </div>
+
+      {/* ── Legal & Policies ── */}
+      <h3 className="profile-clean-section-title">Legal and policies</h3>
+      <div className="profile-clean-card">
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={() => onOpenPolicy('terms')}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-file-earmark-text"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Terms and conditions</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={() => onOpenPolicy('terms')}>
-          <span><i className="bi bi-file-text-fill text-warning me-3"></i> Terms and Conditions</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={() => onOpenPolicy('privacy')}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-shield-check"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Privacy policy</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={() => onOpenPolicy('refund')}>
-          <span><i className="bi bi-arrow-repeat text-warning me-3"></i> Refund &amp; Cancellation</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={() => onOpenPolicy('refund')}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-arrow-repeat"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Refund &amp; cancellation</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-bottom border-secondary border-opacity-25 text-start py-3 text-light d-flex justify-content-between align-items-center" onClick={() => onOpenPolicy('fairPlay')}>
-          <span><i className="bi bi-patch-check-fill text-warning me-3"></i> Fair Play Policy</span>
-          <i className="bi bi-chevron-right text-secondary"></i>
+
+        <button
+          type="button"
+          className="profile-clean-row"
+          onClick={() => onOpenPolicy('fairPlay')}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-patch-check"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Fair play policy</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
-        <button className="list-group-item list-group-item-action bg-transparent border-0 text-start py-3 text-danger d-flex justify-content-between align-items-center" onClick={onLogout}>
-          <span><i className="bi bi-box-arrow-right me-3"></i> Log Out</span>
+      </div>
+
+      {/* ── Session ── */}
+      <div className="profile-clean-card mb-4">
+        <button
+          type="button"
+          className="profile-clean-row profile-clean-row-danger"
+          onClick={onLogout}
+        >
+          <div className="profile-clean-row-main">
+            <span className="profile-clean-icon">
+              <i className="bi bi-box-arrow-right"></i>
+            </span>
+            <div className="profile-clean-text">
+              <span className="profile-clean-title">Log out</span>
+            </div>
+          </div>
+          <div className="profile-clean-right">
+            <i className="bi bi-chevron-right profile-clean-chevron"></i>
+          </div>
         </button>
       </div>
 
