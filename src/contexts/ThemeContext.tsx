@@ -74,7 +74,7 @@ export const defaultTheme: ThemeColors = {
   'footer-center-bg': '#FACC15',
   'footer-center-text': '#0F172A',
   headerStyle: 'glass',
-  footerStyle: 'solid',
+  footerStyle: 'glass',
   cardRadius: 12,
   cardGlow: false,
   activePreset: 'default',
