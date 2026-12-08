@@ -118,8 +118,9 @@ const Tournaments: React.FC<TournamentsProps> = ({
   const [activeBannedInfo, setActiveBannedInfo] = useState<BannedItem | null>(null);
   const joinModal = useBackModal(false);
   const showJoinModal = joinModal.isOpen;
-  const idPassModal = useBackModal(false);
+  const idPassModal = useBackModal(false, () => setCopiedCredField(null));
   const showIdPassModal = idPassModal.isOpen;
+  const [copiedCredField, setCopiedCredField] = useState<'id' | 'pass' | 'both' | null>(null);
   const playersModal = useBackModal(false);
   const showPlayersModal = playersModal.isOpen;
   const resultsModal = useBackModal(false);
@@ -1346,45 +1347,308 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
       {/* ID & Password Modal Overlay */}
       {showIdPassModal && selectedTourney && (
-        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
-          <div className="custom-card p-4 mx-3 text-center" style={{ width: '100%', maxWidth: '400px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <h5 className="modal-title m-0 text-white fw-bold"><i className="bi bi-shield-lock-fill text-warning me-2"></i>Room Access</h5>
-              <button className="btn-close btn-close-white" onClick={idPassModal.close}></button>
-            </div>
-            
-            <div className="p-3 bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-3 text-warning text-start mb-4" style={{ fontSize: '0.78rem' }}>
-              <i className="bi bi-info-circle-fill me-2"></i>Room credentials are live. Copy and enter them inside the game custom room lobby.
-            </div>
-            
-            {/* Room ID card */}
-            <div className="p-3 bg-dark bg-opacity-40 rounded-3 border border-secondary border-opacity-20 mb-3 text-start d-flex align-items-center justify-content-between">
-              <div>
-                <span className="text-secondary small d-block">ROOM ID</span>
-                <strong className="text-white fs-5 font-monospace">{selectedTourney.roomId || 'NOT UPDATED YET'}</strong>
-              </div>
-              {selectedTourney.roomId && (
-                <button className="btn btn-sm btn-custom-accent py-1 px-3" onClick={() => { navigator.clipboard.writeText(selectedTourney.roomId || ''); alert('Room ID copied!'); }}>
-                  <i className="bi bi-clipboard"></i> Copy
-                </button>
-              )}
-            </div>
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) idPassModal.close();
+          }}
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+          style={{
+            zIndex: 1050,
+            padding: '16px',
+            background: 'rgba(0,0,0,0.74)',
+            backdropFilter: 'blur(7px)',
+            WebkitBackdropFilter: 'blur(7px)',
+          }}
+        >
+          {(() => {
+            const roomBanner = selectedTourney.bannerUrl || makeSvgPlaceholder(selectedTourney.name || 'Tournament');
+            const mapText = resolveTournamentMapLabel(selectedTourney);
+            const hasId = Boolean(selectedTourney.roomId && selectedTourney.roomId.trim());
+            const hasPass = Boolean(selectedTourney.roomPassword && selectedTourney.roomPassword.trim());
 
-            {/* Room Pass card */}
-            <div className="p-3 bg-dark bg-opacity-40 rounded-3 border border-secondary border-opacity-20 mb-4 text-start d-flex align-items-center justify-content-between">
-              <div>
-                <span className="text-secondary small d-block">ROOM PASSWORD</span>
-                <strong className="text-white fs-5 font-monospace">{selectedTourney.roomPassword || 'NOT UPDATED YET'}</strong>
-              </div>
-              {selectedTourney.roomPassword && (
-                <button className="btn btn-sm btn-custom-accent py-1 px-3" onClick={() => { navigator.clipboard.writeText(selectedTourney.roomPassword || ''); alert('Room Password copied!'); }}>
-                  <i className="bi bi-clipboard"></i> Copy
+            const handleCopyCred = (field: 'id' | 'pass' | 'both', value: string) => {
+              if (!value) return;
+              navigator.clipboard?.writeText(value).catch(() => undefined);
+              setCopiedCredField(field);
+              window.setTimeout(() => {
+                setCopiedCredField((prev) => (prev === field ? null : prev));
+              }, 1800);
+            };
+
+            return (
+              <div
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  maxWidth: '400px',
+                  background: '#0D1526',
+                  border: 'none',
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  boxShadow: '0 22px 48px rgba(0, 0, 0, 0.58)',
+                  animation: 'fadeIn 0.22s ease',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={idPassModal.close}
+                  aria-label="Close Room Access"
+                  style={{
+                    position: 'absolute',
+                    top: '10px',
+                    right: '10px',
+                    zIndex: 10,
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '999px',
+                    background: 'rgba(15, 23, 42, 0.72)',
+                    backdropFilter: 'blur(8px)',
+                    WebkitBackdropFilter: 'blur(8px)',
+                    border: 'none',
+                    color: '#E2E8F0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
                 </button>
-              )}
-            </div>
-            
-            <p className="text-danger small mb-0"><i className="bi bi-exclamation-triangle-fill"></i> Sharing credentials with other players will result in a permanent ban.</p>
-          </div>
+
+                {/* Top darkened banner hero */}
+                <div style={{ position: 'relative', width: '100%', height: '130px', overflow: 'hidden', zIndex: 1 }}>
+                  <img
+                    src={roomBanner}
+                    alt={selectedTourney.name}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      filter: 'brightness(0.66) contrast(1.06)',
+                      WebkitMaskImage:
+                        'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.82) 48%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0.16) 86%, rgba(0,0,0,0) 100%)',
+                      maskImage:
+                        'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.82) 48%, rgba(0,0,0,0.48) 68%, rgba(0,0,0,0.16) 86%, rgba(0,0,0,0) 100%)',
+                    }}
+                  />
+                </div>
+
+                {/* Blurred flipped reflection behind credentials */}
+                <div
+                  className="tournament-content-reflection"
+                  aria-hidden="true"
+                  style={{ top: '86px', height: '270px', bottom: 'auto' }}
+                >
+                  <img src={roomBanner} alt="" />
+                </div>
+
+                <div style={{ position: 'relative', zIndex: 2, marginTop: '-46px', padding: '0 16px 18px' }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                    color: '#FACC15',
+                    marginBottom: '3px',
+                    textShadow: '0 1px 6px rgba(0,0,0,0.85)',
+                  }}>
+                    <i className="bi bi-key-fill"></i>
+                    <span>Room Access</span>
+                  </div>
+
+                  <h5 style={{
+                    margin: '0 0 4px',
+                    fontSize: '1.05rem',
+                    fontWeight: 800,
+                    color: '#F8FAFC',
+                    textShadow: '0 2px 10px rgba(0,0,0,0.85)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    {selectedTourney.name}
+                  </h5>
+
+                  <div style={{ fontSize: '0.73rem', color: '#94A3B8', marginBottom: '14px' }}>
+                    {[mapText, selectedTourney.mode].filter(Boolean).join(' • ')}
+                  </div>
+
+                  <div style={{
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    background: 'rgba(250, 204, 21, 0.09)',
+                    border: 'none',
+                    color: '#FDE68A',
+                    fontSize: '0.74rem',
+                    lineHeight: '1.4',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}>
+                    <i className="bi bi-info-circle-fill shrink-0" style={{ color: '#FACC15' }}></i>
+                    <span>Copy and enter these credentials inside the custom room lobby.</span>
+                  </div>
+
+                  {/* Room ID Card */}
+                  <div style={{
+                    padding: '12px 14px',
+                    borderRadius: '11px',
+                    background: 'rgba(255, 255, 255, 0.055)',
+                    border: 'none',
+                    marginBottom: '9px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                  }}>
+                    <div style={{ minWidth: 0 }}>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.06em', color: '#94A3B8', display: 'block', marginBottom: '2px' }}>
+                        ROOM ID
+                      </span>
+                      <strong
+                        className="font-monospace"
+                        style={{
+                          fontSize: '1.08rem',
+                          fontWeight: 800,
+                          color: hasId ? '#FFFFFF' : '#64748B',
+                          letterSpacing: '0.03em',
+                          wordBreak: 'break-all',
+                        }}
+                      >
+                        {hasId ? selectedTourney.roomId : 'Not updated yet'}
+                      </strong>
+                    </div>
+                    {hasId && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCred('id', selectedTourney.roomId || '')}
+                        style={{
+                          flexShrink: 0,
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '7px 12px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          background: copiedCredField === 'id' ? 'rgba(16, 185, 129, 0.22)' : 'linear-gradient(135deg, #FEF08A 0%, #FACC15 100%)',
+                          color: copiedCredField === 'id' ? '#34D399' : '#0F172A',
+                        }}
+                      >
+                        <i className={`bi ${copiedCredField === 'id' ? 'bi-check-lg' : 'bi-clipboard'}`}></i>
+                        {copiedCredField === 'id' ? 'Copied' : 'Copy'}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Room Password Card */}
+                  <div style={{
+                    padding: '12px 14px',
+                    borderRadius: '11px',
+                    background: 'rgba(255, 255, 255, 0.055)',
+                    border: 'none',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                  }}>
+                    <div style={{ minWidth: 0 }}>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.06em', color: '#94A3B8', display: 'block', marginBottom: '2px' }}>
+                        ROOM PASSWORD
+                      </span>
+                      <strong
+                        className="font-monospace"
+                        style={{
+                          fontSize: '1.08rem',
+                          fontWeight: 800,
+                          color: hasPass ? '#FFFFFF' : '#64748B',
+                          letterSpacing: '0.03em',
+                          wordBreak: 'break-all',
+                        }}
+                      >
+                        {hasPass ? selectedTourney.roomPassword : 'Not updated yet'}
+                      </strong>
+                    </div>
+                    {hasPass && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCred('pass', selectedTourney.roomPassword || '')}
+                        style={{
+                          flexShrink: 0,
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '7px 12px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          background: copiedCredField === 'pass' ? 'rgba(16, 185, 129, 0.22)' : 'linear-gradient(135deg, #FEF08A 0%, #FACC15 100%)',
+                          color: copiedCredField === 'pass' ? '#34D399' : '#0F172A',
+                        }}
+                      >
+                        <i className={`bi ${copiedCredField === 'pass' ? 'bi-check-lg' : 'bi-clipboard'}`}></i>
+                        {copiedCredField === 'pass' ? 'Copied' : 'Copy'}
+                      </button>
+                    )}
+                  </div>
+
+                  {hasId && hasPass && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyCred('both', `Room ID: ${selectedTourney.roomId}\nPassword: ${selectedTourney.roomPassword}`)
+                      }
+                      style={{
+                        width: '100%',
+                        border: 'none',
+                        borderRadius: '9px',
+                        padding: '9px 12px',
+                        marginBottom: '12px',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        background: copiedCredField === 'both' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                        color: copiedCredField === 'both' ? '#34D399' : '#E2E8F0',
+                      }}
+                    >
+                      <i className={`bi ${copiedCredField === 'both' ? 'bi-check2-all' : 'bi-copy'}`}></i>
+                      {copiedCredField === 'both' ? 'Room ID & Password Copied' : 'Copy Both ID & Password'}
+                    </button>
+                  )}
+
+                  <div style={{
+                    padding: '9px 12px',
+                    borderRadius: '9px',
+                    background: 'rgba(239, 68, 68, 0.1)',
+                    border: 'none',
+                    color: '#FCA5A5',
+                    fontSize: '0.72rem',
+                    lineHeight: '1.35',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}>
+                    <i className="bi bi-exclamation-triangle-fill shrink-0" style={{ color: '#F87171' }}></i>
+                    <span>Sharing credentials with other players will result in a permanent ban.</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
