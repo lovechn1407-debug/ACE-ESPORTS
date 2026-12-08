@@ -92,6 +92,12 @@
       ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid"
     },
     
+    // Master Library (Global banners/promos managed by Master Panel, read-only for orgs & players)
+    "masterLibrary": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid"
+    },
+
     // Default open read for other necessary nodes
     "settings": {
       ".read": true,

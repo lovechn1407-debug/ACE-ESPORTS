@@ -14,7 +14,7 @@ import {
   Table,
   TextField
 } from '@heroui/react';
-import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 
@@ -22,6 +22,8 @@ interface Promotion {
   id: string;
   imageUrl: string;
   link?: string;
+  isMaster?: boolean;
+  label?: string;
 }
 
 const AdminPromotions: React.FC = () => {
@@ -44,16 +46,36 @@ const AdminPromotions: React.FC = () => {
   const fetchPromotions = async () => {
     setLoading(true);
     try {
-      const snapshot = await get(ref(db, 'promotions'));
-      if (snapshot.exists()) {
-        const list = Object.entries(snapshot.val()).map(([id, val]: any) => ({
-          id,
-          ...val
-        }));
-        setPromotions(list);
-      } else {
-        setPromotions([]);
+      const [orgSnap, masterSnap] = await Promise.all([
+        get(ref(db, 'promotions')),
+        get(ref(db, 'masterLibrary/promotions')),
+      ]);
+
+      const merged: Promotion[] = [];
+      if (masterSnap.exists()) {
+        Object.entries(masterSnap.val()).forEach(([id, val]: any) => {
+          const url = typeof val === 'string' ? val : (val?.imageUrl || val?.url || '');
+          if (!url) return;
+          merged.push({
+            id: `master-${id}`,
+            imageUrl: url,
+            link: typeof val === 'object' ? val?.link : undefined,
+            label: typeof val === 'object' ? val?.label : undefined,
+            isMaster: true,
+          });
+        });
       }
+      if (orgSnap.exists()) {
+        Object.entries(orgSnap.val()).forEach(([id, val]: any) => {
+          if (!val?.imageUrl) return;
+          merged.push({
+            id,
+            ...val,
+            isMaster: Boolean(val?.isMaster || val?.lockedByMaster),
+          });
+        });
+      }
+      setPromotions(merged);
     } catch (err) {
       console.error(err);
     } finally {
@@ -76,7 +98,7 @@ const AdminPromotions: React.FC = () => {
   };
 
   const handleOpenEdit = (promo: Promotion) => {
-    if (!canEdit) return;
+    if (!canEdit || promo.isMaster) return;
     setEditId(promo.id);
     setImageUrl(promo.imageUrl);
     setLink(promo.link || '');
@@ -85,11 +107,11 @@ const AdminPromotions: React.FC = () => {
     setShowModal(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!canDelete) return;
+  const handleDelete = async (promo: Promotion) => {
+    if (!canDelete || promo.isMaster) return;
     if (!confirm('Are you sure you want to delete this promotion?')) return;
     try {
-      await remove(ref(db, `promotions/${id}`));
+      await remove(ref(db, `promotions/${promo.id}`));
       fetchPromotions();
     } catch (err: any) {
       alert('Delete failed: ' + err.message);
@@ -196,35 +218,52 @@ const AdminPromotions: React.FC = () => {
                         )}
                       </Table.Cell>
                       <Table.Cell>
-                        <Chip size="sm" variant="soft" className="font-mono">
-                          {promo.id}
-                        </Chip>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <div className="flex justify-end gap-2">
-                          {canEdit && (
-                            <Button
-                              isIconOnly
-                              size="sm"
-                              variant="secondary"
-                              onPress={() => handleOpenEdit(promo)}
-                              aria-label="Edit promotion"
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              isIconOnly
-                              size="sm"
-                              variant="danger-soft"
-                              onPress={() => handleDelete(promo.id)}
-                              aria-label="Delete promotion"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Chip size="sm" variant="soft" className="font-mono">
+                            {promo.id}
+                          </Chip>
+                          {promo.isMaster && (
+                            <Chip size="sm" variant="soft" color="warning" className="gap-1">
+                              <Lock className="size-3" />
+                              Master
+                            </Chip>
                           )}
                         </div>
+                      </Table.Cell>
+                      <Table.Cell>
+                        {promo.isMaster ? (
+                          <div className="flex justify-end">
+                            <Chip size="sm" variant="soft" color="default" className="gap-1 text-muted">
+                              <Lock className="size-3" />
+                              Protected
+                            </Chip>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end gap-2">
+                            {canEdit && (
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="secondary"
+                                onPress={() => handleOpenEdit(promo)}
+                                aria-label="Edit promotion"
+                              >
+                                <Pencil className="size-3.5" />
+                              </Button>
+                            )}
+                            {canDelete && (
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="danger-soft"
+                                onPress={() => handleDelete(promo)}
+                                aria-label="Delete promotion"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
                       </Table.Cell>
                     </Table.Row>
                   ))}

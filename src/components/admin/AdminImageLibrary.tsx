@@ -2,7 +2,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { ref, get, push, remove, update } from 'firebase/database';
 import { db } from '../../firebase';
 import { Button, Card, Chip, SearchField, Separator, Skeleton, Spinner, Tabs } from '@heroui/react';
-import { Check, Copy, ExternalLink, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Check, Copy, ExternalLink, Image as ImageIcon, Lock, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import {
   getAllHeadpicAvatars,
@@ -18,6 +18,8 @@ const HEADPIC_SOURCE_URL =
 interface LibraryItem {
   id: string;
   url: string;
+  isMaster?: boolean;
+  label?: string;
 }
 
 interface CatalogAvatarTileProps {
@@ -116,7 +118,7 @@ const CatalogAvatarTile: React.FC<CatalogAvatarTileProps> = React.memo(
 );
 CatalogAvatarTile.displayName = 'CatalogAvatarTile';
 
-type LibraryCategory = 'all' | 'avatars' | 'profileBanners';
+type LibraryCategory = 'all' | 'avatars' | 'profileBanners' | 'masterBanners';
 
 const AdminImageLibrary: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -135,6 +137,9 @@ const AdminImageLibrary: React.FC = () => {
   const [profileBannerUploading, setProfileBannerUploading] = useState(false);
   const profileBannerFileRef = useRef<HTMLInputElement>(null);
 
+  const [masterMatchBanners, setMasterMatchBanners] = useState<LibraryItem[]>([]);
+  const [masterOtherBanners, setMasterOtherBanners] = useState<LibraryItem[]>([]);
+
   // ItemID2 HEADPIC Full Catalog State (All Pages)
   const [catalogAvatars, setCatalogAvatars] = useState<FfSearchResult[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -145,13 +150,15 @@ const AdminImageLibrary: React.FC = () => {
   const [batchAddingCatalog, setBatchAddingCatalog] = useState(false);
   const resolvedUrlMapRef = useRef<Map<string, string>>(new Map());
 
-  const fetchCategory = async (path: string): Promise<LibraryItem[]> => {
+  const fetchCategory = async (path: string, isMaster = false): Promise<LibraryItem[]> => {
     const snap = await get(ref(db, path));
     if (!snap.exists()) return [];
     return Object.entries(snap.val())
       .map(([id, val]) => ({
-        id,
-        url: typeof val === 'string' ? val : (val as any)?.url || ''
+        id: isMaster ? `master-${id}` : id,
+        url: typeof val === 'string' ? val : ((val as any)?.url || (val as any)?.imageUrl || ''),
+        isMaster,
+        label: typeof val === 'object' ? (val as any)?.label || '' : '',
       }))
       .filter((item) => Boolean(item.url))
       .reverse();
@@ -160,9 +167,12 @@ const AdminImageLibrary: React.FC = () => {
   const fetchAllLibraries = async () => {
     setLoading(true);
     try {
-      const [avatars, profBanners] = await Promise.all([
+      const [avatars, profBanners, masterProfBanners, mMatchBanners, mOtherBanners] = await Promise.all([
         fetchCategory('uploads/avatars'),
-        fetchCategory('uploads/profileBanners')
+        fetchCategory('uploads/profileBanners'),
+        fetchCategory('masterLibrary/profileBanners', true),
+        fetchCategory('masterLibrary/matchBanners', true),
+        fetchCategory('masterLibrary/otherBanners', true),
       ]);
 
       // Auto-clean any other-site avatar URLs (e.g. ShahGCreator / ff-item.netlify.app) previously stored
@@ -178,8 +188,17 @@ const AdminImageLibrary: React.FC = () => {
         );
       }
 
+      const seenProfile = new Set<string>();
+      const combinedProfileBanners = [...masterProfBanners, ...profBanners].filter((item) => {
+        if (seenProfile.has(item.url)) return false;
+        seenProfile.add(item.url);
+        return true;
+      });
+
       setAvatarLibrary(cleanAvatars);
-      setProfileBanners(profBanners);
+      setProfileBanners(combinedProfileBanners);
+      setMasterMatchBanners(mMatchBanners);
+      setMasterOtherBanners(mOtherBanners);
     } catch (err) {
       console.error('Error loading image libraries:', err);
     } finally {
@@ -314,11 +333,11 @@ const AdminImageLibrary: React.FC = () => {
     }
   };
 
-  const handleDelete = async (dbPath: string, id: string, label: string) => {
-    if (!canDelete) return;
+  const handleDelete = async (dbPath: string, item: LibraryItem, label: string) => {
+    if (!canDelete || item.isMaster) return;
     if (!confirm(`Remove this ${label} from the library?`)) return;
     try {
-      await remove(ref(db, `${dbPath}/${id}`));
+      await remove(ref(db, `${dbPath}/${item.id}`));
       await fetchAllLibraries();
     } catch (err: any) {
       alert('Delete failed: ' + err.message);
@@ -338,10 +357,12 @@ const AdminImageLibrary: React.FC = () => {
   const sections = [
     {
       key: 'avatars' as const,
+      filterGroup: 'avatars' as const,
       title: 'Avatar Library',
       description: 'Profile avatars available for players to select in their profile.',
       items: avatarLibrary,
       dbPath: 'uploads/avatars',
+      readOnly: false,
       uploading: avatarUploading,
       setUploading: setAvatarUploading,
       inputRef: avatarFileRef,
@@ -351,21 +372,55 @@ const AdminImageLibrary: React.FC = () => {
     },
     {
       key: 'profileBanners' as const,
+      filterGroup: 'profileBanners' as const,
       title: 'Profile Banner Library',
-      description: 'Background banners players can equip on their profile card.',
+      description: 'Background banners players can equip on their profile card (Master banners are protected).',
       items: profileBanners,
       dbPath: 'uploads/profileBanners',
+      readOnly: false,
       uploading: profileBannerUploading,
       setUploading: setProfileBannerUploading,
       inputRef: profileBannerFileRef,
       uploadLabel: 'Upload Profile Banner',
       aspectClass: 'aspect-video',
       gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    },
+    {
+      key: 'masterMatchBanners' as const,
+      filterGroup: 'masterBanners' as const,
+      title: 'Master Match Banners',
+      description: 'Shared match banners synced from Master Panel (read-only for org admins).',
+      items: masterMatchBanners,
+      dbPath: 'masterLibrary/matchBanners',
+      readOnly: true,
+      uploading: false,
+      setUploading: setProfileBannerUploading,
+      inputRef: profileBannerFileRef,
+      uploadLabel: '',
+      aspectClass: 'aspect-video',
+      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    },
+    {
+      key: 'masterOtherBanners' as const,
+      filterGroup: 'masterBanners' as const,
+      title: 'Master Other Banners',
+      description: 'Shared general banners synced from Master Panel (read-only for org admins).',
+      items: masterOtherBanners,
+      dbPath: 'masterLibrary/otherBanners',
+      readOnly: true,
+      uploading: false,
+      setUploading: setProfileBannerUploading,
+      inputRef: profileBannerFileRef,
+      uploadLabel: '',
+      aspectClass: 'aspect-video',
+      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
     }
   ];
 
   const visibleSections = sections.filter(
-    (s) => activeFilter === 'all' || activeFilter === s.key
+    (s) =>
+      (activeFilter === 'all' && (!s.readOnly || s.items.length > 0)) ||
+      activeFilter === s.filterGroup
   );
 
   return (
@@ -385,7 +440,7 @@ const AdminImageLibrary: React.FC = () => {
           <Tabs.ListContainer>
             <Tabs.List aria-label="Image category filter">
               <Tabs.Tab id="all">
-                All ({avatarLibrary.length + profileBanners.length})
+                All ({avatarLibrary.length + profileBanners.length + masterMatchBanners.length + masterOtherBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="avatars">
@@ -395,6 +450,10 @@ const AdminImageLibrary: React.FC = () => {
               </Tabs.Tab>
               <Tabs.Tab id="profileBanners">
                 Profile Banners ({profileBanners.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="masterBanners">
+                Master Banners ({masterMatchBanners.length + masterOtherBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
@@ -422,7 +481,7 @@ const AdminImageLibrary: React.FC = () => {
                   <Card.Description>{sec.description}</Card.Description>
                 </div>
 
-                {canUpload && (
+                {canUpload && !sec.readOnly && (
                   <>
                     <Button
                       size="sm"
@@ -473,11 +532,17 @@ const AdminImageLibrary: React.FC = () => {
                       >
                         <img
                           src={img.url}
-                          alt={sec.title}
+                          alt={img.label || sec.title}
                           loading="lazy"
                           decoding="async"
                           className="h-full w-full object-cover"
                         />
+                        {img.isMaster && (
+                          <span className="pointer-events-none absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-warning shadow">
+                            <Lock className="size-2.5" />
+                            Master
+                          </span>
+                        )}
                         <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/70 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
                           {canCopy && (
                             <Button
@@ -494,12 +559,12 @@ const AdminImageLibrary: React.FC = () => {
                               )}
                             </Button>
                           )}
-                          {canDelete && (
+                          {canDelete && !img.isMaster && (
                             <Button
                               isIconOnly
                               size="sm"
                               variant="danger"
-                              onPress={() => handleDelete(sec.dbPath, img.id, sec.title)}
+                              onPress={() => handleDelete(sec.dbPath, img, sec.title)}
                               aria-label="Delete image"
                             >
                               <Trash2 className="size-3.5" />

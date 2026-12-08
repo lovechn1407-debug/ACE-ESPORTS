@@ -1,7 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ref, get, set, update, remove, onValue, push } from 'firebase/database';
 import { db, auth } from '../../firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
+import { uploadImageOptimized } from '../../utils/uploadImage';
+
+type MasterLibraryCategory = 'profileBanners' | 'matchBanners' | 'promotions' | 'otherBanners';
+
+interface MasterLibraryItem {
+  id: string;
+  category: MasterLibraryCategory;
+  url: string;
+  label?: string;
+  link?: string;
+  createdAt?: number;
+}
+
+const MASTER_LIBRARY_CATEGORIES: Array<{
+  key: MasterLibraryCategory;
+  label: string;
+  hint: string;
+  dbPath: string;
+}> = [
+  {
+    key: 'profileBanners',
+    label: 'Profile Banners',
+    hint: 'Available in player profile banner pickers across all organisations.',
+    dbPath: 'masterLibrary/profileBanners',
+  },
+  {
+    key: 'matchBanners',
+    label: 'Match Banners',
+    hint: 'Available inside Manage Matches (Select from Master Library) across all organisations.',
+    dbPath: 'masterLibrary/matchBanners',
+  },
+  {
+    key: 'promotions',
+    label: 'Promotional Banners',
+    hint: 'Displayed in Home slider & org Promotions list (locked so admins cannot delete).',
+    dbPath: 'masterLibrary/promotions',
+  },
+  {
+    key: 'otherBanners',
+    label: 'Other Banners',
+    hint: 'Shared banners visible in every organisation Image Library (read-only for admins).',
+    dbPath: 'masterLibrary/otherBanners',
+  },
+];
 
 interface Organisation {
   slug: string;
@@ -56,6 +100,21 @@ const MasterPanel: React.FC = () => {
   const [unlockedTabs, setUnlockedTabs] = useState<string[]>([
     'withdrawals', 'deposits', 'notifications', 'earningZone', 'users', 'settings'
   ]);
+
+  // Master Console Navigation Tabs & Master Library State
+  const [activeMasterTab, setActiveMasterTab] = useState<'organisations' | 'masterLibrary'>('organisations');
+  const [masterLibFilter, setMasterLibFilter] = useState<'all' | MasterLibraryCategory>('all');
+  const [masterLibItems, setMasterLibItems] = useState<MasterLibraryItem[]>([]);
+  const [masterLibLoading, setMasterLibLoading] = useState(false);
+  const [newBannerCategory, setNewBannerCategory] = useState<MasterLibraryCategory>('profileBanners');
+  const [newBannerLabel, setNewBannerLabel] = useState('');
+  const [newBannerLink, setNewBannerLink] = useState('');
+  const [newBannerUrl, setNewBannerUrl] = useState('');
+  const [newBannerFile, setNewBannerFile] = useState<File | null>(null);
+  const [masterLibSaving, setMasterLibSaving] = useState(false);
+  const [masterLibFeedback, setMasterLibFeedback] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
+  const [copiedMasterId, setCopiedMasterId] = useState<string | null>(null);
+  const masterBannerFileRef = useRef<HTMLInputElement>(null);
 
   const adminTabsList = [
     { id: 'dashboard', label: 'Dashboard' },
@@ -184,6 +243,120 @@ const MasterPanel: React.FC = () => {
       unsubChats();
     };
   }, [isAuthorized]);
+
+  // Subscribe to global Master Library
+  useEffect(() => {
+    if (!isAuthorized) return;
+    setMasterLibLoading(true);
+    const libRef = ref(db, 'masterLibrary');
+    const unsubscribe = onValue(
+      libRef,
+      (snap) => {
+        const collected: MasterLibraryItem[] = [];
+        if (snap.exists()) {
+          const val = snap.val() || {};
+          MASTER_LIBRARY_CATEGORIES.forEach(({ key }) => {
+            const bucket = val[key];
+            if (bucket && typeof bucket === 'object') {
+              Object.entries(bucket).forEach(([id, raw]: [string, any]) => {
+                const resolvedUrl =
+                  typeof raw === 'string'
+                    ? raw
+                    : (raw?.imageUrl || raw?.url || '');
+                if (!resolvedUrl) return;
+                collected.push({
+                  id,
+                  category: key,
+                  url: resolvedUrl,
+                  label: typeof raw === 'object' ? raw?.label || '' : '',
+                  link: typeof raw === 'object' ? raw?.link || '' : '',
+                  createdAt: typeof raw === 'object' ? raw?.createdAt || 0 : 0,
+                });
+              });
+            }
+          });
+        }
+        collected.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setMasterLibItems(collected);
+        setMasterLibLoading(false);
+      },
+      (err) => {
+        console.error('Error loading masterLibrary:', err);
+        setMasterLibLoading(false);
+      }
+    );
+    return () => unsubscribe();
+  }, [isAuthorized]);
+
+  const handleAddMasterBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMasterLibFeedback(null);
+    if (!newBannerUrl.trim() && !newBannerFile) {
+      setMasterLibFeedback({ type: 'danger', text: 'Please provide an image URL or upload an image file.' });
+      return;
+    }
+
+    setMasterLibSaving(true);
+    try {
+      let finalUrl = newBannerUrl.trim();
+      if (newBannerFile) {
+        finalUrl = await uploadImageOptimized(newBannerFile, { maxDimension: 1440 });
+      }
+
+      const categoryMeta = MASTER_LIBRARY_CATEGORIES.find((c) => c.key === newBannerCategory)!;
+      const newRef = push(ref(db, categoryMeta.dbPath));
+      const payload: Record<string, any> =
+        newBannerCategory === 'promotions'
+          ? {
+              imageUrl: finalUrl,
+              url: finalUrl,
+              link: newBannerLink.trim() || null,
+              label: newBannerLabel.trim() || null,
+              lockedByMaster: true,
+              createdAt: Date.now(),
+            }
+          : {
+              url: finalUrl,
+              label: newBannerLabel.trim() || null,
+              lockedByMaster: true,
+              createdAt: Date.now(),
+            };
+
+      await set(newRef, payload);
+      setNewBannerUrl('');
+      setNewBannerLink('');
+      setNewBannerLabel('');
+      setNewBannerFile(null);
+      if (masterBannerFileRef.current) masterBannerFileRef.current.value = '';
+      setMasterLibFeedback({
+        type: 'success',
+        text: `${categoryMeta.label.slice(0, -1)} added to all organisations (locked from admin deletion).`,
+      });
+    } catch (err: any) {
+      setMasterLibFeedback({ type: 'danger', text: err?.message || 'Failed to add banner.' });
+    } finally {
+      setMasterLibSaving(false);
+    }
+  };
+
+  const handleDeleteMasterBanner = async (item: MasterLibraryItem) => {
+    if (!confirm(`Delete this ${item.category} banner from all organisations?`)) return;
+    try {
+      await remove(ref(db, `masterLibrary/${item.category}/${item.id}`));
+    } catch (err: any) {
+      alert('Failed to delete master banner: ' + (err?.message || 'Unknown error'));
+    }
+  };
+
+  const handleCopyMasterUrl = async (item: MasterLibraryItem) => {
+    try {
+      await navigator.clipboard.writeText(item.url);
+      setCopiedMasterId(`${item.category}-${item.id}`);
+      setTimeout(() => setCopiedMasterId(null), 1600);
+    } catch {
+      alert(item.url);
+    }
+  };
 
   useEffect(() => {
     if (!selectedChatOrg || !isAuthorized) return;
@@ -568,17 +741,268 @@ const MasterPanel: React.FC = () => {
       <div className="container-fluid" style={{ maxWidth: '1200px' }}>
         
         {/* Header */}
-        <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 border-bottom border-secondary border-opacity-10 pb-3 gap-3">
+        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 border-bottom border-secondary border-opacity-10 pb-3 gap-3">
           <div>
             <h2 className="fw-extrabold text-white m-0 d-flex align-items-center gap-2">
               <i className="bi bi-clouds-fill text-warning"></i> SaaS Host Panel
             </h2>
-            <p className="text-secondary small m-0 mt-1">Configure organizations, subscription licenses and platform status</p>
+            <p className="text-secondary small m-0 mt-1">Configure organizations, master library banners, and platform status</p>
           </div>
           <button onClick={handleLogout} className="btn btn-outline-danger btn-sm px-3 rounded-pill">
             <i className="bi bi-box-arrow-left me-1"></i> Logout Host Console
           </button>
         </div>
+
+        {/* Navigation Tabs */}
+        <div className="d-flex flex-wrap gap-2 mb-4">
+          <button
+            type="button"
+            onClick={() => setActiveMasterTab('organisations')}
+            className={`btn btn-sm fw-bold px-3 py-2 ${activeMasterTab === 'organisations' ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
+            style={{ borderRadius: '10px' }}
+          >
+            <i className="bi bi-building-fill me-2"></i>Organisations &amp; Support
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveMasterTab('masterLibrary')}
+            className={`btn btn-sm fw-bold px-3 py-2 d-inline-flex align-items-center gap-2 ${activeMasterTab === 'masterLibrary' ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
+            style={{ borderRadius: '10px' }}
+          >
+            <i className="bi bi-images"></i>
+            Master Library
+            <span className={`badge ${activeMasterTab === 'masterLibrary' ? 'bg-dark text-warning' : 'bg-warning text-black'}`}>
+              {masterLibItems.length}
+            </span>
+          </button>
+        </div>
+
+        {activeMasterTab === 'masterLibrary' ? (
+          <div className="row g-4">
+            {/* Upload / Push Banner Card */}
+            <div className="col-12 col-lg-4">
+              <div className="card p-4 border border-secondary border-opacity-10 text-start" style={{ background: 'rgba(255,255,255,0.015)', borderRadius: '16px' }}>
+                <h4 className="fw-bold text-white mb-1 d-flex align-items-center gap-2">
+                  <i className="bi bi-cloud-arrow-up-fill text-warning"></i>
+                  Add Global Banner
+                </h4>
+                <p className="text-secondary small mb-3">
+                  Banners added here appear across every organisation and cannot be deleted by org admins.
+                </p>
+
+                {masterLibFeedback && (
+                  <div className={`alert alert-${masterLibFeedback.type} border-0 py-2 small`} role="alert">
+                    {masterLibFeedback.text}
+                  </div>
+                )}
+
+                <form onSubmit={handleAddMasterBanner} className="d-flex flex-column gap-3">
+                  <div>
+                    <label className="form-label text-secondary small fw-bold">BANNER CATEGORY</label>
+                    <select
+                      className="form-select bg-dark border-secondary border-opacity-25 text-white"
+                      style={{ borderRadius: '8px' }}
+                      value={newBannerCategory}
+                      onChange={(e) => setNewBannerCategory(e.target.value as MasterLibraryCategory)}
+                    >
+                      {MASTER_LIBRARY_CATEGORIES.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-secondary d-block mt-1" style={{ fontSize: '0.7rem' }}>
+                      {MASTER_LIBRARY_CATEGORIES.find((c) => c.key === newBannerCategory)?.hint}
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="form-label text-secondary small fw-bold">TITLE / LABEL (OPTIONAL)</label>
+                    <input
+                      type="text"
+                      className="form-control bg-dark border-secondary border-opacity-25 text-white"
+                      style={{ borderRadius: '8px' }}
+                      value={newBannerLabel}
+                      onChange={(e) => setNewBannerLabel(e.target.value)}
+                      placeholder="e.g. Bermuda Clash Season Banner"
+                    />
+                  </div>
+
+                  {newBannerCategory === 'promotions' && (
+                    <div>
+                      <label className="form-label text-secondary small fw-bold">REDIRECT LINK (OPTIONAL)</label>
+                      <input
+                        type="url"
+                        className="form-control bg-dark border-secondary border-opacity-25 text-white"
+                        style={{ borderRadius: '8px' }}
+                        value={newBannerLink}
+                        onChange={(e) => setNewBannerLink(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="form-label text-secondary small fw-bold">IMAGE URL</label>
+                    <input
+                      type="url"
+                      className="form-control bg-dark border-secondary border-opacity-25 text-white"
+                      style={{ borderRadius: '8px' }}
+                      value={newBannerUrl}
+                      onChange={(e) => setNewBannerUrl(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <div>
+                    <label className="form-label text-secondary small fw-bold">OR UPLOAD IMAGE FILE</label>
+                    <input
+                      ref={masterBannerFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="form-control bg-dark border-secondary border-opacity-25 text-white"
+                      style={{ borderRadius: '8px' }}
+                      onChange={(e) => setNewBannerFile(e.target.files?.[0] || null)}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={masterLibSaving}
+                    className="btn btn-warning fw-bold py-2 mt-1"
+                    style={{ borderRadius: '8px', color: '#000' }}
+                  >
+                    {masterLibSaving ? 'Uploading & Syncing...' : 'Add to All Organisations'}
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Master Library Gallery */}
+            <div className="col-12 col-lg-8">
+              <div className="card p-4 border border-secondary border-opacity-10 text-start h-100" style={{ background: 'rgba(255,255,255,0.015)', borderRadius: '16px' }}>
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <h4 className="fw-bold text-white m-0">Shared Master Banners</h4>
+                    <span className="text-secondary small">Synced live to every organisation · Protected from org admin deletion</span>
+                  </div>
+                  <div className="d-flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setMasterLibFilter('all')}
+                      className={`btn btn-xs py-1 px-2.5 fw-semibold ${masterLibFilter === 'all' ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
+                      style={{ fontSize: '0.72rem', borderRadius: '6px' }}
+                    >
+                      All ({masterLibItems.length})
+                    </button>
+                    {MASTER_LIBRARY_CATEGORIES.map((c) => {
+                      const count = masterLibItems.filter((i) => i.category === c.key).length;
+                      return (
+                        <button
+                          key={c.key}
+                          type="button"
+                          onClick={() => setMasterLibFilter(c.key)}
+                          className={`btn btn-xs py-1 px-2.5 fw-semibold ${masterLibFilter === c.key ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
+                          style={{ fontSize: '0.72rem', borderRadius: '6px' }}
+                        >
+                          {c.label} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {masterLibLoading ? (
+                  <div className="text-center py-5">
+                    <div className="spinner-border text-warning" role="status"></div>
+                  </div>
+                ) : (
+                  (() => {
+                    const filtered = masterLibItems.filter(
+                      (item) => masterLibFilter === 'all' || item.category === masterLibFilter
+                    );
+                    if (filtered.length === 0) {
+                      return (
+                        <div className="text-center py-5 text-secondary">
+                          <i className="bi bi-images fs-1 d-block mb-2 opacity-50"></i>
+                          <p className="m-0">No master banners added yet in this category.</p>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="row g-3">
+                        {filtered.map((item) => {
+                          const catInfo = MASTER_LIBRARY_CATEGORIES.find((c) => c.key === item.category);
+                          return (
+                            <div key={`${item.category}-${item.id}`} className="col-12 col-sm-6 col-md-4">
+                              <div
+                                className="overflow-hidden border border-secondary border-opacity-15 h-100 d-flex flex-column"
+                                style={{ background: 'rgba(15, 23, 42, 0.75)', borderRadius: '12px' }}
+                              >
+                                <div className="position-relative" style={{ aspectRatio: '16 / 9', background: '#0F172A' }}>
+                                  <img
+                                    src={item.url}
+                                    alt={item.label || catInfo?.label || 'Master Banner'}
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                  />
+                                  <span
+                                    className="badge bg-warning text-black fw-bold position-absolute"
+                                    style={{ top: '8px', left: '8px', fontSize: '0.62rem' }}
+                                  >
+                                    {catInfo?.label}
+                                  </span>
+                                  <span
+                                    className="badge bg-dark bg-opacity-75 text-light position-absolute"
+                                    style={{ top: '8px', right: '8px', fontSize: '0.6rem' }}
+                                  >
+                                    <i className="bi bi-lock-fill me-1 text-warning"></i>Locked
+                                  </span>
+                                </div>
+                                <div className="p-2 d-flex flex-column gap-1 flex-grow-1 justify-content-between">
+                                  <div>
+                                    {item.label && (
+                                      <div className="text-white fw-semibold text-truncate" style={{ fontSize: '0.78rem' }}>
+                                        {item.label}
+                                      </div>
+                                    )}
+                                    {item.link && (
+                                      <div className="text-info text-truncate" style={{ fontSize: '0.68rem' }}>
+                                        <i className="bi bi-link-45deg me-1"></i>{item.link}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="d-flex justify-content-end gap-1 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyMasterUrl(item)}
+                                      className="btn btn-outline-secondary btn-xs py-1 px-2 text-white"
+                                      style={{ fontSize: '0.68rem', borderRadius: '6px' }}
+                                    >
+                                      {copiedMasterId === `${item.category}-${item.id}` ? 'Copied' : 'Copy URL'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteMasterBanner(item)}
+                                      className="btn btn-outline-danger btn-xs py-1 px-2"
+                                      style={{ fontSize: '0.68rem', borderRadius: '6px' }}
+                                    >
+                                      <i className="bi bi-trash3-fill"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+        <>
 
         {/* Stats Grid */}
         <div className="row g-3 mb-4">
@@ -1087,7 +1511,8 @@ const MasterPanel: React.FC = () => {
             </div>
           </div>
         </div>
-
+        </>
+        )}
       </div>
     </div>
   );

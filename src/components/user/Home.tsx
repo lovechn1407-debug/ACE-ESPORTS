@@ -109,21 +109,33 @@ const Home: React.FC<HomeProps> = ({
     }
     const fetchPromos = async () => {
       try {
-        const promoRef = ref(db, 'promotions');
-        const snapshot = await get(promoRef);
-        if (snapshot.exists()) {
-          const promoData = snapshot.val();
-          const list = Object.entries(promoData).map(([id, val]: any) => ({
-            id,
-            ...val
-          })).filter(p => p.imageUrl);
-          setPromotions(list);
-          setCachedRtdb('home_promotions', list);
-          preloadImages(list.map((p) => p.imageUrl));
-        } else {
-          setPromotions([]);
-          setCachedRtdb('home_promotions', []);
+        const [snapshot, masterSnap] = await Promise.all([
+          get(ref(db, 'promotions')),
+          get(ref(db, 'masterLibrary/promotions')),
+        ]);
+        const list: Promotion[] = [];
+        if (masterSnap.exists()) {
+          Object.entries(masterSnap.val()).forEach(([id, val]: any) => {
+            const url = typeof val === 'string' ? val : (val?.imageUrl || val?.url || '');
+            if (url) {
+              list.push({
+                id: `master-${id}`,
+                imageUrl: url,
+                link: typeof val === 'object' ? val?.link : undefined,
+              });
+            }
+          });
         }
+        if (snapshot.exists()) {
+          Object.entries(snapshot.val()).forEach(([id, val]: any) => {
+            if (val?.imageUrl) {
+              list.push({ id, ...val });
+            }
+          });
+        }
+        setPromotions(list);
+        setCachedRtdb('home_promotions', list);
+        preloadImages(list.map((p) => p.imageUrl));
       } catch (err) {
         console.error('Error loading promotions:', err);
       } finally {

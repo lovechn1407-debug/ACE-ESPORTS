@@ -21,6 +21,7 @@ export const ref: typeof realDb.ref = (db: any, path?: string) => {
         cleanPath.startsWith('organisations') ||
         cleanPath.startsWith('globalUserOrgs') ||
         cleanPath.startsWith('uploads') ||
+        cleanPath.startsWith('masterLibrary') ||
         cleanPath.startsWith('orgs/') ||
         cleanPath.startsWith('supportChats')
       ) {

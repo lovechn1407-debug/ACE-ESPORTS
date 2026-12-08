@@ -170,6 +170,25 @@ const AdminTournaments: React.FC = () => {
     return () => unsubscribe();
   }, [org]);
 
+  useEffect(() => {
+    get(ref(db, 'masterLibrary/matchBanners'))
+      .then((snap) => {
+        if (snap.exists()) {
+          const list = Object.entries(snap.val())
+            .map(([id, raw]: [string, any]) => ({
+              id,
+              url: typeof raw === 'string' ? raw : (raw?.url || raw?.imageUrl || ''),
+              label: typeof raw === 'object' ? raw?.label || '' : '',
+            }))
+            .filter((b) => Boolean(b.url));
+          setMasterMatchBanners(list);
+        } else {
+          setMasterMatchBanners([]);
+        }
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
   const isSubExpired = orgDetails?.subExpiry ? Date.now() > orgDetails.subExpiry : false;
   const unlockedTabs = orgDetails?.unlockedTabsWhenExpired || [
     'withdrawals',
@@ -211,6 +230,8 @@ const AdminTournaments: React.FC = () => {
   const [description, setDescription] = useState('');
   const [roomId, setRoomId] = useState('');
   const [bannerUploading, setBannerUploading] = useState(false);
+  const [masterMatchBanners, setMasterMatchBanners] = useState<{ id: string; url: string; label?: string }[]>([]);
+  const [showMasterBannerPicker, setShowMasterBannerPicker] = useState(false);
   const bannerFileInputRef = React.useRef<HTMLInputElement>(null);
   const [roomPassword, setRoomPassword] = useState('');
   const [showIdPass, setShowIdPass] = useState(false);
@@ -1181,6 +1202,17 @@ const AdminTournaments: React.FC = () => {
                           )}
                           {bannerUploading ? 'Uploading...' : 'Upload Banner'}
                         </Button>
+                        {masterMatchBanners.length > 0 && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onPress={() => setShowMasterBannerPicker(true)}
+                          >
+                            <ImageIcon size={14} />
+                            Master Library ({masterMatchBanners.length})
+                          </Button>
+                        )}
                         <input
                           ref={bannerFileInputRef}
                           type="file"
@@ -1366,6 +1398,68 @@ const AdminTournaments: React.FC = () => {
                   </Button>
                 </Modal.Footer>
               </form>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+
+      {/* Master Match Banners Read-Only Picker */}
+      <Modal
+        isOpen={showMasterBannerPicker}
+        onOpenChange={(open) => !open && setShowMasterBannerPicker(false)}
+      >
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog className="sm:max-w-xl">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading>Master Match Banners (Read-Only)</Modal.Heading>
+              </Modal.Header>
+              <Modal.Body>
+                {masterMatchBanners.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-muted">
+                    No master match banners added yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {masterMatchBanners.map((b) => {
+                      const isSelected = b.url === bannerUrl;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => {
+                            setBannerUrl(b.url);
+                            setShowMasterBannerPicker(false);
+                          }}
+                          className="group relative aspect-video cursor-pointer overflow-hidden rounded-xl bg-surface-secondary"
+                        >
+                          <img
+                            src={b.url}
+                            alt={b.label || 'Master Banner'}
+                            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                          />
+                          {b.label && (
+                            <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                              {b.label}
+                            </span>
+                          )}
+                          {isSelected && (
+                            <span className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white">
+                              <Check size={14} />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </Modal.Body>
+              <Modal.Footer>
+                <Button variant="secondary" onPress={() => setShowMasterBannerPicker(false)}>
+                  Close
+                </Button>
+              </Modal.Footer>
             </Modal.Dialog>
           </Modal.Container>
         </Modal.Backdrop>

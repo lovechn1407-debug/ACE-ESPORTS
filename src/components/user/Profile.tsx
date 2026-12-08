@@ -93,23 +93,34 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
       setBannerLibraryLoading(true);
     }
     try {
-      const snap = await get(ref(db, 'uploads/profileBanners'));
-      if (snap.exists()) {
-        const items = Object.entries(snap.val()).map(([id, url]) => ({ id, url: url as string }));
-        setBannerLibrary(items);
-        setCachedRtdb('profile_banners', items);
-        preloadImages(items.slice(0, 16).map((x) => x.url));
-      } else {
-        const fallbackSnap = await get(ref(db, 'uploads/banners'));
-        if (fallbackSnap.exists()) {
-          const items = Object.entries(fallbackSnap.val()).map(([id, url]) => ({ id, url: url as string }));
-          setBannerLibrary(items);
-          setCachedRtdb('profile_banners', items);
-          preloadImages(items.slice(0, 16).map((x) => x.url));
-        } else {
-          setBannerLibrary([]);
-        }
+      const [masterSnap, snap] = await Promise.all([
+        get(ref(db, 'masterLibrary/profileBanners')),
+        get(ref(db, 'uploads/profileBanners')),
+      ]);
+      const seen = new Set<string>();
+      const items: { id: string; url: string }[] = [];
+
+      if (masterSnap.exists()) {
+        Object.entries(masterSnap.val()).forEach(([id, raw]: [string, any]) => {
+          const url = typeof raw === 'string' ? raw : (raw?.url || raw?.imageUrl || '');
+          if (url && !seen.has(url)) {
+            seen.add(url);
+            items.push({ id: `master-${id}`, url });
+          }
+        });
       }
+      if (snap.exists()) {
+        Object.entries(snap.val()).forEach(([id, raw]: [string, any]) => {
+          const url = typeof raw === 'string' ? raw : (raw?.url || raw?.imageUrl || '');
+          if (url && !seen.has(url)) {
+            seen.add(url);
+            items.push({ id, url });
+          }
+        });
+      }
+      setBannerLibrary(items);
+      setCachedRtdb('profile_banners', items);
+      preloadImages(items.slice(0, 16).map((x) => x.url));
     } catch (err) { console.error(err); }
     finally { setBannerLibraryLoading(false); }
   };
