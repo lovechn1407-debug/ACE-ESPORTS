@@ -3633,18 +3633,22 @@ button.profile-clean-row:active {
 
 .action-grid-card {
   position: relative;
-  background: rgba(30, 41, 59, 0.45);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.62) 0%, rgba(15, 23, 42, 0.88) 100%);
+  border: none !important;
+  border-radius: 12px;
+  padding: 14px 12px;
   cursor: pointer;
   overflow: hidden;
-  transition: all 0.22s ease-in-out;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
 .action-grid-card:hover {
-  transform: translateY(-3px);
-  background: rgba(30, 41, 59, 0.65);
+  transform: translateY(-2px);
+  filter: brightness(1.06);
 }
 
 .card-glare {
@@ -3653,61 +3657,87 @@ button.profile-clean-row:active {
   left: -50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle, rgba(255,255,255,0.02) 0%, transparent 60%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.03) 0%, transparent 60%);
   pointer-events: none;
 }
 
 .action-card-header {
-  font-size: 1.6rem;
-  margin-bottom: 8px;
+  font-size: 2.1rem;
+  line-height: 1;
+  margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: rgba(255,255,255,0.03);
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+.action-card-body {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .action-card-title {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   margin-bottom: 2px;
+  line-height: 1.2;
 }
 
 .action-card-desc {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   color: var(--text-secondary);
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .badge-new-neon {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  background: rgba(168, 85, 247, 0.2);
+  top: 7px;
+  right: 8px;
+  background: rgba(168, 85, 247, 0.22);
   color: #c084fc;
-  border: 1px solid rgba(168, 85, 247, 0.4);
-  font-size: 0.58rem;
+  border: none;
+  font-size: 0.56rem;
   font-weight: 900;
-  padding: 1px 6px;
-  border-radius: 6px;
-  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  letter-spacing: 0.4px;
 }
 
-/* Colored Card Variants */
-.border-purple:hover { border-color: #a855f7; box-shadow: 0 6px 20px rgba(168, 85, 247, 0.15); }
-.border-purple .action-card-header { color: #a855f7; background: rgba(168, 85, 247, 0.1); }
+/* Colored Card Slight Gradient Variants (Borderless) */
+.action-grid-card.border-purple {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(30, 41, 59, 0.72) 52%, rgba(15, 23, 42, 0.92) 100%);
+}
+.action-grid-card.border-purple:hover { box-shadow: 0 10px 24px rgba(168, 85, 247, 0.18); }
+.action-grid-card.border-purple .action-card-header { color: #c084fc; }
+.action-grid-card.border-purple .action-card-title { padding-right: 36px; }
 
-.border-green:hover { border-color: #10b981; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.15); }
-.border-green .action-card-header { color: #10b981; background: rgba(16, 185, 129, 0.1); }
+.action-grid-card.border-green {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(30, 41, 59, 0.72) 52%, rgba(15, 23, 42, 0.92) 100%);
+}
+.action-grid-card.border-green:hover { box-shadow: 0 10px 24px rgba(16, 185, 129, 0.18); }
+.action-grid-card.border-green .action-card-header { color: #34d399; }
 
-.border-blue:hover { border-color: #3b82f6; box-shadow: 0 6px 20px rgba(59, 130, 246, 0.15); }
-.border-blue .action-card-header { color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+.action-grid-card.border-blue {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18) 0%, rgba(30, 41, 59, 0.72) 52%, rgba(15, 23, 42, 0.92) 100%);
+}
+.action-grid-card.border-blue:hover { box-shadow: 0 10px 24px rgba(59, 130, 246, 0.18); }
+.action-grid-card.border-blue .action-card-header { color: #60a5fa; }
 
-.border-orange:hover { border-color: #f97316; box-shadow: 0 6px 20px rgba(249, 115, 22, 0.15); }
-.border-orange .action-card-header { color: #f97316; background: rgba(249, 115, 22, 0.1); }
+.action-grid-card.border-orange {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.18) 0%, rgba(30, 41, 59, 0.72) 52%, rgba(15, 23, 42, 0.92) 100%);
+}
+.action-grid-card.border-orange:hover { box-shadow: 0 10px 24px rgba(249, 115, 22, 0.18); }
+.action-grid-card.border-orange .action-card-header { color: #fb923c; }
+
+.action-grid-card.border-danger {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(30, 41, 59, 0.72) 52%, rgba(15, 23, 42, 0.92) 100%);
+}
+.action-grid-card.border-danger .action-card-header { color: #f87171; }
 
 /* ── Horizontal Scrolling Ticket-Style Match Cards ── */
 .my-battles-horizontal-scroller {
@@ -3960,7 +3990,7 @@ button.profile-clean-row:active {
     color-mix(in srgb, var(--card-bg) 90%, #090d16) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
+  border-radius: 9px;
   overflow: hidden;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
@@ -4053,8 +4083,8 @@ button.profile-clean-row:active {
 .game-deck-info {
   position: relative;
   z-index: 3;
-  margin-top: -28px;
-  padding: 10px 12px 12px;
+  margin-top: -16px;
+  padding: 16px 12px 15px;
   background: transparent;
   border-top: none;
   overflow: hidden;
