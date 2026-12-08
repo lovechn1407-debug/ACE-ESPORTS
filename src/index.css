@@ -804,11 +804,11 @@ body.footer-style-floating .bottom-nav {
 
 /* Tournament Match Card */
 .tournament-card {
+  position: relative;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--card-bg) 94%, #020617) 0%,
-    var(--card-bg) 42%,
-    color-mix(in srgb, var(--card-bg) 88%, #090d16) 100%
+    color-mix(in srgb, var(--card-bg) 95%, #020617) 0%,
+    color-mix(in srgb, var(--card-bg) 90%, #090d16) 100%
   );
   border-radius: 14px;
   margin-bottom: 16px;
@@ -820,6 +820,7 @@ body.footer-style-floating .bottom-nav {
 
 .tournament-banner-section {
   position: relative;
+  z-index: 1;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -835,32 +836,29 @@ body.footer-style-floating .bottom-nav {
   -webkit-mask-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 1) 36%,
-    rgba(0, 0, 0, 0.86) 54%,
-    rgba(0, 0, 0, 0.52) 72%,
-    rgba(0, 0, 0, 0.18) 87%,
+    rgba(0, 0, 0, 1) 34%,
+    rgba(0, 0, 0, 0.86) 48%,
+    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.25) 78%,
+    rgba(0, 0, 0, 0.07) 90%,
+    rgba(0, 0, 0, 0.015) 96%,
     rgba(0, 0, 0, 0) 100%
   );
   mask-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 1) 36%,
-    rgba(0, 0, 0, 0.86) 54%,
-    rgba(0, 0, 0, 0.52) 72%,
-    rgba(0, 0, 0, 0.18) 87%,
+    rgba(0, 0, 0, 1) 34%,
+    rgba(0, 0, 0, 0.86) 48%,
+    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.25) 78%,
+    rgba(0, 0, 0, 0.07) 90%,
+    rgba(0, 0, 0, 0.015) 96%,
     rgba(0, 0, 0, 0) 100%
   );
 }
 
 .tournament-banner-fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 38%;
-  background: linear-gradient(to bottom, transparent 0%, var(--card-bg) 100%);
-  pointer-events: none;
-  z-index: 2;
+  display: none;
 }
 
 .match-map-strip,
@@ -979,29 +977,34 @@ body.footer-style-floating .bottom-nav {
 .tournament-card-content {
   position: relative;
   z-index: 3;
-  margin-top: -46px;
-  padding: 8px 15px 15px;
+  margin-top: -50px;
+  padding: 10px 15px 15px;
   overflow: hidden;
 }
 
 .tournament-content-reflection {
   position: absolute;
   inset: 0;
-  top: 16px;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
   -webkit-mask-image: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.55) 55%,
-    rgba(0, 0, 0, 0.12) 100%
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.45) 18%,
+    rgba(0, 0, 0, 0.9) 34%,
+    rgba(0, 0, 0, 0.52) 66%,
+    rgba(0, 0, 0, 0.12) 88%,
+    rgba(0, 0, 0, 0) 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.55) 55%,
-    rgba(0, 0, 0, 0.12) 100%
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.45) 18%,
+    rgba(0, 0, 0, 0.9) 34%,
+    rgba(0, 0, 0, 0.52) 66%,
+    rgba(0, 0, 0, 0.12) 88%,
+    rgba(0, 0, 0, 0) 100%
   );
 }
 
@@ -1009,9 +1012,9 @@ body.footer-style-floating .bottom-nav {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleY(-1) scale(1.16);
-  filter: blur(18px) saturate(1.25);
-  opacity: 0.16;
+  transform: scaleY(-1) scale(1.28);
+  filter: blur(22px) saturate(1.2);
+  opacity: 0.15;
   display: block;
 }
 
@@ -3466,14 +3469,14 @@ body.footer-style-floating .bottom-nav {
 }
 
 .ticket-match-card {
+  position: relative;
   flex: 0 0 310px;
   display: flex;
   flex-direction: column;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--card-bg) 94%, #020617) 0%,
-    var(--card-bg) 42%,
-    color-mix(in srgb, var(--card-bg) 88%, #090d16) 100%
+    color-mix(in srgb, var(--card-bg) 95%, #020617) 0%,
+    color-mix(in srgb, var(--card-bg) 90%, #090d16) 100%
   );
   border: none !important;
   border-radius: 12px;
@@ -3483,6 +3486,7 @@ body.footer-style-floating .bottom-nav {
 
 .ticket-banner-section {
   position: relative;
+  z-index: 1;
   width: 100%;
   aspect-ratio: 16 / 9; /* Preserve image frame ratio */
   overflow: hidden;
@@ -3496,37 +3500,34 @@ body.footer-style-floating .bottom-nav {
   -webkit-mask-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 1) 36%,
-    rgba(0, 0, 0, 0.86) 54%,
-    rgba(0, 0, 0, 0.52) 72%,
-    rgba(0, 0, 0, 0.18) 87%,
+    rgba(0, 0, 0, 1) 34%,
+    rgba(0, 0, 0, 0.86) 48%,
+    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.25) 78%,
+    rgba(0, 0, 0, 0.07) 90%,
+    rgba(0, 0, 0, 0.015) 96%,
     rgba(0, 0, 0, 0) 100%
   );
   mask-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 1) 36%,
-    rgba(0, 0, 0, 0.86) 54%,
-    rgba(0, 0, 0, 0.52) 72%,
-    rgba(0, 0, 0, 0.18) 87%,
+    rgba(0, 0, 0, 1) 34%,
+    rgba(0, 0, 0, 0.86) 48%,
+    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.25) 78%,
+    rgba(0, 0, 0, 0.07) 90%,
+    rgba(0, 0, 0, 0.015) 96%,
     rgba(0, 0, 0, 0) 100%
   );
 }
 
 .ticket-banner-overlay {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36%;
-  background: linear-gradient(to bottom, transparent 0%, var(--card-bg) 100%);
-  pointer-events: none;
-  z-index: 2;
+  display: none;
 }
 
 .ticket-badge-live {
   position: absolute;
-  bottom: 24px;
+  bottom: 40px;
   left: 10px;
   z-index: 4;
   background: #ef4444;
@@ -3540,7 +3541,7 @@ body.footer-style-floating .bottom-nav {
 
 .ticket-badge-time {
   position: absolute;
-  bottom: 24px;
+  bottom: 40px;
   left: 10px;
   z-index: 4;
   background: rgba(15, 23, 42, 0.82);
@@ -3555,7 +3556,7 @@ body.footer-style-floating .bottom-nav {
 
 .ticket-joined-stamp {
   position: absolute;
-  bottom: 24px;
+  bottom: 40px;
   right: 10px;
   z-index: 4;
   background: rgba(16, 185, 129, 0.92);
@@ -3572,8 +3573,8 @@ body.footer-style-floating .bottom-nav {
 .ticket-info-section {
   position: relative;
   z-index: 3;
-  margin-top: -36px;
-  padding: 8px 14px 14px;
+  margin-top: -38px;
+  padding: 10px 14px 14px;
   overflow: hidden;
 }
 

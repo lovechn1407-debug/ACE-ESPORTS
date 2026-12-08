@@ -1741,7 +1741,7 @@ const AdminTournaments: React.FC = () => {
               </Modal.Header>
               <Modal.Body>
                 <Card variant="secondary" className="overflow-hidden border-0">
-                  <div className="relative aspect-video w-full overflow-hidden bg-surface">
+                  <div className="relative aspect-video w-full overflow-hidden">
                     <img
                       src={
                         bannerUrl ||
@@ -1751,9 +1751,9 @@ const AdminTournaments: React.FC = () => {
                       className="h-full w-full object-cover"
                       style={{
                         WebkitMaskImage:
-                          'linear-gradient(to bottom, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 100%)',
+                          'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 34%, rgba(0,0,0,0.86) 48%, rgba(0,0,0,0.56) 63%, rgba(0,0,0,0.25) 78%, rgba(0,0,0,0.07) 90%, rgba(0,0,0,0.015) 96%, rgba(0,0,0,0) 100%)',
                         maskImage:
-                          'linear-gradient(to bottom, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 100%)',
+                          'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 34%, rgba(0,0,0,0.86) 48%, rgba(0,0,0,0.56) 63%, rgba(0,0,0,0.25) 78%, rgba(0,0,0,0.07) 90%, rgba(0,0,0,0.015) 96%, rgba(0,0,0,0) 100%)',
                       }}
                     />
                     {(mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim()) && (
@@ -1807,7 +1807,7 @@ const AdminTournaments: React.FC = () => {
                       </div>
                     )}
                   </div>
-                  <Card.Content className="relative space-y-3 overflow-hidden p-4 pt-1">
+                  <Card.Content className="relative z-10 -mt-12 space-y-3 overflow-hidden p-4 pt-2.5">
                     <div
                       aria-hidden="true"
                       style={{
@@ -1816,6 +1816,10 @@ const AdminTournaments: React.FC = () => {
                         overflow: 'hidden',
                         pointerEvents: 'none',
                         zIndex: 0,
+                        WebkitMaskImage:
+                          'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 18%, rgba(0,0,0,0.9) 34%, rgba(0,0,0,0.52) 66%, rgba(0,0,0,0.12) 88%, rgba(0,0,0,0) 100%)',
+                        maskImage:
+                          'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 18%, rgba(0,0,0,0.9) 34%, rgba(0,0,0,0.52) 66%, rgba(0,0,0,0.12) 88%, rgba(0,0,0,0) 100%)',
                       }}
                     >
                       <img
@@ -1825,9 +1829,9 @@ const AdminTournaments: React.FC = () => {
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
-                          transform: 'scaleY(-1) scale(1.16)',
-                          filter: 'blur(18px)',
-                          opacity: 0.16,
+                          transform: 'scaleY(-1) scale(1.28)',
+                          filter: 'blur(22px) saturate(1.2)',
+                          opacity: 0.15,
                         }}
                       />
                     </div>
