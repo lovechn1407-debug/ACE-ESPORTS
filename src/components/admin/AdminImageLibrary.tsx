@@ -118,7 +118,7 @@ const CatalogAvatarTile: React.FC<CatalogAvatarTileProps> = React.memo(
 );
 CatalogAvatarTile.displayName = 'CatalogAvatarTile';
 
-type LibraryCategory = 'all' | 'avatars' | 'profileBanners' | 'masterBanners';
+type LibraryCategory = 'all' | 'avatars' | 'banners' | 'profileBanners' | 'masterBanners';
 
 const AdminImageLibrary: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -133,11 +133,14 @@ const AdminImageLibrary: React.FC = () => {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
 
+  const [bannerLibrary, setBannerLibrary] = useState<LibraryItem[]>([]);
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const bannerFileRef = useRef<HTMLInputElement>(null);
+
   const [profileBanners, setProfileBanners] = useState<LibraryItem[]>([]);
   const [profileBannerUploading, setProfileBannerUploading] = useState(false);
   const profileBannerFileRef = useRef<HTMLInputElement>(null);
 
-  const [masterMatchBanners, setMasterMatchBanners] = useState<LibraryItem[]>([]);
   const [masterOtherBanners, setMasterOtherBanners] = useState<LibraryItem[]>([]);
 
   // ItemID2 HEADPIC Full Catalog State (All Pages)
@@ -167,8 +170,9 @@ const AdminImageLibrary: React.FC = () => {
   const fetchAllLibraries = async () => {
     setLoading(true);
     try {
-      const [avatars, profBanners, masterProfBanners, mMatchBanners, mOtherBanners] = await Promise.all([
+      const [avatars, orgMatchBanners, profBanners, masterProfBanners, mMatchBanners, mOtherBanners] = await Promise.all([
         fetchCategory('uploads/avatars'),
+        fetchCategory('matchBannerLibrary'),
         fetchCategory('uploads/profileBanners'),
         fetchCategory('masterLibrary/profileBanners', true),
         fetchCategory('masterLibrary/matchBanners', true),
@@ -188,6 +192,13 @@ const AdminImageLibrary: React.FC = () => {
         );
       }
 
+      const seenMatch = new Set<string>();
+      const combinedMatchBanners = [...mMatchBanners, ...orgMatchBanners].filter((item) => {
+        if (seenMatch.has(item.url)) return false;
+        seenMatch.add(item.url);
+        return true;
+      });
+
       const seenProfile = new Set<string>();
       const combinedProfileBanners = [...masterProfBanners, ...profBanners].filter((item) => {
         if (seenProfile.has(item.url)) return false;
@@ -196,8 +207,8 @@ const AdminImageLibrary: React.FC = () => {
       });
 
       setAvatarLibrary(cleanAvatars);
+      setBannerLibrary(combinedMatchBanners);
       setProfileBanners(combinedProfileBanners);
-      setMasterMatchBanners(mMatchBanners);
       setMasterOtherBanners(mOtherBanners);
     } catch (err) {
       console.error('Error loading image libraries:', err);
@@ -371,6 +382,21 @@ const AdminImageLibrary: React.FC = () => {
       gridClass: 'grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9'
     },
     {
+      key: 'banners' as const,
+      filterGroup: 'banners' as const,
+      title: 'Match Banner Library',
+      description: 'Wide banners available when creating or editing tournament matches (Master banners are protected).',
+      items: bannerLibrary,
+      dbPath: 'matchBannerLibrary',
+      readOnly: false,
+      uploading: bannerUploading,
+      setUploading: setBannerUploading,
+      inputRef: bannerFileRef,
+      uploadLabel: 'Upload Match Banner',
+      aspectClass: 'aspect-video',
+      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    },
+    {
       key: 'profileBanners' as const,
       filterGroup: 'profileBanners' as const,
       title: 'Profile Banner Library',
@@ -382,21 +408,6 @@ const AdminImageLibrary: React.FC = () => {
       setUploading: setProfileBannerUploading,
       inputRef: profileBannerFileRef,
       uploadLabel: 'Upload Profile Banner',
-      aspectClass: 'aspect-video',
-      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
-    },
-    {
-      key: 'masterMatchBanners' as const,
-      filterGroup: 'masterBanners' as const,
-      title: 'Master Match Banners',
-      description: 'Shared match banners synced from Master Panel (read-only for org admins).',
-      items: masterMatchBanners,
-      dbPath: 'masterLibrary/matchBanners',
-      readOnly: true,
-      uploading: false,
-      setUploading: setProfileBannerUploading,
-      inputRef: profileBannerFileRef,
-      uploadLabel: '',
       aspectClass: 'aspect-video',
       gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
     },
@@ -429,7 +440,7 @@ const AdminImageLibrary: React.FC = () => {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Image Library</h1>
           <p className="text-sm text-muted">
-            Central media assets for avatars and profile backgrounds.
+            Central media assets for avatars, match banners, and profile backgrounds.
           </p>
         </div>
 
@@ -440,7 +451,7 @@ const AdminImageLibrary: React.FC = () => {
           <Tabs.ListContainer>
             <Tabs.List aria-label="Image category filter">
               <Tabs.Tab id="all">
-                All ({avatarLibrary.length + profileBanners.length + masterMatchBanners.length + masterOtherBanners.length})
+                All ({avatarLibrary.length + bannerLibrary.length + profileBanners.length + masterOtherBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="avatars">
@@ -448,12 +459,16 @@ const AdminImageLibrary: React.FC = () => {
                 {catalogAvatars.length > 0 ? ` + ${catalogAvatars.length}` : ''})
                 <Tabs.Indicator />
               </Tabs.Tab>
+              <Tabs.Tab id="banners">
+                Match Banners ({bannerLibrary.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
               <Tabs.Tab id="profileBanners">
                 Profile Banners ({profileBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="masterBanners">
-                Master Banners ({masterMatchBanners.length + masterOtherBanners.length})
+                Other Master ({masterOtherBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

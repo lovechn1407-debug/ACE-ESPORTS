@@ -171,20 +171,38 @@ const AdminTournaments: React.FC = () => {
   }, [org]);
 
   useEffect(() => {
-    get(ref(db, 'masterLibrary/matchBanners'))
-      .then((snap) => {
-        if (snap.exists()) {
-          const list = Object.entries(snap.val())
-            .map(([id, raw]: [string, any]) => ({
-              id,
-              url: typeof raw === 'string' ? raw : (raw?.url || raw?.imageUrl || ''),
-              label: typeof raw === 'object' ? raw?.label || '' : '',
-            }))
-            .filter((b) => Boolean(b.url));
-          setMasterMatchBanners(list);
-        } else {
-          setMasterMatchBanners([]);
+    Promise.all([
+      get(ref(db, 'masterLibrary/matchBanners')),
+      get(ref(db, 'matchBannerLibrary')),
+    ])
+      .then(([masterSnap, orgSnap]) => {
+        const seen = new Set<string>();
+        const combined: { id: string; url: string; label?: string; isMaster?: boolean }[] = [];
+
+        if (masterSnap.exists()) {
+          Object.entries(masterSnap.val()).forEach(([id, raw]: [string, any]) => {
+            const url = typeof raw === 'string' ? raw : (raw?.url || raw?.imageUrl || '');
+            if (url && !seen.has(url)) {
+              seen.add(url);
+              combined.push({
+                id: `master-${id}`,
+                url,
+                label: typeof raw === 'object' ? raw?.label || '' : '',
+                isMaster: true,
+              });
+            }
+          });
         }
+        if (orgSnap.exists()) {
+          Object.entries(orgSnap.val()).forEach(([id, raw]: [string, any]) => {
+            const url = typeof raw === 'string' ? raw : (raw?.url || raw?.imageUrl || '');
+            if (url && !seen.has(url)) {
+              seen.add(url);
+              combined.push({ id, url, isMaster: false });
+            }
+          });
+        }
+        setMasterMatchBanners(combined);
       })
       .catch((err) => console.error(err));
   }, []);
@@ -230,7 +248,7 @@ const AdminTournaments: React.FC = () => {
   const [description, setDescription] = useState('');
   const [roomId, setRoomId] = useState('');
   const [bannerUploading, setBannerUploading] = useState(false);
-  const [masterMatchBanners, setMasterMatchBanners] = useState<{ id: string; url: string; label?: string }[]>([]);
+  const [masterMatchBanners, setMasterMatchBanners] = useState<{ id: string; url: string; label?: string; isMaster?: boolean }[]>([]);
   const [showMasterBannerPicker, setShowMasterBannerPicker] = useState(false);
   const bannerFileInputRef = React.useRef<HTMLInputElement>(null);
   const [roomPassword, setRoomPassword] = useState('');
@@ -631,7 +649,17 @@ const AdminTournaments: React.FC = () => {
     try {
       const url = await uploadImageOptimized(file, { maxDimension: 1440 });
       setBannerUrl(url);
-      setMsg({ text: 'Banner uploaded!', type: 'success' });
+
+      try {
+        await push(ref(db, 'matchBannerLibrary'), url);
+        setMasterMatchBanners((prev) => [
+          ...prev,
+          { id: Math.random().toString(36).slice(2, 9), url, isMaster: false },
+        ]);
+      } catch (dbErr) {
+        console.error('Failed to add uploaded banner to Match Banner Library:', dbErr);
+      }
+      setMsg({ text: 'Banner uploaded and saved to Match Banner Library!', type: 'success' });
     } catch (err: any) {
       setMsg({ text: 'Upload failed: ' + err.message, type: 'danger' });
     } finally {
@@ -1202,17 +1230,15 @@ const AdminTournaments: React.FC = () => {
                           )}
                           {bannerUploading ? 'Uploading...' : 'Upload Banner'}
                         </Button>
-                        {masterMatchBanners.length > 0 && (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onPress={() => setShowMasterBannerPicker(true)}
-                          >
-                            <ImageIcon size={14} />
-                            Master Library ({masterMatchBanners.length})
-                          </Button>
-                        )}
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onPress={() => setShowMasterBannerPicker(true)}
+                        >
+                          <ImageIcon size={14} />
+                          Select from Library ({masterMatchBanners.length})
+                        </Button>
                         <input
                           ref={bannerFileInputRef}
                           type="file"
@@ -1413,12 +1439,12 @@ const AdminTournaments: React.FC = () => {
             <Modal.Dialog className="sm:max-w-xl">
               <Modal.CloseTrigger />
               <Modal.Header>
-                <Modal.Heading>Master Match Banners (Read-Only)</Modal.Heading>
+                <Modal.Heading>Select Match Banner</Modal.Heading>
               </Modal.Header>
               <Modal.Body>
                 {masterMatchBanners.length === 0 ? (
                   <div className="py-10 text-center text-sm text-muted">
-                    No master match banners added yet.
+                    No banners found in Match Banner Library yet. Upload one above or in Image Library.
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1436,9 +1462,14 @@ const AdminTournaments: React.FC = () => {
                         >
                           <img
                             src={b.url}
-                            alt={b.label || 'Master Banner'}
+                            alt={b.label || 'Match Banner'}
                             className="h-full w-full object-cover transition-transform group-hover:scale-105"
                           />
+                          {b.isMaster && (
+                            <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+                              Master
+                            </span>
+                          )}
                           {b.label && (
                             <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">
                               {b.label}
