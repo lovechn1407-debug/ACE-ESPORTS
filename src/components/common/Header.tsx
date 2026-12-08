@@ -22,20 +22,29 @@ const Header: React.FC<HeaderProps> = ({
   const { userProfile, isAdmin } = useAuth();
   const { settings } = useSettings();
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
+  const headerLogoSrc = settings.logoUrl || makeSvgPlaceholder(settings?.appName || 'G', 64, 64);
 
   return (
     <header className="app-header">
+      {!showBack && (
+        <div className="header-logo-reflection" aria-hidden="true">
+          <img src={headerLogoSrc} alt="" />
+        </div>
+      )}
+
       <div className="header-left">
         {showBack && onBack ? (
           <button className="header-back-button" onClick={onBack} aria-label="Go Back">
             <i className="bi bi-arrow-left" style={{ fontSize: '1.2rem' }}></i>
           </button>
         ) : (
-          <img
-            src={settings.logoUrl || makeSvgPlaceholder(settings?.appName || 'G', 64, 64)}
-            alt="Logo"
-            className="header-logo"
-          />
+          <div className="header-logo-wrap">
+            <img
+              src={headerLogoSrc}
+              alt="Logo"
+              className="header-logo"
+            />
+          </div>
         )}
 
         {showBack ? (

@@ -60,6 +60,9 @@ const AdminSettings: React.FC = () => {
   const [signupBonus, setSignupBonus] = useState(10);
   const [referralBonus, setReferralBonus] = useState(5);
   const [upiDetails, setUpiDetails] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [qrCodeFile, setQrCodeFile] = useState<File | null>(null);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
@@ -108,6 +111,7 @@ const AdminSettings: React.FC = () => {
         setSignupBonus(s.signupBonus || 10);
         setReferralBonus(s.referralBonus || 5);
         setUpiDetails(s.upiDetails || '8383090874@fam');
+        setLogoUrl(s.logoUrl || '');
         setQrCodeUrl(s.qrCodeUrl || '');
         setMaintenanceMode(s.maintenanceMode || false);
         setRegistrationMode(s.registrationMode || 'manual');
@@ -145,14 +149,30 @@ const AdminSettings: React.FC = () => {
     fetchAllData();
   }, []);
 
+  useEffect(() => {
+    if (!logoFile) {
+      setLogoPreviewUrl('');
+      return;
+    }
+    const objUrl = URL.createObjectURL(logoFile);
+    setLogoPreviewUrl(objUrl);
+    return () => URL.revokeObjectURL(objUrl);
+  }, [logoFile]);
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSaveGeneral) return;
     setSavingSettings(true);
     setFeedback(null);
     let finalQrUrl = qrCodeUrl.trim();
+    let finalLogoUrl = logoUrl.trim();
 
     try {
+      if (logoFile) {
+        finalLogoUrl = await uploadImageOptimized(logoFile, { maxDimension: 512 });
+        setLogoUrl(finalLogoUrl);
+      }
+
       if (qrCodeFile) {
         finalQrUrl = await uploadImageOptimized(qrCodeFile, { maxDimension: 900 });
         setQrCodeUrl(finalQrUrl);
@@ -165,6 +185,7 @@ const AdminSettings: React.FC = () => {
         signupBonus: Number(signupBonus) || 10,
         referralBonus: Number(referralBonus) || 5,
         upiDetails: upiDetails.trim(),
+        logoUrl: finalLogoUrl,
         qrCodeUrl: finalQrUrl,
         maintenanceMode,
         registrationMode,
@@ -182,6 +203,7 @@ const AdminSettings: React.FC = () => {
       };
 
       await update(ref(db, 'settings'), settingsData);
+      setLogoFile(null);
       setQrCodeFile(null);
       setFeedback({ status: 'success', text: 'Global configurations saved successfully!' });
     } catch (err: any) {
@@ -339,6 +361,52 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) => setSupportContact(e.target.value)}
                       />
                     </TextField>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl bg-surface-secondary/60 p-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          Organisation Logo (Header Image)
+                        </p>
+                        <p className="text-xs text-muted">
+                          Displayed flush on the left of the user app header.
+                        </p>
+                      </div>
+                      {(logoPreviewUrl || logoUrl) && (
+                        <img
+                          src={logoPreviewUrl || logoUrl}
+                          alt="Organisation Logo Preview"
+                          className="h-11 w-14 shrink-0 rounded-lg object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                      <div className="sm:col-span-7">
+                        <TextField fullWidth>
+                          <Label>Organisation Logo URL</Label>
+                          <Input
+                            variant="secondary"
+                            type="url"
+                            placeholder="https://... or upload below"
+                            value={logoUrl}
+                            onChange={(e) => setLogoUrl(e.target.value)}
+                          />
+                        </TextField>
+                      </div>
+                      <div className="space-y-1.5 sm:col-span-5">
+                        <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                          <Upload size={14} className="text-muted" />
+                          Or Upload Logo Image
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                          className="block w-full rounded-xl bg-surface px-3 py-2 text-xs text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-default file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
