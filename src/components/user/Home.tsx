@@ -6,6 +6,13 @@ import { isBanActive } from '../../utils/banStatus';
 import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import StripMarqueeText from '../common/StripMarqueeText';
+import {
+  SpinWheel3DIcon,
+  WalletDeposit3DIcon,
+  BlockedLock3DIcon,
+  TrophyCup3DIcon,
+  ReferralCoins3DIcon,
+} from '../common/ActionIcons3D';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -284,8 +291,8 @@ const Home: React.FC<HomeProps> = ({
       <div className="command-actions-grid mb-4">
         <div className="action-grid-card border-purple" onClick={() => onNavigateTab('earningZone')}>
           <div className="card-glare"></div>
-          <div className="action-card-header text-purple">
-            <i className="bi bi-compass"></i>
+          <div className="action-card-header">
+            <SpinWheel3DIcon />
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Daily Draw</h6>
@@ -301,8 +308,8 @@ const Home: React.FC<HomeProps> = ({
           title={isBlocked ? 'Deposit disabled: Account blocked' : 'Add money to wallet'}
         >
           <div className="card-glare"></div>
-          <div className={`action-card-header ${isBlocked ? 'text-danger' : 'text-green'}`}>
-            <i className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet2'}></i>
+          <div className="action-card-header">
+            {isBlocked ? <BlockedLock3DIcon /> : <WalletDeposit3DIcon />}
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Deposit</h6>
@@ -314,8 +321,8 @@ const Home: React.FC<HomeProps> = ({
 
         <div className="action-grid-card border-blue" onClick={() => onNavigateTab('leaderboard')}>
           <div className="card-glare"></div>
-          <div className="action-card-header text-blue">
-            <i className="bi bi-trophy"></i>
+          <div className="action-card-header">
+            <TrophyCup3DIcon />
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Hall of Fame</h6>
@@ -325,8 +332,8 @@ const Home: React.FC<HomeProps> = ({
 
         <div className="action-grid-card border-orange" onClick={() => onNavigateTab('profile')}>
           <div className="card-glare"></div>
-          <div className="action-card-header text-orange">
-            <i className="bi bi-people"></i>
+          <div className="action-card-header">
+            <ReferralCoins3DIcon />
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Referrals</h6>
