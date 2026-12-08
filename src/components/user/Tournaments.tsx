@@ -1515,7 +1515,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                         style={{
                           fontSize: '1.08rem',
                           fontWeight: 800,
-                          color: hasId ? '#FFFFFF' : '#64748B',
+                          color: hasId ? '#F59E0B' : '#64748B',
                           letterSpacing: '0.03em',
                           wordBreak: 'break-all',
                         }}
@@ -1569,7 +1569,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                         style={{
                           fontSize: '1.08rem',
                           fontWeight: 800,
-                          color: hasPass ? '#FFFFFF' : '#64748B',
+                          color: hasPass ? '#F59E0B' : '#64748B',
                           letterSpacing: '0.03em',
                           wordBreak: 'break-all',
                         }}
