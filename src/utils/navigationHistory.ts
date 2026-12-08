@@ -3,6 +3,7 @@ export interface NavBackEntry {
   onBack: () => void;
   isAlive?: () => boolean;
   popPending?: boolean;
+  closedViaUi?: boolean;
 }
 
 const backStack: NavBackEntry[] = [];
@@ -18,8 +19,13 @@ function ensurePopStateListener() {
     const targetId = typeof state?.__esportsNavId === 'number' ? state.__esportsNavId : 0;
 
     let handledLiveStep = false;
+    let closedViaUiOnly = false;
     while (backStack.length > 0 && backStack[backStack.length - 1].id > targetId) {
       const entry = backStack.pop()!;
+      if (entry.closedViaUi) {
+        closedViaUiOnly = true;
+        continue;
+      }
       if (!entry.isAlive || entry.isAlive()) {
         entry.onBack();
         handledLiveStep = true;
@@ -28,7 +34,7 @@ function ensurePopStateListener() {
 
     // If only stale/unmounted entries were popped and live steps remain beneath,
     // step back automatically so the user lands directly on a live previous screen.
-    if (!handledLiveStep && backStack.length > 0) {
+    if (!handledLiveStep && !closedViaUiOnly && backStack.length > 0) {
       window.history.back();
     }
   });
@@ -52,9 +58,8 @@ export function pushBackStep(onBack: () => void, isAlive?: () => boolean): numbe
 }
 
 /**
- * Executes an in-app Back/Close action synchronized with `window.history`.
- * Calls `window.history.back()` if `stepId` is at the top of the stack (which triggers `onBack`);
- * otherwise invalidates `stepId` and invokes `fallbackClose` immediately.
+ * Executes an in-app Back/Close action synchronously on the UI first so modals/views
+ * always close immediately, then rewinds or invalidates the matching history entry.
  */
 export function popBackStep(
   stepId: number | null | undefined,
@@ -67,9 +72,21 @@ export function popBackStep(
 
   const top = backStack[backStack.length - 1];
   if (stepId && top && top.id === stepId) {
-    if (top.popPending) return;
-    top.popPending = true;
-    window.history.back();
+    if (top.closedViaUi) {
+      fallbackClose();
+      return;
+    }
+    top.closedViaUi = true;
+    top.isAlive = () => false;
+    fallbackClose();
+    if (!top.popPending) {
+      top.popPending = true;
+      try {
+        window.history.back();
+      } catch {
+        // Ignore browser history restrictions after UI already closed.
+      }
+    }
     return;
   }
 

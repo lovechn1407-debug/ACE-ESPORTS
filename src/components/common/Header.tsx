@@ -27,25 +27,17 @@ const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="app-header">
-      {!showBack && (
-        <div className="header-logo-reflection" aria-hidden="true">
-          <img src={headerLogoSrc} alt="" />
-        </div>
-      )}
-
       <div className="header-left">
         {showBack && onBack ? (
           <button className="header-back-button" onClick={onBack} aria-label="Go Back">
             <i className="bi bi-arrow-left" style={{ fontSize: '1.2rem' }}></i>
           </button>
         ) : (
-          <div className="header-logo-wrap">
-            <img
-              src={headerLogoSrc}
-              alt="Logo"
-              className="header-logo"
-            />
-          </div>
+          <img
+            src={headerLogoSrc}
+            alt="Logo"
+            className="header-logo"
+          />
         )}
 
         {showBack ? (

@@ -21,15 +21,28 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     const fetchNotifications = async () => {
-      if (!currentUser) return;
+      if (!currentUser) {
+        setLoading(false);
+        return;
+      }
       try {
         const globalRef = ref(db, 'notifications');
         const userRef = ref(db, `users/${currentUser.uid}/notifications`);
 
         const [globalSnap, userSnap] = await Promise.all([
           get(globalRef),
-          get(userRef)
+          get(userRef),
         ]);
 
         const list: NotificationItem[] = [];
@@ -46,13 +59,11 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
           });
         }
 
-        // Sort descending by timestamp
         list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         setNotifications(list);
 
-        // Mark notifications as read
         await update(ref(db, `users/${currentUser.uid}`), {
-          lastCheckedNotifications: serverTimestamp()
+          lastCheckedNotifications: serverTimestamp(),
         });
       } catch (err) {
         console.error('Error fetching notifications:', err);
@@ -67,230 +78,331 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
   const formatDate = (ts: number) => {
     if (!ts) return '';
     const date = new Date(ts);
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   };
 
   return (
-    <div className="console-notif-overlay">
-      <div className="console-notif-container">
-        {/* Header */}
-        <div className="console-notif-header">
-          <div className="d-flex align-items-center gap-2">
-            <i className="bi bi-bell-fill text-warning fs-5"></i>
-            <span className="console-notif-title">NOTIFICATIONS</span>
-            {!loading && notifications.length > 0 && (
-              <span className="console-notif-badge">{notifications.length}</span>
-            )}
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="position-fixed top-0 start-0 w-100 h-100"
+      style={{
+        zIndex: 1055,
+        background: 'rgba(0, 0, 0, 0.74)',
+        backdropFilter: 'blur(7px)',
+        WebkitBackdropFilter: 'blur(7px)',
+      }}
+    >
+      {/* Bottom Sheet */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          maxHeight: '90vh',
+          background: '#0D1526',
+          border: 'none',
+          borderRadius: '16px 16px 0 0',
+          display: 'flex',
+          flexDirection: 'column',
+          animation: 'mhSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
+          overflow: 'hidden',
+          boxShadow: '0 -12px 38px rgba(0, 0, 0, 0.55)',
+        }}
+      >
+        {/* Drag handle */}
+        <div
+          style={{
+            width: '38px',
+            height: '3.5px',
+            background: 'rgba(255, 255, 255, 0.22)',
+            borderRadius: '99px',
+            margin: '10px auto 0',
+            flexShrink: 0,
+          }}
+        />
+
+        {/* Sheet Header */}
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px 14px',
+            background:
+              'radial-gradient(circle at 12% 0%, rgba(250, 204, 21, 0.14) 0%, transparent 55%)',
+            flexShrink: 0,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                background: 'rgba(250, 204, 21, 0.14)',
+                color: '#FACC15',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.05rem',
+                flexShrink: 0,
+              }}
+            >
+              <i className="bi bi-bell-fill"></i>
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span
+                  style={{
+                    fontWeight: 800,
+                    fontSize: '0.96rem',
+                    color: '#F8FAFC',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
+                  Notifications
+                </span>
+                {!loading && notifications.length > 0 && (
+                  <span
+                    style={{
+                      background: 'rgba(250, 204, 21, 0.18)',
+                      color: '#FACC15',
+                      fontSize: '0.68rem',
+                      fontWeight: 800,
+                      padding: '2px 7px',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {notifications.length}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '1px' }}>
+                Match updates, alerts &amp; official announcements
+              </div>
+            </div>
           </div>
-          <button className="console-close-btn" onClick={onClose}>
-            <i className="bi bi-x-lg"></i>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close notifications"
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '999px',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: 'none',
+              color: '#CBD5E1',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <i className="bi bi-x-lg" style={{ fontSize: '0.78rem' }}></i>
           </button>
         </div>
 
-        {/* List */}
-        <div className="console-notif-body">
+        {/* Scrollable List */}
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: '4px 14px 20px',
+          }}
+        >
           {loading ? (
-            <div className="text-center py-5">
+            <div style={{ textAlign: 'center', padding: '48px 12px' }}>
               <div className="spinner-border spinner-border-sm text-warning" role="status"></div>
-              <span className="ms-2 text-secondary small">Loading...</span>
+              <span className="ms-2 text-secondary small">Loading alerts...</span>
             </div>
           ) : notifications.length > 0 ? (
-            <div className="d-flex flex-column gap-3">
-              {notifications.map((notif) => (
-                <div className="console-notif-card" key={notif.id}>
-                  <div className="console-notif-card-header">
-                    <h6 className="console-notif-card-title">{notif.title}</h6>
-                    <span className="console-notif-time">{formatDate(notif.timestamp)}</span>
-                  </div>
-                  
-                  <p className="console-notif-message">{notif.message}</p>
-                  
-                  {/* Full size Image Show */}
-                  {notif.imageUrl && (
-                    <div className="console-notif-img-box mt-3">
-                      <img 
-                        src={notif.imageUrl} 
-                        alt="Promo Banner" 
-                        className="console-notif-img"
-                      />
-                    </div>
-                  )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {notifications.map((notif) => {
+                const isOfficial = notif.id.startsWith('global');
+                return (
+                  <div
+                    key={notif.id}
+                    style={{
+                      position: 'relative',
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      border: 'none',
+                      background: isOfficial
+                        ? 'linear-gradient(135deg, rgba(250, 204, 21, 0.1) 0%, rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.025) 100%)'
+                        : 'rgba(255, 255, 255, 0.04)',
+                    }}
+                  >
+                    {notif.imageUrl && (
+                      <div
+                        style={{
+                          width: '100%',
+                          maxHeight: '190px',
+                          overflow: 'hidden',
+                          position: 'relative',
+                        }}
+                      >
+                        <img
+                          src={notif.imageUrl}
+                          alt={notif.title || 'Announcement'}
+                          style={{
+                            width: '100%',
+                            height: 'auto',
+                            maxHeight: '190px',
+                            objectFit: 'cover',
+                            display: 'block',
+                            WebkitMaskImage:
+                              'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 82%, rgba(0,0,0,0) 100%)',
+                            maskImage:
+                              'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 82%, rgba(0,0,0,0) 100%)',
+                          }}
+                        />
+                      </div>
+                    )}
 
-                  {notif.id.startsWith('global') && (
-                    <div className="mt-3 text-end">
-                      <span className="console-announcement-tag">Official Announcement</span>
+                    <div
+                      style={{
+                        position: 'relative',
+                        padding: notif.imageUrl ? '4px 14px 14px' : '13px 14px',
+                        marginTop: notif.imageUrl ? '-18px' : '0',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          gap: '10px',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        <h6
+                          style={{
+                            margin: 0,
+                            fontSize: '0.9rem',
+                            fontWeight: 700,
+                            color: '#F8FAFC',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {notif.title}
+                        </h6>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            color: '#64748B',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                            marginTop: '2px',
+                          }}
+                        >
+                          {formatDate(notif.timestamp)}
+                        </span>
+                      </div>
+
+                      <p
+                        style={{
+                          fontSize: '0.8rem',
+                          color: '#CBD5E1',
+                          lineHeight: 1.5,
+                          margin: 0,
+                          whiteSpace: 'pre-line',
+                        }}
+                      >
+                        {notif.message}
+                      </p>
+
+                      {isOfficial && (
+                        <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'flex-end' }}>
+                          <span
+                            style={{
+                              fontSize: '0.63rem',
+                              color: '#FACC15',
+                              background: 'rgba(250, 204, 21, 0.12)',
+                              border: 'none',
+                              padding: '3px 9px',
+                              borderRadius: '999px',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                            }}
+                          >
+                            <i className="bi bi-megaphone-fill me-1"></i>Official Announcement
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
           ) : (
-            <div className="console-notif-empty">
-              <i className="bi bi-bell-slash fs-2 mb-2 text-secondary"></i>
-              <p className="mb-0 fw-bold">NO NOTIFICATIONS</p>
-              <small className="text-secondary">We'll alert you when there is news or updates.</small>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                color: '#64748B',
+                padding: '54px 16px',
+              }}
+            >
+              <div
+                style={{
+                  width: '52px',
+                  height: '52px',
+                  borderRadius: '14px',
+                  background: 'rgba(255, 255, 255, 0.04)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.4rem',
+                  color: '#64748B',
+                  marginBottom: '12px',
+                }}
+              >
+                <i className="bi bi-bell-slash"></i>
+              </div>
+              <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#CBD5E1', marginBottom: '4px' }}>
+                No notifications yet
+              </div>
+              <small style={{ color: '#64748B', fontSize: '0.75rem' }}>
+                We&apos;ll alert you when there is news or match updates.
+              </small>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="console-notif-footer">
-          <button className="console-btn-primary" onClick={onClose}>
-            CLOSE
+        <div
+          style={{
+            padding: '12px 16px',
+            background: 'rgba(13, 21, 38, 0.94)',
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            className="btn-custom btn-custom-secondary w-100"
+            onClick={onClose}
+            style={{ borderRadius: '9px', border: 'none', fontSize: '0.82rem', padding: '10px' }}
+          >
+            Close Notifications
           </button>
         </div>
       </div>
-
-      {/* Inline styling to maintain a solid console layout */}
-      <style>{`
-        .console-notif-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background: rgba(0, 0, 0, 0.8);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1050;
-          padding: 16px;
-        }
-        .console-notif-container {
-          width: 100%;
-          max-width: 480px;
-          height: 80vh;
-          background: #0f172a;
-          border: 1px solid #334155;
-          border-radius: 12px;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-        }
-        .console-notif-header {
-          padding: 16px;
-          border-bottom: 1px solid #1e293b;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          background: #090d16;
-        }
-        .console-notif-title {
-          font-weight: 800;
-          font-size: 0.95rem;
-          color: #f1f5f9;
-          letter-spacing: 0.05em;
-        }
-        .console-notif-badge {
-          background: #eab308;
-          color: #0f172a;
-          font-size: 0.72rem;
-          font-weight: 800;
-          padding: 2px 6px;
-          border-radius: 4px;
-        }
-        .console-close-btn {
-          background: transparent;
-          border: none;
-          color: #94a3b8;
-          cursor: pointer;
-          font-size: 1.1rem;
-          padding: 4px;
-        }
-        .console-close-btn:hover {
-          color: #f1f5f9;
-        }
-        .console-notif-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 16px;
-          background: #0b0f19;
-        }
-        .console-notif-card {
-          background: #1e293b;
-          border: 1px solid #334155;
-          border-radius: 8px;
-          padding: 16px;
-        }
-        .console-notif-card-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 12px;
-          margin-bottom: 8px;
-        }
-        .console-notif-card-title {
-          margin: 0;
-          font-size: 0.92rem;
-          font-weight: 700;
-          color: #f8fafc;
-          line-height: 1.3;
-        }
-        .console-notif-time {
-          font-size: 0.7rem;
-          color: #64748b;
-          white-space: nowrap;
-        }
-        .console-notif-message {
-          font-size: 0.82rem;
-          color: #94a3b8;
-          line-height: 1.5;
-          margin: 0;
-          white-space: pre-line;
-        }
-        .console-notif-img-box {
-          border-radius: 6px;
-          overflow: hidden;
-          border: 1px solid #334155;
-          max-height: 220px;
-        }
-        .console-notif-img {
-          width: 100%;
-          height: auto;
-          display: block;
-          object-fit: contain;
-        }
-        .console-announcement-tag {
-          font-size: 0.65rem;
-          color: #eab308;
-          background: rgba(234, 179, 8, 0.1);
-          border: 1px solid rgba(234, 179, 8, 0.2);
-          padding: 3px 8px;
-          border-radius: 4px;
-          font-weight: 700;
-        }
-        .console-notif-empty {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          height: 100%;
-          text-align: center;
-          color: #64748b;
-          padding-top: 40px;
-        }
-        .console-notif-footer {
-          padding: 12px 16px;
-          background: #090d16;
-          border-top: 1px solid #1e293b;
-        }
-        .console-btn-primary {
-          width: 100%;
-          background: #1e293b;
-          border: 1px solid #475569;
-          color: #e2e8f0;
-          padding: 10px;
-          font-size: 0.85rem;
-          font-weight: 700;
-          border-radius: 6px;
-          cursor: pointer;
-        }
-        .console-btn-primary:hover {
-          background: #334155;
-          color: #f1f5f9;
-        }
-      `}</style>
     </div>
   );
 };
