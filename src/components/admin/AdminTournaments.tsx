@@ -62,6 +62,7 @@ interface Tournament {
   startTime: number;
   status: 'upcoming' | 'ongoing' | 'completed' | 'result' | 'cancelled';
   mode: 'Solo' | 'Duo' | 'Squad';
+  map?: string;
   entryFee: number;
   prizePool: number;
   perKillPrize: number;
@@ -116,6 +117,19 @@ const FfResultThumb: React.FC<{
     />
   );
 };
+
+const DEFAULT_MAP_OPTIONS = [
+  'Bermuda',
+  'Bermuda Remastered',
+  'Iron Cage',
+  'Purgatory',
+  'Nexterra',
+  'Kalahari',
+  'Lavik',
+  'Sanhok',
+  'Craftland',
+];
+const CUSTOM_MAP_OPTION = '__custom__';
 
 const STATUS_COLOR_MAP: Record<
   Tournament['status'],
@@ -196,6 +210,17 @@ const AdminTournaments: React.FC = () => {
   const [prizePool, setPrizePool] = useState(0);
   const [perKillPrize, setPerKillPrize] = useState(0);
   const [maxPlayers, setMaxPlayers] = useState(0);
+  const [mapSelection, setMapSelection] = useState('');
+  const [customMapName, setCustomMapName] = useState('');
+  const [savedCustomMaps, setSavedCustomMaps] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('admin_custom_maps');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string' && x.trim()) : [];
+    } catch {
+      return [];
+    }
+  });
   const [tagsStr, setTagsStr] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
   const [description, setDescription] = useState('');
@@ -242,10 +267,20 @@ const AdminTournaments: React.FC = () => {
   const fetchGamesAndTournaments = async () => {
     setLoading(true);
     try {
-      const [gSnap, tSnap] = await Promise.all([
+      const [gSnap, tSnap, customMapsSnap] = await Promise.all([
         get(ref(db, 'games')),
         get(ref(db, 'tournaments')),
+        get(ref(db, 'settings/customMaps')),
       ]);
+
+      const mergedCustomMaps = new Set<string>(savedCustomMaps);
+      if (customMapsSnap.exists()) {
+        const val = customMapsSnap.val();
+        const arr = Array.isArray(val) ? val : Object.values(val || {});
+        arr.forEach((m: any) => {
+          if (typeof m === 'string' && m.trim()) mergedCustomMaps.add(m.trim());
+        });
+      }
 
       if (gSnap.exists()) {
         const list = Object.entries(gSnap.val()).map(([id, val]: any) => ({
@@ -260,10 +295,26 @@ const AdminTournaments: React.FC = () => {
           id,
           ...val,
         }));
+        list.forEach((t: any) => {
+          if (typeof t.map === 'string' && t.map.trim()) {
+            mergedCustomMaps.add(t.map.trim());
+          }
+        });
         list.sort((a, b) => b.startTime - a.startTime);
         setTournaments(list);
       } else {
         setTournaments([]);
+      }
+
+      const defaultLower = new Set(DEFAULT_MAP_OPTIONS.map((m) => m.toLowerCase()));
+      const filteredCustom = Array.from(mergedCustomMaps).filter(
+        (m) => !defaultLower.has(m.toLowerCase())
+      );
+      setSavedCustomMaps(filteredCustom);
+      try {
+        localStorage.setItem('admin_custom_maps', JSON.stringify(filteredCustom));
+      } catch {
+        // ignore quota errors
       }
     } catch (err) {
       console.error(err);
@@ -456,7 +507,9 @@ const AdminTournaments: React.FC = () => {
     setPrizePool(100);
     setPerKillPrize(2);
     setMaxPlayers(50);
-    setTagsStr('Mobile, Bermuda');
+    setMapSelection('');
+    setCustomMapName('');
+    setTagsStr('Mobile, Classic');
     setBannerUrl('');
     setDescription(
       '1. Hacker/Cheaters are banned.\n2. Team-up leads to disqualification.\n3. Take screenshot of your match result.'
@@ -487,6 +540,9 @@ const AdminTournaments: React.FC = () => {
     setPrizePool(t.prizePool);
     setPerKillPrize(t.perKillPrize);
     setMaxPlayers(t.maxPlayers);
+    const existingMap = (t.map || '').trim();
+    setMapSelection(existingMap || '');
+    setCustomMapName('');
     setTagsStr((t.tags || []).join(', '));
     setBannerUrl(t.bannerUrl || '');
     setDescription(t.description || '');
@@ -621,8 +677,11 @@ const AdminTournaments: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !gameId || !startTimeStr) {
-      setMsg({ text: 'Name, game, and start time are required.', type: 'warning' });
+    const resolvedMap =
+      mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim();
+
+    if (!name.trim() || !gameId || !startTimeStr || !resolvedMap) {
+      setMsg({ text: 'Name, game, start time, and map name are required.', type: 'warning' });
       return;
     }
 
@@ -642,6 +701,7 @@ const AdminTournaments: React.FC = () => {
       startTime: timestamp,
       status,
       mode,
+      map: resolvedMap,
       entryFee: Number(entryFee) || 0,
       prizePool: Number(prizePool) || 0,
       perKillPrize: Number(perKillPrize) || 0,
@@ -718,6 +778,20 @@ const AdminTournaments: React.FC = () => {
       }
 
       setFeedback({ status: 'success', text: 'Tournament saved successfully!' });
+
+      // Persist newly typed custom map so it appears directly in dropdown next time
+      const allKnownMaps = [...DEFAULT_MAP_OPTIONS, ...savedCustomMaps];
+      if (!allKnownMaps.some((m) => m.toLowerCase() === resolvedMap.toLowerCase())) {
+        const nextCustomMaps = [...savedCustomMaps, resolvedMap];
+        setSavedCustomMaps(nextCustomMaps);
+        try {
+          localStorage.setItem('admin_custom_maps', JSON.stringify(nextCustomMaps));
+          await set(ref(db, 'settings/customMaps'), nextCustomMaps);
+        } catch (mapErr) {
+          console.error('Failed to persist custom map name:', mapErr);
+        }
+      }
+
       setShowModal(false);
       fetchGamesAndTournaments();
     } catch (err: any) {
@@ -1043,15 +1117,77 @@ const AdminTournaments: React.FC = () => {
                     </TextField>
                   </div>
 
-                  <TextField fullWidth>
-                    <Label>Tags (comma-separated)</Label>
-                    <Input
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Select
                       variant="secondary"
-                      value={tagsStr}
-                      onChange={(e) => setTagsStr(e.target.value)}
-                      placeholder="e.g. Mobile, Bermuda, Classic"
-                    />
-                  </TextField>
+                      isRequired
+                      selectedKey={mapSelection || undefined}
+                      onSelectionChange={(k) => {
+                        const val = k ? String(k) : '';
+                        setMapSelection(val);
+                        if (val !== CUSTOM_MAP_OPTION) setCustomMapName('');
+                      }}
+                      placeholder="-- Select Map --"
+                      fullWidth
+                    >
+                      <Label>Map Name</Label>
+                      <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                      </Select.Trigger>
+                      <Select.Popover>
+                        <ListBox>
+                          {[...DEFAULT_MAP_OPTIONS, ...savedCustomMaps].map((m) => (
+                            <ListBox.Item key={m} id={m} textValue={m}>
+                              {m}
+                            </ListBox.Item>
+                          ))}
+                          <ListBox.Item
+                            key={CUSTOM_MAP_OPTION}
+                            id={CUSTOM_MAP_OPTION}
+                            textValue="Type your Own"
+                          >
+                            Type your Own...
+                          </ListBox.Item>
+                        </ListBox>
+                      </Select.Popover>
+                    </Select>
+
+                    {mapSelection === CUSTOM_MAP_OPTION ? (
+                      <TextField isRequired fullWidth>
+                        <Label>Custom Map Name</Label>
+                        <Input
+                          variant="secondary"
+                          value={customMapName}
+                          onChange={(e) => setCustomMapName(e.target.value)}
+                          placeholder="Enter custom map name"
+                          autoFocus
+                        />
+                      </TextField>
+                    ) : (
+                      <TextField fullWidth>
+                        <Label>Tags (comma-separated)</Label>
+                        <Input
+                          variant="secondary"
+                          value={tagsStr}
+                          onChange={(e) => setTagsStr(e.target.value)}
+                          placeholder="e.g. Mobile, Classic"
+                        />
+                      </TextField>
+                    )}
+                  </div>
+
+                  {mapSelection === CUSTOM_MAP_OPTION && (
+                    <TextField fullWidth>
+                      <Label>Tags (comma-separated)</Label>
+                      <Input
+                        variant="secondary"
+                        value={tagsStr}
+                        onChange={(e) => setTagsStr(e.target.value)}
+                        placeholder="e.g. Mobile, Classic"
+                      />
+                    </TextField>
+                  )}
 
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1578,15 +1714,43 @@ const AdminTournaments: React.FC = () => {
                 <Modal.Heading>Match Card Preview</Modal.Heading>
               </Modal.Header>
               <Modal.Body>
-                <Card variant="secondary" className="overflow-hidden">
-                  <img
-                    src={
-                      bannerUrl ||
-                      makeSvgPlaceholder('Match Banner')
-                    }
-                    alt="Tournament Banner"
-                    className="h-44 w-full object-cover"
-                  />
+                <Card variant="secondary" className="overflow-hidden border-0">
+                  <div className="relative aspect-video w-full overflow-hidden bg-surface">
+                    <img
+                      src={
+                        bannerUrl ||
+                        makeSvgPlaceholder('Match Banner')
+                      }
+                      alt="Tournament Banner"
+                      className="h-full w-full object-cover"
+                      style={{
+                        WebkitMaskImage:
+                          'linear-gradient(to bottom, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 100%)',
+                        maskImage:
+                          'linear-gradient(to bottom, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 100%)',
+                      }}
+                    />
+                    {(mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim()) && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          padding: '4px 12px 4px 10px',
+                          background: 'linear-gradient(135deg, #FEF08A 0%, #FACC15 52%, #F59E0B 100%)',
+                          color: '#0F172A',
+                          fontSize: '0.7rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          borderBottomRightRadius: '14px',
+                        }}
+                      >
+                        {mapSelection === CUSTOM_MAP_OPTION
+                          ? customMapName.trim()
+                          : mapSelection.trim()}
+                      </span>
+                    )}
+                  </div>
                   <Card.Content className="space-y-3 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex gap-1.5">

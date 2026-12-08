@@ -525,7 +525,11 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
               return (
                 <div key={t.id} className="tournament-card">
                   {t.imageUrl && (
-                    <img src={t.imageUrl} alt={t.name} className="tournament-banner-image" />
+                    <div className="tournament-banner-section">
+                      <img src={t.imageUrl} alt={t.name} className="tournament-banner-image" />
+                      <div className="tournament-banner-fade" />
+                      {t.game && <span className="match-map-strip">{t.game}</span>}
+                    </div>
                   )}
                   <div className="tournament-card-content">
                     <h3 className="tournament-card-title">{t.name}</h3>

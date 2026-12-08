@@ -34,6 +34,7 @@ interface Tournament {
   gameId: string;
   mode: string;
   map?: string;
+  tags?: string[];
   entryFee: number;
   perKillPrize: number;
   prizePool: number;
@@ -50,6 +51,30 @@ interface Tournament {
   registeredPlayers?: Record<string, any>;
   fullResults?: any[];
 }
+
+const KNOWN_MAP_NAMES = [
+  'Bermuda Remastered',
+  'Bermuda',
+  'Iron Cage',
+  'Purgatory',
+  'Nexterra',
+  'Kalahari',
+  'Lavik',
+  'Livik',
+  'Sanhok',
+  'Craftland',
+  'Erangel',
+  'Miramar',
+  'Vikendi',
+];
+
+const resolveTournamentMapLabel = (t: { map?: string; tags?: string[]; name?: string }): string => {
+  const explicit = (t.map || '').trim();
+  if (explicit) return explicit;
+  const searchPool = [...(t.tags || []), t.name || ''].join(' ').toLowerCase();
+  const matched = KNOWN_MAP_NAMES.find((m) => searchPool.includes(m.toLowerCase()));
+  return matched || '';
+};
 
 /** Convert "#RRGGBB" → "R, G, B" for CSS rgba() */
 const hexToRgbStr = (hex: string): string => {
@@ -712,10 +737,15 @@ const Tournaments: React.FC<TournamentsProps> = ({
               }
 
               const bannerUrl = t.bannerUrl || makeSvgPlaceholder(t.name || 'Tournament');
+              const mapLabel = resolveTournamentMapLabel(t);
 
               return (
                 <div className="tournament-card" key={t.id}>
-                  <img src={bannerUrl} alt="Tournament Banner" className="tournament-banner-image" />
+                  <div className="tournament-banner-section">
+                    <img src={bannerUrl} alt="Tournament Banner" className="tournament-banner-image" />
+                    <div className="tournament-banner-fade" />
+                    {mapLabel && <span className="match-map-strip">{mapLabel}</span>}
+                  </div>
                   
                   <div className="tournament-card-content">
                     <div className="tournament-card-header">

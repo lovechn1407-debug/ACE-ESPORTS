@@ -33,6 +33,7 @@ interface Tournament {
   gameId: string;
   mode: string;
   map?: string;
+  tags?: string[];
   entryFee: number;
   perKillPrize: number;
   prizePool: number;
@@ -52,6 +53,29 @@ interface HomeProps {
   onOpenIdPass: (tournamentId: string, gameId: string, gameName: string) => void;
   onNavigateTab: (tab: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'earningZone') => void;
 }
+
+const KNOWN_MAPS = [
+  'Bermuda Remastered',
+  'Bermuda',
+  'Iron Cage',
+  'Purgatory',
+  'Nexterra',
+  'Kalahari',
+  'Lavik',
+  'Livik',
+  'Sanhok',
+  'Craftland',
+  'Erangel',
+  'Miramar',
+  'Vikendi',
+];
+
+const resolveMapLabel = (t: { map?: string; tags?: string[]; name?: string }): string => {
+  const explicit = (t.map || '').trim();
+  if (explicit) return explicit;
+  const pool = [...(t.tags || []), t.name || ''].join(' ').toLowerCase();
+  return KNOWN_MAPS.find((m) => pool.includes(m.toLowerCase())) || '';
+};
 
 const Home: React.FC<HomeProps> = ({ 
   onSelectGame, 
@@ -335,6 +359,7 @@ const Home: React.FC<HomeProps> = ({
             } else if (t.status === 'completed' || t.status === 'result') timerTxt = 'ENDED';
 
             const bannerUrl = t.bannerUrl || makeSvgPlaceholder(t.name || 'Match');
+            const mapLabel = resolveMapLabel(t);
 
             return (
               <div className="ticket-match-card" key={t.id}>
@@ -342,6 +367,7 @@ const Home: React.FC<HomeProps> = ({
                 <div className="ticket-banner-section">
                   <img src={bannerUrl} alt="Banner" className="ticket-banner-image" />
                   <div className="ticket-banner-overlay"></div>
+                  {mapLabel && <span className="match-map-strip">{mapLabel}</span>}
                   {isLive ? (
                     <span className="ticket-badge-live">LIVE</span>
                   ) : (
