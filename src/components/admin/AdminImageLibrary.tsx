@@ -116,7 +116,7 @@ const CatalogAvatarTile: React.FC<CatalogAvatarTileProps> = React.memo(
 );
 CatalogAvatarTile.displayName = 'CatalogAvatarTile';
 
-type LibraryCategory = 'all' | 'avatars' | 'banners' | 'profileBanners';
+type LibraryCategory = 'all' | 'avatars' | 'profileBanners';
 
 const AdminImageLibrary: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -130,10 +130,6 @@ const AdminImageLibrary: React.FC = () => {
   const [avatarLibrary, setAvatarLibrary] = useState<LibraryItem[]>([]);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
-
-  const [bannerLibrary, setBannerLibrary] = useState<LibraryItem[]>([]);
-  const [bannerUploading, setBannerUploading] = useState(false);
-  const bannerFileRef = useRef<HTMLInputElement>(null);
 
   const [profileBanners, setProfileBanners] = useState<LibraryItem[]>([]);
   const [profileBannerUploading, setProfileBannerUploading] = useState(false);
@@ -164,9 +160,8 @@ const AdminImageLibrary: React.FC = () => {
   const fetchAllLibraries = async () => {
     setLoading(true);
     try {
-      const [avatars, banners, profBanners] = await Promise.all([
+      const [avatars, profBanners] = await Promise.all([
         fetchCategory('uploads/avatars'),
-        fetchCategory('uploads/banners'),
         fetchCategory('uploads/profileBanners')
       ]);
 
@@ -184,7 +179,6 @@ const AdminImageLibrary: React.FC = () => {
       }
 
       setAvatarLibrary(cleanAvatars);
-      setBannerLibrary(banners);
       setProfileBanners(profBanners);
     } catch (err) {
       console.error('Error loading image libraries:', err);
@@ -356,19 +350,6 @@ const AdminImageLibrary: React.FC = () => {
       gridClass: 'grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9'
     },
     {
-      key: 'banners' as const,
-      title: 'Match Banner Library',
-      description: 'Wide banners available when creating or editing tournament matches.',
-      items: bannerLibrary,
-      dbPath: 'uploads/banners',
-      uploading: bannerUploading,
-      setUploading: setBannerUploading,
-      inputRef: bannerFileRef,
-      uploadLabel: 'Upload Match Banner',
-      aspectClass: 'aspect-video',
-      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
-    },
-    {
       key: 'profileBanners' as const,
       title: 'Profile Banner Library',
       description: 'Background banners players can equip on their profile card.',
@@ -393,7 +374,7 @@ const AdminImageLibrary: React.FC = () => {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Image Library</h1>
           <p className="text-sm text-muted">
-            Central media assets for avatars, match banners, and profile backgrounds.
+            Central media assets for avatars and profile backgrounds.
           </p>
         </div>
 
@@ -404,16 +385,12 @@ const AdminImageLibrary: React.FC = () => {
           <Tabs.ListContainer>
             <Tabs.List aria-label="Image category filter">
               <Tabs.Tab id="all">
-                All ({avatarLibrary.length + bannerLibrary.length + profileBanners.length})
+                All ({avatarLibrary.length + profileBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="avatars">
                 Avatars ({avatarLibrary.length}
                 {catalogAvatars.length > 0 ? ` + ${catalogAvatars.length}` : ''})
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="banners">
-                Match Banners ({bannerLibrary.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="profileBanners">

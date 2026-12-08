@@ -170,21 +170,6 @@ const AdminTournaments: React.FC = () => {
     return () => unsubscribe();
   }, [org]);
 
-  useEffect(() => {
-    const bannersRef = ref(db, 'uploads/banners');
-    get(bannersRef)
-      .then((snap) => {
-        if (snap.exists()) {
-          setBannerLibrary(
-            Object.entries(snap.val()).map(([id, url]) => ({ id, url: url as string }))
-          );
-        } else {
-          setBannerLibrary([]);
-        }
-      })
-      .catch((err) => console.error(err));
-  }, []);
-
   const isSubExpired = orgDetails?.subExpiry ? Date.now() > orgDetails.subExpiry : false;
   const unlockedTabs = orgDetails?.unlockedTabsWhenExpired || [
     'withdrawals',
@@ -225,7 +210,6 @@ const AdminTournaments: React.FC = () => {
   const [bannerUrl, setBannerUrl] = useState('');
   const [description, setDescription] = useState('');
   const [roomId, setRoomId] = useState('');
-  const [showBannerSelector, setShowBannerSelector] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
   const bannerFileInputRef = React.useRef<HTMLInputElement>(null);
   const [roomPassword, setRoomPassword] = useState('');
@@ -261,8 +245,6 @@ const AdminTournaments: React.FC = () => {
   const [removeReason, setRemoveReason] = useState('');
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
   const [removeLoading, setRemoveLoading] = useState(false);
-
-  const [bannerLibrary, setBannerLibrary] = useState<{ id: string; url: string }[]>([]);
 
   const fetchGamesAndTournaments = async () => {
     setLoading(true);
@@ -628,17 +610,7 @@ const AdminTournaments: React.FC = () => {
     try {
       const url = await uploadImageOptimized(file, { maxDimension: 1440 });
       setBannerUrl(url);
-
-      try {
-        await push(ref(db, 'uploads/banners'), url);
-        setBannerLibrary((prev) => [
-          ...prev,
-          { id: Math.random().toString(36).substr(2, 9), url },
-        ]);
-      } catch (dbErr) {
-        console.error('Failed to add uploaded banner to Match Banner Library:', dbErr);
-      }
-      setMsg({ text: 'Banner uploaded and saved to library!', type: 'success' });
+      setMsg({ text: 'Banner uploaded!', type: 'success' });
     } catch (err: any) {
       setMsg({ text: 'Upload failed: ' + err.message, type: 'danger' });
     } finally {
@@ -1209,15 +1181,6 @@ const AdminTournaments: React.FC = () => {
                           )}
                           {bannerUploading ? 'Uploading...' : 'Upload Banner'}
                         </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onPress={() => setShowBannerSelector(true)}
-                        >
-                          <ImageIcon size={14} />
-                          Select from Library
-                        </Button>
                         <input
                           ref={bannerFileInputRef}
                           type="file"
@@ -1403,63 +1366,6 @@ const AdminTournaments: React.FC = () => {
                   </Button>
                 </Modal.Footer>
               </form>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
-
-      {/* Banner Selector Modal */}
-      <Modal
-        isOpen={showBannerSelector}
-        onOpenChange={(open) => !open && setShowBannerSelector(false)}
-      >
-        <Modal.Backdrop variant="blur">
-          <Modal.Container size="lg" scroll="inside">
-            <Modal.Dialog className="sm:max-w-xl">
-              <Modal.CloseTrigger />
-              <Modal.Header>
-                <Modal.Heading>Select Match Banner</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                {bannerLibrary.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-muted">
-                    No banners found in library. Upload one above or in Image Library.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {bannerLibrary.map((b) => {
-                      const isSelected = b.url === bannerUrl;
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => {
-                            setBannerUrl(b.url);
-                            setShowBannerSelector(false);
-                          }}
-                          className="group relative aspect-video cursor-pointer overflow-hidden rounded-xl bg-surface-secondary"
-                        >
-                          <img
-                            src={b.url}
-                            alt="Banner option"
-                            className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                          />
-                          {isSelected && (
-                            <span className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white">
-                              <Check size={14} />
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </Modal.Body>
-              <Modal.Footer>
-                <Button variant="secondary" onPress={() => setShowBannerSelector(false)}>
-                  Close
-                </Button>
-              </Modal.Footer>
             </Modal.Dialog>
           </Modal.Container>
         </Modal.Backdrop>
