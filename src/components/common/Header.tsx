@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
 import { makeSvgPlaceholder } from '../../utils/imageCache';
+import walletChipBg from '../../assets/wallet_chip_bg.png';
 
 interface HeaderProps {
   title?: string;
@@ -77,7 +78,10 @@ const Header: React.FC<HeaderProps> = ({
               className="wallet-chip"
               disabled={isBlocked}
               onClick={() => !isBlocked && onNavigateSection && onNavigateSection('wallet-section')}
-              style={isBlocked ? { cursor: 'not-allowed' } : undefined}
+              style={{
+                backgroundImage: `url(${walletChipBg})`,
+                ...(isBlocked ? { cursor: 'not-allowed' } : {}),
+              }}
               title={isBlocked ? 'Wallet disabled: Account blocked' : 'Open Wallet'}
             >
               <i
