@@ -218,25 +218,14 @@ const AdminPromotions: React.FC = () => {
                         )}
                       </Table.Cell>
                       <Table.Cell>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Chip size="sm" variant="soft" className="font-mono">
-                            {promo.id}
-                          </Chip>
-                          {promo.isMaster && (
-                            <Chip size="sm" variant="soft" color="warning" className="gap-1">
-                              <Lock className="size-3" />
-                              Master
-                            </Chip>
-                          )}
-                        </div>
+                        <Chip size="sm" variant="soft" className="font-mono">
+                          {promo.id}
+                        </Chip>
                       </Table.Cell>
                       <Table.Cell>
                         {promo.isMaster ? (
-                          <div className="flex justify-end">
-                            <Chip size="sm" variant="soft" color="default" className="gap-1 text-muted">
-                              <Lock className="size-3" />
-                              Protected
-                            </Chip>
+                          <div className="flex justify-end text-muted" title="Managed centrally (cannot be deleted)">
+                            <Lock className="size-3.5" />
                           </div>
                         ) : (
                           <div className="flex justify-end gap-2">

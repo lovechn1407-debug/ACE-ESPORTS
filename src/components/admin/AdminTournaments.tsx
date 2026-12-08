@@ -1465,11 +1465,6 @@ const AdminTournaments: React.FC = () => {
                             alt={b.label || 'Match Banner'}
                             className="h-full w-full object-cover transition-transform group-hover:scale-105"
                           />
-                          {b.isMaster && (
-                            <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
-                              Master
-                            </span>
-                          )}
                           {b.label && (
                             <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">
                               {b.label}

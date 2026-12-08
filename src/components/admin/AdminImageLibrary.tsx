@@ -2,7 +2,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { ref, get, push, remove, update } from 'firebase/database';
 import { db } from '../../firebase';
 import { Button, Card, Chip, SearchField, Separator, Skeleton, Spinner, Tabs } from '@heroui/react';
-import { Check, Copy, ExternalLink, Image as ImageIcon, Lock, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Check, Copy, ExternalLink, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import {
   getAllHeadpicAvatars,
@@ -118,7 +118,7 @@ const CatalogAvatarTile: React.FC<CatalogAvatarTileProps> = React.memo(
 );
 CatalogAvatarTile.displayName = 'CatalogAvatarTile';
 
-type LibraryCategory = 'all' | 'avatars' | 'banners' | 'profileBanners' | 'masterBanners';
+type LibraryCategory = 'all' | 'avatars' | 'banners' | 'profileBanners';
 
 const AdminImageLibrary: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -385,7 +385,7 @@ const AdminImageLibrary: React.FC = () => {
       key: 'banners' as const,
       filterGroup: 'banners' as const,
       title: 'Match Banner Library',
-      description: 'Wide banners available when creating or editing tournament matches (Master banners are protected).',
+      description: 'Wide banners available when creating or editing tournament matches.',
       items: bannerLibrary,
       dbPath: 'matchBannerLibrary',
       readOnly: false,
@@ -400,7 +400,7 @@ const AdminImageLibrary: React.FC = () => {
       key: 'profileBanners' as const,
       filterGroup: 'profileBanners' as const,
       title: 'Profile Banner Library',
-      description: 'Background banners players can equip on their profile card (Master banners are protected).',
+      description: 'Background banners players can equip on their profile card.',
       items: profileBanners,
       dbPath: 'uploads/profileBanners',
       readOnly: false,
@@ -411,27 +411,29 @@ const AdminImageLibrary: React.FC = () => {
       aspectClass: 'aspect-video',
       gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
     },
-    {
-      key: 'masterOtherBanners' as const,
-      filterGroup: 'masterBanners' as const,
-      title: 'Master Other Banners',
-      description: 'Shared general banners synced from Master Panel (read-only for org admins).',
-      items: masterOtherBanners,
-      dbPath: 'masterLibrary/otherBanners',
-      readOnly: true,
-      uploading: false,
-      setUploading: setProfileBannerUploading,
-      inputRef: profileBannerFileRef,
-      uploadLabel: '',
-      aspectClass: 'aspect-video',
-      gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
-    }
+    ...(masterOtherBanners.length > 0
+      ? [
+          {
+            key: 'otherBanners' as const,
+            filterGroup: 'all' as const,
+            title: 'Shared Banners',
+            description: 'General banners shared across organisations.',
+            items: masterOtherBanners,
+            dbPath: 'masterLibrary/otherBanners',
+            readOnly: true,
+            uploading: false,
+            setUploading: setProfileBannerUploading,
+            inputRef: profileBannerFileRef,
+            uploadLabel: '',
+            aspectClass: 'aspect-video',
+            gridClass: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+          }
+        ]
+      : [])
   ];
 
   const visibleSections = sections.filter(
-    (s) =>
-      (activeFilter === 'all' && (!s.readOnly || s.items.length > 0)) ||
-      activeFilter === s.filterGroup
+    (s) => activeFilter === 'all' || s.filterGroup === activeFilter
   );
 
   return (
@@ -465,10 +467,6 @@ const AdminImageLibrary: React.FC = () => {
               </Tabs.Tab>
               <Tabs.Tab id="profileBanners">
                 Profile Banners ({profileBanners.length})
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="masterBanners">
-                Other Master ({masterOtherBanners.length})
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
@@ -552,12 +550,6 @@ const AdminImageLibrary: React.FC = () => {
                           decoding="async"
                           className="h-full w-full object-cover"
                         />
-                        {img.isMaster && (
-                          <span className="pointer-events-none absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-warning shadow">
-                            <Lock className="size-2.5" />
-                            Master
-                          </span>
-                        )}
                         <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/70 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
                           {canCopy && (
                             <Button
