@@ -367,13 +367,13 @@ const Wallet: React.FC = () => {
 
             {/* Balances Breakdown Grid */}
             <div className="balance-breakdown-row position-relative z-2">
-              <div className="breakdown-col border-end border-secondary border-opacity-25">
+              <div className="breakdown-col">
                 <span className="breakdown-label">Deposit Cash</span>
                 <span className="breakdown-value">
                   ₹{((userProfile?.balance || 0) - (userProfile?.winningCash || 0) - (userProfile?.bonusCash || 0)).toFixed(2)}
                 </span>
               </div>
-              <div className="breakdown-col border-end border-secondary border-opacity-25">
+              <div className="breakdown-col">
                 <span className="breakdown-label text-success">Winning Cash</span>
                 <span className="breakdown-value text-success">
                   ₹{userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
@@ -389,21 +389,29 @@ const Wallet: React.FC = () => {
           </div>
 
           {/* ── Tabbed History Feed ── */}
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: '14px', marginTop: '24px' }}>
+          <div style={{
+            display: 'flex',
+            gap: '4px',
+            background: 'rgba(255, 255, 255, 0.04)',
+            borderRadius: '11px',
+            padding: '4px',
+            marginBottom: '14px',
+            marginTop: '20px',
+          }}>
             <button
               type="button"
               onClick={() => setActiveWalletTab('transactions')}
               style={{
                 flex: 1,
-                background: 'none',
+                background: activeWalletTab === 'transactions' ? 'rgba(250, 204, 21, 0.16)' : 'transparent',
                 border: 'none',
-                borderBottom: activeWalletTab === 'transactions' ? '2.5px solid var(--accent-color)' : '2.5px solid transparent',
-                color: activeWalletTab === 'transactions' ? '#F1F5F9' : '#64748B',
-                padding: '10px 0',
-                fontSize: '0.84rem',
+                borderRadius: '8px',
+                color: activeWalletTab === 'transactions' ? '#FACC15' : '#94A3B8',
+                padding: '9px 0',
+                fontSize: '0.82rem',
                 fontWeight: activeWalletTab === 'transactions' ? 700 : 500,
                 cursor: 'pointer',
-                transition: 'all 0.15s ease'
+                transition: 'all 0.15s ease',
               }}
             >
               <i className="bi bi-clock-history me-1.5"></i>Transactions
@@ -413,15 +421,15 @@ const Wallet: React.FC = () => {
               onClick={() => setActiveWalletTab('withdrawals')}
               style={{
                 flex: 1,
-                background: 'none',
+                background: activeWalletTab === 'withdrawals' ? 'rgba(250, 204, 21, 0.16)' : 'transparent',
                 border: 'none',
-                borderBottom: activeWalletTab === 'withdrawals' ? '2.5px solid var(--accent-color)' : '2.5px solid transparent',
-                color: activeWalletTab === 'withdrawals' ? '#F1F5F9' : '#64748B',
-                padding: '10px 0',
-                fontSize: '0.84rem',
+                borderRadius: '8px',
+                color: activeWalletTab === 'withdrawals' ? '#FACC15' : '#94A3B8',
+                padding: '9px 0',
+                fontSize: '0.82rem',
                 fontWeight: activeWalletTab === 'withdrawals' ? 700 : 500,
                 cursor: 'pointer',
-                transition: 'all 0.15s ease'
+                transition: 'all 0.15s ease',
               }}
             >
               <i className="bi bi-cash-stack me-1.5"></i>Withdraw Requests
@@ -475,9 +483,9 @@ const Wallet: React.FC = () => {
                       <div 
                         key={tx.id}
                         style={{
-                          background: 'rgba(255,255,255,0.015)',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          borderRadius: '8px',
+                          background: 'rgba(255,255,255,0.04)',
+                          border: 'none',
+                          borderRadius: '11px',
                           padding: '12px 14px',
                           display: 'flex',
                           alignItems: 'flex-start',
@@ -490,9 +498,9 @@ const Wallet: React.FC = () => {
                         <div style={{
                           width: '38px',
                           height: '38px',
-                          borderRadius: '50%',
-                          background: isCredit ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)',
-                          border: isCredit ? '1.5px solid rgba(34, 197, 94, 0.15)' : '1.5px solid rgba(239, 68, 68, 0.15)',
+                          borderRadius: '10px',
+                          background: isCredit ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                          border: 'none',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -542,9 +550,9 @@ const Wallet: React.FC = () => {
                             <div style={{
                               marginTop: '8px',
                               padding: '6px 10px',
-                              background: 'rgba(239, 68, 68, 0.05)',
-                              border: '1px solid rgba(239, 68, 68, 0.1)',
-                              borderRadius: '4px',
+                              background: 'rgba(239, 68, 68, 0.1)',
+                              border: 'none',
+                              borderRadius: '7px',
                               fontSize: '0.7rem',
                               color: '#F87171',
                               display: 'flex',
@@ -559,7 +567,7 @@ const Wallet: React.FC = () => {
                     );
                   })
                 ) : (
-                  <div className="text-center py-5 text-secondary custom-card">
+                  <div className="text-center py-5 text-secondary" style={{ background: 'rgba(255,255,255,0.035)', borderRadius: '12px', border: 'none' }}>
                     <i className="bi bi-clock-history fs-2 d-block mb-2"></i>
                     No transaction history recorded yet.
                   </div>
@@ -579,22 +587,19 @@ const Wallet: React.FC = () => {
                       : 'N/A';
 
                     let statusText = 'PENDING';
-                    let statusColor = '#E2E8F0'; // light gray
-                    let statusBg = 'rgba(255,255,255,0.05)';
-                    let statusBorder = 'rgba(255,255,255,0.1)';
+                    let statusColor = '#E2E8F0';
+                    let statusBg = 'rgba(255,255,255,0.08)';
                     let iconClass = 'bi-hourglass-split text-warning animate-pulse';
 
                     if (wd.status === 'completed') {
                       statusText = 'APPROVED';
-                      statusColor = '#4ADE80'; // soft green
-                      statusBg = 'rgba(34, 197, 94, 0.06)';
-                      statusBorder = 'rgba(34, 197, 94, 0.15)';
+                      statusColor = '#4ADE80';
+                      statusBg = 'rgba(34, 197, 94, 0.14)';
                       iconClass = 'bi-check-circle-fill text-success';
                     } else if (wd.status === 'rejected') {
                       statusText = 'REJECTED';
-                      statusColor = '#F87171'; // soft red
-                      statusBg = 'rgba(239, 68, 68, 0.06)';
-                      statusBorder = 'rgba(239, 68, 68, 0.15)';
+                      statusColor = '#F87171';
+                      statusBg = 'rgba(239, 68, 68, 0.14)';
                       iconClass = 'bi-x-circle-fill text-danger';
                     }
 
@@ -602,9 +607,9 @@ const Wallet: React.FC = () => {
                       <div
                         key={wd.id}
                         style={{
-                          background: 'rgba(255,255,255,0.015)',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          borderRadius: '8px',
+                          background: 'rgba(255,255,255,0.04)',
+                          border: 'none',
+                          borderRadius: '11px',
                           padding: '12px 14px',
                           display: 'flex',
                           alignItems: 'flex-start',
@@ -612,13 +617,13 @@ const Wallet: React.FC = () => {
                           position: 'relative'
                         }}
                       >
-                        {/* Icon circle */}
+                        {/* Icon box */}
                         <div style={{
                           width: '38px',
                           height: '38px',
-                          borderRadius: '50%',
-                          background: 'rgba(255,255,255,0.02)',
-                          border: '1.5px solid rgba(255,255,255,0.06)',
+                          borderRadius: '10px',
+                          background: 'rgba(255,255,255,0.05)',
+                          border: 'none',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -639,9 +644,9 @@ const Wallet: React.FC = () => {
                                   fontWeight: 700,
                                   color: statusColor,
                                   background: statusBg,
-                                  border: `1px solid ${statusBorder}`,
-                                  padding: '1px 5px',
-                                  borderRadius: '3px'
+                                  border: 'none',
+                                  padding: '2px 7px',
+                                  borderRadius: '999px'
                                 }}>
                                   {statusText}
                                 </span>
@@ -655,7 +660,7 @@ const Wallet: React.FC = () => {
                             </div>
 
                             {/* Amount */}
-                            <strong style={{ fontSize: '1rem', color: '#CBD5E1', letterSpacing: '-0.01em', flexShrink: 0 }}>
+                            <strong style={{ fontSize: '1rem', color: '#F8FAFC', letterSpacing: '-0.01em', flexShrink: 0 }}>
                               ₹{wd.amount}
                             </strong>
                           </div>
@@ -665,9 +670,9 @@ const Wallet: React.FC = () => {
                             <div style={{
                               marginTop: '8px',
                               padding: '6px 10px',
-                              background: 'rgba(34, 197, 94, 0.05)',
-                              border: '1px solid rgba(34, 197, 94, 0.1)',
-                              borderRadius: '4px',
+                              background: 'rgba(34, 197, 94, 0.1)',
+                              border: 'none',
+                              borderRadius: '7px',
                               fontSize: '0.7rem',
                               color: '#4ADE80'
                             }}>
@@ -680,9 +685,9 @@ const Wallet: React.FC = () => {
                             <div style={{
                               marginTop: '8px',
                               padding: '6px 10px',
-                              background: 'rgba(239, 68, 68, 0.05)',
-                              border: '1px solid rgba(239, 68, 68, 0.1)',
-                              borderRadius: '4px',
+                              background: 'rgba(239, 68, 68, 0.1)',
+                              border: 'none',
+                              borderRadius: '7px',
                               fontSize: '0.7rem',
                               color: '#F87171'
                             }}>
@@ -695,7 +700,7 @@ const Wallet: React.FC = () => {
                     );
                   })
                 ) : (
-                  <div className="text-center py-5 text-secondary custom-card">
+                  <div className="text-center py-5 text-secondary" style={{ background: 'rgba(255,255,255,0.035)', borderRadius: '12px', border: 'none' }}>
                     <i className="bi bi-cash-stack fs-2 d-block mb-2"></i>
                     No withdrawal requests submitted yet.
                   </div>

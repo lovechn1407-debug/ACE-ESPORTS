@@ -68,22 +68,24 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
       {!onBack && <h2 className="section-title"><i className="bi bi-award-fill text-accent me-2"></i>Earnings Summary</h2>}
 
       <div style={{
-        background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.08) 0%, rgba(250, 204, 21, 0.02) 100%)',
-        border: '1px solid rgba(250, 204, 21, 0.15)',
-        borderRadius: '10px',
-        padding: '16px',
-        marginBottom: '20px'
+        background:
+          'radial-gradient(circle at 12% 20%, rgba(250, 204, 21, 0.16) 0%, transparent 56%), radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.16) 0%, transparent 56%), linear-gradient(145deg, rgba(30, 41, 59, 0.88) 0%, rgba(13, 21, 38, 0.96) 100%)',
+        border: 'none',
+        borderRadius: '14px',
+        padding: '18px 12px',
+        marginBottom: '20px',
+        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.36)',
       }}>
-        <div className="row text-center">
-          <div className="col-6 border-end border-secondary border-opacity-20">
-            <span className="text-secondary small d-block mb-1">Total Winnings</span>
-            <h3 className="fw-bold m-0" style={{ color: 'var(--accent-color)' }}>
+        <div className="row text-center m-0">
+          <div className="col-6" style={{ borderRight: '1px dashed rgba(255, 255, 255, 0.14)' }}>
+            <span className="text-secondary small d-block mb-1" style={{ fontSize: '0.72rem' }}>Total Winnings</span>
+            <h3 className="fw-bold m-0 prize-pool-sweep" style={{ fontSize: '1.35rem' }}>
               ₹{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
             </h3>
           </div>
           <div className="col-6">
-            <span className="text-secondary small d-block mb-1">Referral Rewards</span>
-            <h3 className="text-success fw-bold m-0">
+            <span className="text-secondary small d-block mb-1" style={{ fontSize: '0.72rem' }}>Referral Rewards</span>
+            <h3 className="fw-bold m-0" style={{ fontSize: '1.35rem', color: '#4ADE80' }}>
               ₹{userProfile?.referralEarnings != null ? userProfile.referralEarnings.toFixed(2) : '0.00'}
             </h3>
           </div>
@@ -108,9 +110,9 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
               <div
                 key={tx.id}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.015)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                  borderRadius: '8px',
+                  background: 'rgba(255, 255, 255, 0.04)',
+                  border: 'none',
+                  borderRadius: '11px',
                   padding: '12px 14px',
                   display: 'flex',
                   alignItems: 'center',
@@ -118,22 +120,38 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
                   gap: '12px'
                 }}
               >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {matchName}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <div style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    background: 'rgba(74, 222, 128, 0.12)',
+                    color: '#4ADE80',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1rem',
+                    flexShrink: 0,
+                  }}>
+                    <i className="bi bi-trophy-fill"></i>
                   </div>
-                  {performance && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(59, 130, 246, 0.06)', border: '1px solid rgba(59, 130, 246, 0.15)', borderRadius: '3px', padding: '1px 6px', fontSize: '0.66rem', color: '#60A5FA', marginTop: '4px' }}>
-                      <i className="bi bi-lightning-fill" style={{ fontSize: '0.6rem' }}></i> {performance}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F1F5F9', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                      {matchName}
                     </div>
-                  )}
-                  <div style={{ fontSize: '0.64rem', color: '#64748B', marginTop: '4px' }}>
-                    {dateStr}
+                    {performance && (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(59, 130, 246, 0.12)', border: 'none', borderRadius: '999px', padding: '2px 8px', fontSize: '0.65rem', fontWeight: 600, color: '#60A5FA', marginTop: '4px' }}>
+                        <i className="bi bi-lightning-fill" style={{ fontSize: '0.6rem' }}></i> {performance}
+                      </div>
+                    )}
+                    <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '4px' }}>
+                      {dateStr}
+                    </div>
                   </div>
                 </div>
 
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}>
+                  <strong style={{ fontSize: '0.96rem', fontWeight: 800, color: '#4ADE80' }}>
                     +₹{Math.abs(tx.amount).toFixed(0)}
                   </strong>
                 </div>
@@ -142,7 +160,7 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
           })}
         </div>
       ) : (
-        <div className="text-center py-5 text-secondary custom-card">
+        <div className="text-center py-5 text-secondary" style={{ background: 'rgba(255, 255, 255, 0.035)', borderRadius: '12px', border: 'none' }}>
           <i className="bi bi-trophy fs-2 d-block mb-2" style={{ color: 'var(--accent-color)' }}></i>
           No match earnings or prizes won yet. Join matches to start earning!
         </div>

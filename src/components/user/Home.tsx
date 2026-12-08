@@ -246,11 +246,11 @@ const Home: React.FC<HomeProps> = ({
   const filteredGames = games.filter(g => selectedCategory === 'all' || g.category === selectedCategory);
 
   return (
-    <section className="section py-3 text-start">
+    <section className="section pb-3 pt-0 text-start">
       
-      {/* ── Floating Promotion Swiper Card Stack ── */}
+      {/* ── Edge-to-Edge Full-Bleed Promotion Swiper Banner ── */}
       {loadingPromos ? (
-        <div className="promo-slider-skeleton mb-4" style={{ height: '140px' }}></div>
+        <div className="promo-slider-skeleton mb-4" style={{ height: '150px' }}></div>
       ) : (
         promotions.length > 0 && (
           <div className="promo-slider-outer mb-4">
@@ -266,7 +266,7 @@ const Home: React.FC<HomeProps> = ({
               >
                 {promotions.map((promo, idx) => (
                   <SwiperSlide key={promo.id}>
-                    <div className="promo-slide-inner rounded-2 overflow-hidden" style={{ aspectRatio: '21 / 9' }}>
+                    <div className="promo-slide-inner overflow-hidden" style={{ aspectRatio: '21 / 9' }}>
                       {promo.link ? (
                         <a href={promo.link} target="_blank" rel="noopener noreferrer" className="d-block w-100 h-100">
                           <img src={promo.imageUrl} alt="Promo" className="promo-slide-img" />
@@ -288,7 +288,7 @@ const Home: React.FC<HomeProps> = ({
       )}
 
       {/* ── Command Action Grid (4 Colored Cards) ── */}
-      <div className="command-actions-grid mb-4">
+      <div className={`command-actions-grid mb-4 ${!loadingPromos && promotions.length === 0 ? 'mt-3' : ''}`}>
         <div className="action-grid-card border-purple" onClick={() => onNavigateTab('earningZone')}>
           <div className="card-glare"></div>
           <div className="action-card-header">

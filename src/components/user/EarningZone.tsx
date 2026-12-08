@@ -687,7 +687,14 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
 
 
       {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: '16px' }}>
+      <div style={{
+        display: 'flex',
+        gap: '4px',
+        background: 'rgba(255, 255, 255, 0.04)',
+        borderRadius: '11px',
+        padding: '4px',
+        marginBottom: '16px',
+      }}>
         {['wheel', 'missions', 'vouchers'].map((tab) => (
           <button
             key={tab}
@@ -695,14 +702,15 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
             onClick={() => setActiveTab(tab as any)}
             style={{
               flex: 1,
-              background: 'none',
+              background: activeTab === tab ? 'rgba(250, 204, 21, 0.16)' : 'transparent',
               border: 'none',
-              borderBottom: activeTab === tab ? '2.5px solid var(--accent-color)' : '2.5px solid transparent',
-              color: activeTab === tab ? '#F1F5F9' : '#64748B',
-              padding: '10px 0',
+              borderRadius: '8px',
+              color: activeTab === tab ? '#FACC15' : '#94A3B8',
+              padding: '9px 0',
               fontSize: '0.78rem',
               fontWeight: activeTab === tab ? 700 : 500,
-              cursor: 'pointer'
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
             }}
           >
             {tab === 'wheel' && 'Lucky Spin'}
@@ -718,7 +726,16 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         <>
           {/* TAB 1: Lucky Spin Wheel */}
           {activeTab === 'wheel' && (
-            <div className="card custom-card p-4 text-center">
+            <div
+              className="p-4 text-center"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.12) 0%, transparent 56%), rgba(255, 255, 255, 0.035)',
+                border: 'none',
+                borderRadius: '16px',
+                boxShadow: '0 10px 28px rgba(0, 0, 0, 0.34)',
+              }}
+            >
               {!config.wheelEnabled ? (
                 <div className="py-4 text-secondary">
                   <i className="bi bi-slash-circle fs-1 d-block mb-2"></i>
@@ -802,9 +819,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       <div
                         key={m.id}
                         style={{
-                          background: 'rgba(255,255,255,0.015)',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          borderRadius: '8px',
+                          background: 'rgba(255,255,255,0.04)',
+                          border: 'none',
+                          borderRadius: '11px',
                           padding: '12px 14px',
                           display: 'flex',
                           flexDirection: 'column',
@@ -904,9 +921,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                     <div 
                       key={track.key}
                       style={{
-                        background: 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)',
-                        borderRadius: '12px',
+                        background: 'rgba(255,255,255,0.035)',
+                        border: 'none',
+                        borderRadius: '14px',
                         padding: '18px 16px',
                       }}
                     >
@@ -1104,15 +1121,14 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
               <style>{`
                 .voucher-premium-card {
                   position: relative;
-                  background: #1e293b;
-                  border: 1px solid rgba(255, 255, 255, 0.08);
-                  border-radius: 16px;
+                  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(15, 23, 42, 0.85) 100%);
+                  border: none;
+                  border-radius: 14px;
                   overflow: hidden;
                   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
                 }
                 .voucher-premium-card:hover {
                   transform: translateY(-2px);
-                  border-color: rgba(255, 255, 255, 0.15);
                   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
                 }
                 .v-glow-dot {

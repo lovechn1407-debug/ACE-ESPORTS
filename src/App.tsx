@@ -619,7 +619,6 @@ const PlayerApp: React.FC = () => {
           style={{
             position: 'sticky',
             top: '60px',
-            marginTop: '-10px',
             width: '100%',
             background: '#DC2626',
             color: '#FFFFFF',
@@ -675,11 +674,29 @@ const PlayerApp: React.FC = () => {
       )}
 
       {/* Main viewport */}
-      <main className="main-content" style={isBlocked ? { paddingTop: '12px' } : undefined}>
-        {/* Global Announcement Alert Banner */}
+      <main
+        className="main-content"
+        style={activeView === 'home' ? { paddingTop: 0 } : isBlocked ? { paddingTop: '12px' } : undefined}
+      >
+        {/* Flush Global Announcement Marquee Sticking Directly Above Promo Banner */}
         {settings.announcementText && activeView === 'home' && (
-          <div className="alert alert-warning py-2 px-3 small mb-3 border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
-            <i className="bi bi-megaphone-fill text-dark animate-pulse"></i>
+          <div
+            role="alert"
+            style={{
+              margin: '0 -15px',
+              width: 'calc(100% + 30px)',
+              background: 'linear-gradient(90deg, #FACC15 0%, #FBBF24 50%, #F59E0B 100%)',
+              color: '#0F172A',
+              padding: '7px 14px',
+              fontSize: '0.78rem',
+              borderRadius: 0,
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <i className="bi bi-megaphone-fill text-dark shrink-0 animate-pulse"></i>
             <Marquee className="text-dark fw-semibold m-0" scrollamount="4">
               {settings.announcementText}
             </Marquee>
