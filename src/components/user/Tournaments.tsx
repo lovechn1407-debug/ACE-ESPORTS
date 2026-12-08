@@ -1211,16 +1211,16 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             }}
                             style={{
                               position: 'relative',
-                              aspectRatio: '140 / 178',
-                              padding: '10px 6px 8px',
-                              borderRadius: '6px',
+                              aspectRatio: '132 / 169',
+                              padding: '8px 6px 8px',
+                              borderRadius: '0px',
                               backgroundColor: 'transparent',
                               backgroundImage: `url(${bannedItemCardBg})`,
                               backgroundSize: '100% 100%',
                               backgroundPosition: 'center',
                               backgroundRepeat: 'no-repeat',
                               border: 'none',
-                              boxShadow: isInfoActive ? '0 0 0 2px #EF4444' : 'none',
+                              boxShadow: isInfoActive ? '0 0 0 2px #FACC15' : 'none',
                               overflow: 'hidden',
                               display: 'flex',
                               flexDirection: 'column',
@@ -1231,16 +1231,6 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               cursor: hasDesc ? 'pointer' : 'default',
                             }}
                           >
-                            <span
-                              title="Banned"
-                              style={{
-                                position: 'absolute', top: '5px', left: '6px',
-                                color: '#DC2626', fontSize: '0.7rem', lineHeight: 1, zIndex: 2
-                              }}
-                            >
-                              <i className="bi bi-slash-circle-fill"></i>
-                            </span>
-
                             {hasDesc && (
                               <button
                                 type="button"
@@ -1251,16 +1241,17 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                   setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
                                 }}
                                 style={{
-                                  position: 'absolute', top: '4px', right: '4px', zIndex: 2,
-                                  width: '18px', height: '18px', borderRadius: '999px',
-                                  background: isInfoActive ? '#EF4444' : 'rgba(15,23,42,0.72)',
+                                  position: 'absolute', top: '5px', right: '5px', zIndex: 2,
+                                  width: '19px', height: '19px', borderRadius: '999px',
+                                  background: isInfoActive ? '#FACC15' : '#FEF08A',
                                   border: 'none',
-                                  color: '#FFFFFF',
+                                  color: '#0F172A',
                                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                  padding: 0, cursor: 'pointer', fontSize: '0.65rem'
+                                  padding: 0, cursor: 'pointer', fontSize: '0.68rem', fontWeight: 800,
+                                  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
                                 }}
                               >
-                                <i className="bi bi-info"></i>
+                                <i className="bi bi-info-lg"></i>
                               </button>
                             )}
 
@@ -1271,16 +1262,16 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              padding: '6px 4px 2px',
+                              padding: '4px 4px 2px',
                             }}>
                               <img
                                 src={item.imageUrl}
                                 alt={item.name}
                                 style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  maxWidth: '82px',
-                                  maxHeight: '82px',
+                                  width: '88%',
+                                  height: '88%',
+                                  maxWidth: '94px',
+                                  maxHeight: '94px',
                                   objectFit: 'contain',
                                 }}
                               />
@@ -1288,9 +1279,10 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
                             <div style={{
                               width: '100%',
-                              fontSize: '0.73rem',
-                              fontWeight: 800,
-                              color: '#0F172A',
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              color: '#FFFFFF',
+                              textShadow: '0 1px 4px rgba(0, 0, 0, 0.85)',
                               lineHeight: '1.15',
                               wordBreak: 'break-word',
                               overflow: 'hidden',
