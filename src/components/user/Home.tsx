@@ -519,7 +519,6 @@ const Home: React.FC<HomeProps> = ({
                       <img src={game.imageUrl} alt="" />
                     </div>
                     <span className="game-deck-title">{game.name}</span>
-                    <span className="game-deck-subtitle">{game.category?.toUpperCase() || 'ARENA'}</span>
                   </div>
                 </div>
               </div>
