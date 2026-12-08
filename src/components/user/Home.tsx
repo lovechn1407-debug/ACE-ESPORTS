@@ -379,7 +379,13 @@ const Home: React.FC<HomeProps> = ({
                 <div className="ticket-banner-section">
                   <img src={bannerUrl} alt="Banner" className="ticket-banner-image" />
                   <div className="ticket-banner-overlay"></div>
-                  {mapLabel && <span className="match-map-strip">{mapLabel}</span>}
+                  {(mapLabel || t.mode) && (
+                    <div className="match-map-strip">
+                      {mapLabel && <span>{mapLabel}</span>}
+                      {mapLabel && t.mode && <span className="match-strip-sep" />}
+                      {t.mode && <span>{t.mode}</span>}
+                    </div>
+                  )}
                   {isLive ? (
                     <span className="ticket-badge-live">LIVE</span>
                   ) : (
@@ -390,11 +396,18 @@ const Home: React.FC<HomeProps> = ({
 
                 {/* Content side */}
                 <div className="ticket-info-section">
-                  <div className="ticket-tags mb-1">
-                    {t.mode && <span className="ticket-mode-tag">{t.mode}</span>}
-                    {t.map && <span className="ticket-mode-tag">{t.map}</span>}
+                  <h5 className="ticket-title text-truncate text-white mb-1" title={t.name}>{t.name}</h5>
+                  <div className="small text-secondary mb-2" style={{ fontSize: '0.7rem' }}>
+                    <i className="bi bi-calendar-event me-1"></i>
+                    {new Date(t.startTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                   </div>
-                  <h5 className="ticket-title text-truncate text-white mb-2" title={t.name}>{t.name}</h5>
+                  {Array.isArray(t.tags) && t.tags.length > 0 && (
+                    <div className="ticket-tags mb-2">
+                      {t.tags.map((tag, idx) => (
+                        <span key={`${tag}-${idx}`} className="ticket-mode-tag">{tag}</span>
+                      ))}
+                    </div>
+                  )}
                   
                   {/* Stats Grid */}
                   <div className="ticket-stats-grid mb-2">

@@ -530,7 +530,7 @@ const AdminTournaments: React.FC = () => {
     setMaxPlayers(50);
     setMapSelection('');
     setCustomMapName('');
-    setTagsStr('Mobile, Classic');
+    setTagsStr('');
     setBannerUrl('');
     setDescription(
       '1. Hacker/Cheaters are banned.\n2. Team-up leads to disqualification.\n3. Take screenshot of your match result.'
@@ -1756,47 +1756,61 @@ const AdminTournaments: React.FC = () => {
                           'linear-gradient(to bottom, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 100%)',
                       }}
                     />
-                    {(mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim()) && (
-                      <span
+                    {((mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim()) || mode) && (
+                      <div
                         style={{
                           position: 'absolute',
                           top: 0,
                           left: 0,
-                          padding: '4px 12px 4px 10px',
-                          background: 'linear-gradient(135deg, #FEF08A 0%, #FACC15 52%, #F59E0B 100%)',
-                          color: '#0F172A',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '5px 14px 5px 11px',
+                          background: 'linear-gradient(115deg, #FEF08A 0%, #FACC15 48%, #F59E0B 100%)',
+                          color: '#090D16',
                           fontSize: '0.7rem',
                           fontWeight: 800,
                           textTransform: 'uppercase',
-                          borderBottomRightRadius: '14px',
+                          borderBottomRightRadius: '16px',
                         }}
                       >
-                        {mapSelection === CUSTOM_MAP_OPTION
+                        {(mapSelection === CUSTOM_MAP_OPTION
                           ? customMapName.trim()
-                          : mapSelection.trim()}
-                      </span>
+                          : mapSelection.trim()) && (
+                          <span>
+                            {mapSelection === CUSTOM_MAP_OPTION
+                              ? customMapName.trim()
+                              : mapSelection.trim()}
+                          </span>
+                        )}
+                        {(mapSelection === CUSTOM_MAP_OPTION
+                          ? customMapName.trim()
+                          : mapSelection.trim()) && mode && (
+                          <span
+                            style={{
+                              width: '1.5px',
+                              height: '10px',
+                              margin: '0 6px',
+                              background: 'rgba(9, 13, 22, 0.35)',
+                              display: 'inline-block',
+                            }}
+                          />
+                        )}
+                        {mode && <span>{mode}</span>}
+                      </div>
                     )}
                   </div>
                   <Card.Content className="space-y-3 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex gap-1.5">
-                        <Chip variant="soft" size="sm">
-                          {mode || 'Solo'}
-                        </Chip>
-                        <Chip variant="soft" size="sm">
-                          {tagsStr.split(',')[0]?.trim() || 'Classic'}
-                        </Chip>
-                      </div>
-                      <Chip color="warning" variant="soft" size="sm">
+                      <h3 className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-foreground">
+                        <Gamepad2 size={16} className="shrink-0 text-accent" />
+                        <span className="truncate">{name || 'Bermuda Grand Cup'}</span>
+                      </h3>
+                      <Chip color="warning" variant="soft" size="sm" className="shrink-0">
                         02d 14h 30m
                       </Chip>
                     </div>
 
-                    <div className="space-y-1">
-                      <h3 className="flex items-center gap-1.5 text-base font-semibold text-foreground">
-                        <Gamepad2 size={16} className="text-accent" />
-                        {name || 'Bermuda Grand Cup'}
-                      </h3>
+                    <div className="space-y-1.5">
                       <p className="flex items-center gap-1.5 text-xs text-muted">
                         <Calendar size={13} />
                         {startTimeStr
@@ -1806,22 +1820,35 @@ const AdminTournaments: React.FC = () => {
                           })
                           : '07/15/2026, 18:00'}
                       </p>
+                      {tagsStr.split(',').map((s) => s.trim()).filter(Boolean).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {tagsStr
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .map((tag, idx) => (
+                              <Chip key={`${tag}-${idx}`} variant="soft" size="sm">
+                                {tag}
+                              </Chip>
+                            ))}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface p-3 text-center">
-                      <div>
-                        <span className="block text-[11px] text-muted">Prize Pool</span>
-                        <strong className="inline-flex items-center gap-1 text-sm text-warning">
-                          <Trophy size={12} />₹{prizePool || 0}
+                    <div className="grid grid-cols-3 divide-x divide-dashed divide-white/15 rounded-xl bg-surface p-3 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <span className="mb-1 block text-[11px] text-muted">Prize Pool</span>
+                        <strong className="inline-flex min-h-6 items-center gap-1 text-sm text-warning">
+                          <Trophy size={13} />₹{prizePool || 0}
                         </strong>
                       </div>
-                      <div>
-                        <span className="block text-[11px] text-muted">Per Kill</span>
-                        <strong className="text-sm text-foreground">₹{perKillPrize || 0}</strong>
+                      <div className="flex flex-col items-center justify-center">
+                        <span className="mb-1 block text-[11px] text-muted">Per Kill</span>
+                        <strong className="inline-flex min-h-6 items-center text-sm text-foreground">₹{perKillPrize || 0}</strong>
                       </div>
-                      <div>
-                        <span className="block text-[11px] text-muted">Entry Fee</span>
-                        <strong className="text-sm text-accent">
+                      <div className="flex flex-col items-center justify-center">
+                        <span className="mb-1 block text-[11px] text-muted">Entry Fee</span>
+                        <strong className="inline-flex min-h-6 items-center text-sm text-accent">
                           {entryFee > 0 ? `₹${entryFee}` : 'Free'}
                         </strong>
                       </div>

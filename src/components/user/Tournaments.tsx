@@ -744,25 +744,35 @@ const Tournaments: React.FC<TournamentsProps> = ({
                   <div className="tournament-banner-section">
                     <img src={bannerUrl} alt="Tournament Banner" className="tournament-banner-image" />
                     <div className="tournament-banner-fade" />
-                    {mapLabel && <span className="match-map-strip">{mapLabel}</span>}
+                    {(mapLabel || t.mode) && (
+                      <div className="match-map-strip">
+                        {mapLabel && <span>{mapLabel}</span>}
+                        {mapLabel && t.mode && <span className="match-strip-sep" />}
+                        {t.mode && <span>{t.mode}</span>}
+                      </div>
+                    )}
                   </div>
                   
                   <div className="tournament-card-content">
                     <div className="tournament-card-header">
-                      <div className="tournament-card-tags">
-                        {t.mode && <span>{t.mode}</span>}
-                        {t.map && <span>{t.map}</span>}
-                      </div>
-                      <div className="tournament-card-timer" style={{ color: t.status === 'cancelled' ? '#EF4444' : undefined }}>{timerTxt}</div>
+                      <h3 className="tournament-card-title m-0 min-w-0 flex-grow-1">
+                        <i className="bi bi-joystick text-accent shrink-0"></i>
+                        <span className="text-truncate">{t.name}</span>
+                      </h3>
+                      <div className="tournament-card-timer shrink-0" style={{ color: t.status === 'cancelled' ? '#EF4444' : undefined }}>{timerTxt}</div>
                     </div>
                     
-                    <h3 className="tournament-card-title">
-                      <i className="bi bi-joystick text-accent"></i> {t.name}
-                    </h3>
-                    
                     <p className="small text-secondary mb-2">
-                      <i className="bi bi-calendar-event"></i> {new Date(t.startTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                      <i className="bi bi-calendar-event me-1"></i> {new Date(t.startTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                     </p>
+
+                    {Array.isArray(t.tags) && t.tags.length > 0 && (
+                      <div className="tournament-card-tags mb-2">
+                        {t.tags.map((tag, i) => (
+                          <span key={`${tag}-${i}`}>{tag}</span>
+                        ))}
+                      </div>
+                    )}
                     
                     <div className="tournament-card-info">
                       <div className="info-item">
