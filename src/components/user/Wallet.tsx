@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
 import { useBackModal, useBackSubView } from '../../hooks/useBackNav';
+import { makeSvgPlaceholder } from '../../utils/imageCache';
 
 interface Transaction {
   id: string;
@@ -917,7 +918,7 @@ const Wallet: React.FC = () => {
                   marginBottom: '16px'
                 }}>
                   <img 
-                    src={settings.qrCodeUrl || 'https://placehold.co/600x400?text=Loading+QR'} 
+                    src={settings.qrCodeUrl || makeSvgPlaceholder('Loading QR', 300, 300)} 
                     alt="Scan UPI QR Code" 
                     style={{ width: '130px', height: '130px', objectFit: 'contain' }}
                   />

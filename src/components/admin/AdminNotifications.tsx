@@ -17,6 +17,7 @@ import {
 } from '@heroui/react';
 import { Bell, Globe, History, Send, Trash2, Upload, UserCheck, X } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface NotificationLog {
   id: string;
@@ -31,8 +32,6 @@ interface UserListItem {
   displayName: string;
   email: string;
 }
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminNotifications: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -118,19 +117,8 @@ const AdminNotifications: React.FC = () => {
     fetchUsers();
   }, []);
 
-  const handleUploadImage = async (file: File): Promise<string> => {
-    const formData = new FormData();
-    formData.append('image', file);
-    const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-      method: 'POST',
-      body: formData,
-    });
-    const data = await resp.json();
-    if (data.success) {
-      return data.data.url;
-    }
-    throw new Error(data.error?.message || 'Image upload failed.');
-  };
+  const handleUploadImage = (file: File): Promise<string> =>
+    uploadImageOptimized(file, { maxDimension: 1440 });
 
   const handleSendGlobal = async (e: React.FormEvent) => {
     e.preventDefault();

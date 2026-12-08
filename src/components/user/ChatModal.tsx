@@ -4,8 +4,8 @@ import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBackModal } from '../../hooks/useBackNav';
 import { popBackStep, pushBackStep } from '../../utils/navigationHistory';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 
 interface ChatModalProps {
@@ -137,19 +137,8 @@ const formatTime = (ts: number): string => {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
-const uploadImageToImgbb = async (file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append('image', file);
-  const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-    method: 'POST',
-    body: formData
-  });
-  const data = await resp.json();
-  if (!data?.success || !data?.data?.url) {
-    throw new Error(data?.error?.message || 'Image upload failed');
-  }
-  return data.data.url as string;
-};
+const uploadImageToImgbb = (file: File): Promise<string> =>
+  uploadImageOptimized(file, { maxDimension: 1440 });
 
 const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onClose }) => {
   const { currentUser, userProfile, isAdmin } = useAuth();
@@ -731,7 +720,7 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
           <img
             src={url}
             alt={name}
-            onError={() => markImgFailed(url)}
+            onError={(e) => { if (e.currentTarget.dataset.ffExhausted === '1') markImgFailed(url); }}
           />
         ) : (
           getInitials(name)
@@ -820,7 +809,7 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
                   <img
                     src={tournamentInfo.bannerUrl}
                     alt={tournamentName}
-                    onError={() => markImgFailed(tournamentInfo.bannerUrl || '')}
+                    onError={(e) => { if (e.currentTarget.dataset.ffExhausted === '1') markImgFailed(tournamentInfo.bannerUrl || ''); }}
                   />
                 ) : (
                   <i className="bi bi-people-fill"></i>
@@ -1496,7 +1485,7 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
                     <img
                       src={tournamentInfo.bannerUrl}
                       alt={tournamentName}
-                      onError={() => markImgFailed(tournamentInfo.bannerUrl || '')}
+                      onError={(e) => { if (e.currentTarget.dataset.ffExhausted === '1') markImgFailed(tournamentInfo.bannerUrl || ''); }}
                     />
                   ) : (
                     <i className="bi bi-people-fill"></i>

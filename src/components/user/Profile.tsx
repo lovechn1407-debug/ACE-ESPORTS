@@ -6,6 +6,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useBackModal } from '../../hooks/useBackNav';
 import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
+import { preloadImages } from '../../utils/imageCache';
+import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 import profileCardBg from '../../assets/profile_card_bg.webp';
 
 interface ProfileProps {
@@ -14,8 +17,6 @@ interface ProfileProps {
   onLogout: () => void;
   onNavigateToView: (view: 'earningZone' | 'banned' | 'lanTournaments') => void;
 }
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 /** Convert "#RRGGBB" → "R, G, B" for CSS rgba() */
 const hexToRgbStr = (hex: string): string => {
@@ -60,27 +61,55 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
   // ── Fetch Libraries ──
   const fetchAvatarLibrary = async () => {
-    setAvatarLibraryLoading(true);
+    const cached = getCachedRtdb<{ id: string; url: string }[]>('profile_avatars');
+    if (cached?.length) {
+      setAvatarLibrary(cached);
+      preloadImages(cached.slice(0, 24).map((x) => x.url));
+    } else {
+      setAvatarLibraryLoading(true);
+    }
     try {
       const snap = await get(ref(db, 'uploads/avatars'));
       if (snap.exists()) {
-        setAvatarLibrary(
-          Object.entries(snap.val())
-            .map(([id, url]) => ({ id, url: url as string }))
-            .filter((item) => Boolean(item.url) && !isOtherSiteAvatarUrl(item.url))
-        );
-      } else setAvatarLibrary([]);
+        const items = Object.entries(snap.val())
+          .map(([id, url]) => ({ id, url: url as string }))
+          .filter((item) => Boolean(item.url) && !isOtherSiteAvatarUrl(item.url));
+        setAvatarLibrary(items);
+        setCachedRtdb('profile_avatars', items);
+        preloadImages(items.slice(0, 24).map((x) => x.url));
+      } else {
+        setAvatarLibrary([]);
+      }
     } catch (err) { console.error(err); }
     finally { setAvatarLibraryLoading(false); }
   };
 
   const fetchBannerLibrary = async () => {
-    setBannerLibraryLoading(true);
+    const cached = getCachedRtdb<{ id: string; url: string }[]>('profile_banners');
+    if (cached?.length) {
+      setBannerLibrary(cached);
+      preloadImages(cached.slice(0, 16).map((x) => x.url));
+    } else {
+      setBannerLibraryLoading(true);
+    }
     try {
       const snap = await get(ref(db, 'uploads/profileBanners'));
       if (snap.exists()) {
-        setBannerLibrary(Object.entries(snap.val()).map(([id, url]) => ({ id, url: url as string })));
-      } else setBannerLibrary([]);
+        const items = Object.entries(snap.val()).map(([id, url]) => ({ id, url: url as string }));
+        setBannerLibrary(items);
+        setCachedRtdb('profile_banners', items);
+        preloadImages(items.slice(0, 16).map((x) => x.url));
+      } else {
+        const fallbackSnap = await get(ref(db, 'uploads/banners'));
+        if (fallbackSnap.exists()) {
+          const items = Object.entries(fallbackSnap.val()).map(([id, url]) => ({ id, url: url as string }));
+          setBannerLibrary(items);
+          setCachedRtdb('profile_banners', items);
+          preloadImages(items.slice(0, 16).map((x) => x.url));
+        } else {
+          setBannerLibrary([]);
+        }
+      }
     } catch (err) { console.error(err); }
     finally { setBannerLibraryLoading(false); }
   };
@@ -131,17 +160,11 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     if (!file || !currentUser) return;
     avatarPickerModal.closeSilently();
     setAvatarLoading(true);
-    const formData = new FormData();
-    formData.append('image', file);
     try {
-      const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
-      const data = await resp.json();
-      if (data.success) {
-        const url = data.data.url;
-        await update(ref(db, `users/${currentUser.uid}`), { photoURL: url });
-        await updateProfile(currentUser, { photoURL: url });
-        alert('Avatar updated!');
-      } else alert('Upload failed: ' + (data.error?.message || 'Unknown error'));
+      const url = await uploadImageOptimized(file, { maxDimension: 512 });
+      await update(ref(db, `users/${currentUser.uid}`), { photoURL: url });
+      await updateProfile(currentUser, { photoURL: url });
+      alert('Avatar updated!');
     } catch (err: any) { alert('Error: ' + err.message); }
     finally { setAvatarLoading(false); if (avatarFileRef.current) avatarFileRef.current.value = ''; }
   };
@@ -152,15 +175,10 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     if (!file || !currentUser) return;
     bannerPickerModal.closeSilently();
     setBannerSaving(true);
-    const formData = new FormData();
-    formData.append('image', file);
     try {
-      const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
-      const data = await resp.json();
-      if (data.success) {
-        await update(ref(db, `users/${currentUser.uid}`), { bannerURL: data.data.url });
-        alert('Banner updated!');
-      } else alert('Upload failed: ' + (data.error?.message || 'Unknown error'));
+      const url = await uploadImageOptimized(file, { maxDimension: 1280 });
+      await update(ref(db, `users/${currentUser.uid}`), { bannerURL: url });
+      alert('Banner updated!');
     } catch (err: any) { alert('Error: ' + err.message); }
     finally { setBannerSaving(false); if (bannerFileRef.current) bannerFileRef.current.value = ''; }
   };
@@ -195,7 +213,8 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
   useEffect(() => {
     setBannerError(false);
-  }, [bannerURL]);
+    preloadImages([bannerURL, userProfile?.photoURL, (userProfile as any)?.appliedBadgeUrl]);
+  }, [bannerURL, userProfile]);
 
   return (
     <section className="section pb-3 pt-0">
@@ -223,7 +242,11 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             <img
               src={bannerURL}
               alt="Profile Banner"
-              onError={() => setBannerError(true)}
+              onError={(e) => {
+                if (e.currentTarget.dataset.ffExhausted === '1') {
+                  setBannerError(true);
+                }
+              }}
               style={{
                 position: 'absolute',
                 inset: 0,

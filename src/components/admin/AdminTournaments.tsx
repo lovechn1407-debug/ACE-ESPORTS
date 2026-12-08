@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom';
 import { ref, get, set, update, remove, runTransaction, push, serverTimestamp, onValue } from 'firebase/database';
 import { db } from '../../firebase';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
+import { makeSvgPlaceholder } from '../../utils/imageCache';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 import {
   Alert,
   Avatar,
@@ -101,6 +103,7 @@ const FfResultThumb: React.FC<{
       src={currentUrl}
       alt={alt}
       loading="lazy"
+      data-no-retry="true"
       className={className || 'h-12 w-12 object-contain'}
       onLoad={() => onWorkingUrl?.(currentUrl)}
       onError={() => {
@@ -113,8 +116,6 @@ const FfResultThumb: React.FC<{
     />
   );
 };
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const STATUS_COLOR_MAP: Record<
   Tournament['status'],
@@ -569,30 +570,19 @@ const AdminTournaments: React.FC = () => {
     if (!file) return;
     setBannerUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await resp.json();
-      if (data.success) {
-        const url = data.data.url;
-        setBannerUrl(url);
+      const url = await uploadImageOptimized(file, { maxDimension: 1440 });
+      setBannerUrl(url);
 
-        try {
-          await push(ref(db, 'uploads/banners'), url);
-          setBannerLibrary((prev) => [
-            ...prev,
-            { id: Math.random().toString(36).substr(2, 9), url },
-          ]);
-        } catch (dbErr) {
-          console.error('Failed to add uploaded banner to Match Banner Library:', dbErr);
-        }
-        setMsg({ text: 'Banner uploaded and saved to library!', type: 'success' });
-      } else {
-        throw new Error(data.error?.message || 'Failed to upload image.');
+      try {
+        await push(ref(db, 'uploads/banners'), url);
+        setBannerLibrary((prev) => [
+          ...prev,
+          { id: Math.random().toString(36).substr(2, 9), url },
+        ]);
+      } catch (dbErr) {
+        console.error('Failed to add uploaded banner to Match Banner Library:', dbErr);
       }
+      setMsg({ text: 'Banner uploaded and saved to library!', type: 'success' });
     } catch (err: any) {
       setMsg({ text: 'Upload failed: ' + err.message, type: 'danger' });
     } finally {
@@ -1592,7 +1582,7 @@ const AdminTournaments: React.FC = () => {
                   <img
                     src={
                       bannerUrl ||
-                      'https://via.placeholder.com/400x225/1E293B/94A3B8?text=Match+Banner'
+                      makeSvgPlaceholder('Match Banner')
                     }
                     alt="Tournament Banner"
                     className="h-44 w-full object-cover"

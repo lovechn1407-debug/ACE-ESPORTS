@@ -33,8 +33,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface Sector {
   id: string;
@@ -277,18 +276,7 @@ const AdminEarningZone: React.FC = () => {
 
     try {
       if (sliceType === 'custom' && sliceFile) {
-        const formData = new FormData();
-        formData.append('image', sliceFile);
-        const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-          method: 'POST',
-          body: formData,
-        });
-        const respData = await resp.json();
-        if (respData.data && respData.data.url) {
-          imageUrl = respData.data.url;
-        } else {
-          throw new Error('Image upload failed to Imgbb.');
-        }
+        imageUrl = await uploadImageOptimized(sliceFile, { maxDimension: 512 });
       }
 
       const secRef = push(ref(db, 'earningZoneConfig/wheelSectors'));

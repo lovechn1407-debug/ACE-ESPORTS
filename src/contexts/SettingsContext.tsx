@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { ref, onValue } from 'firebase/database';
 import { db } from '../firebase';
+import { getCachedRtdb, setCachedRtdb } from '../utils/rtdbCache';
+import { preloadImages } from '../utils/imageCache';
 
 export interface MaintenanceSettings {
   isActive: boolean;
@@ -61,14 +63,21 @@ interface SettingsContextProps {
 const SettingsContext = createContext<SettingsContextProps | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<AppSettings>({});
-  const [loading, setLoading] = useState(true);
+  const cachedInitial = getCachedRtdb<AppSettings>('settings', 24 * 60 * 60 * 1000);
+  const [settings, setSettings] = useState<AppSettings>(() => cachedInitial || {});
+  const [loading, setLoading] = useState(!cachedInitial);
 
   useEffect(() => {
+    if (cachedInitial) {
+      preloadImages([cachedInitial.logoUrl, cachedInitial.qrCodeUrl]);
+    }
     const settingsRef = ref(db, 'settings');
     const unsubscribe = onValue(settingsRef, (snapshot) => {
       if (snapshot.exists()) {
-        setSettings(snapshot.val());
+        const val = snapshot.val() as AppSettings;
+        setSettings(val);
+        setCachedRtdb('settings', val);
+        preloadImages([val.logoUrl, val.qrCodeUrl]);
       }
       setLoading(false);
     }, (err) => {

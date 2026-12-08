@@ -15,6 +15,9 @@ import MatchResultsModal from './MatchResultsModal';
 import type { BannedItem } from '../../utils/ffItemSearch';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 import { useBackModal } from '../../hooks/useBackNav';
+import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
+import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface TournamentsProps {
   gameId: string;
@@ -48,8 +51,6 @@ interface Tournament {
   fullResults?: any[];
 }
 
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
-
 /** Convert "#RRGGBB" → "R, G, B" for CSS rgba() */
 const hexToRgbStr = (hex: string): string => {
   const clean = (hex || '#FFFFFF').replace('#', '');
@@ -76,8 +77,10 @@ const Tournaments: React.FC<TournamentsProps> = ({
   }, [gameName, onBack]);
 
   const [activeTab, setActiveTab] = useState<'upcoming' | 'ongoing' | 'completed'>('upcoming');
-  const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loading, setLoading] = useState(true);
+  const tourneyCacheKey = `tournaments_${gameId}_${activeTab}`;
+  const cachedTourneys = getCachedRtdb<Tournament[]>(tourneyCacheKey);
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => cachedTourneys || []);
+  const [loading, setLoading] = useState(!cachedTourneys);
   const [registrationMode, setRegistrationMode] = useState<'manual' | 'api'>('manual');
 
   // Modal active objects
@@ -150,8 +153,15 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
   // Fetch tournaments + settings
   useEffect(() => {
-    const fetchData = async () => {
+    const existingCache = getCachedRtdb<Tournament[]>(tourneyCacheKey);
+    if (existingCache) {
+      setTournaments(existingCache);
+      setLoading(false);
+      preloadImages(existingCache.map((t) => t.bannerUrl));
+    } else {
       setLoading(true);
+    }
+    const fetchData = async () => {
       try {
         const [tourneysSnap, settingsSnap] = await Promise.all([
           get(ref(db, 'tournaments')),
@@ -184,8 +194,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
           });
 
           setSetTournaments(list);
+          setCachedRtdb(tourneyCacheKey, list);
+          preloadImages(list.map((t) => t.bannerUrl));
         } else {
           setSetTournaments([]);
+          setCachedRtdb(tourneyCacheKey, []);
         }
       } catch (err) {
         console.error('Error loading tournaments:', err);
@@ -581,18 +594,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
     try {
       if (evidenceFile) {
-        const formData = new FormData();
-        formData.append('image', evidenceFile);
-        const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-          method: 'POST',
-          body: formData
-        });
-        const data = await resp.json();
-        if (data.success) {
-          imageUrl = data.data.url;
-        } else {
-          throw new Error(data.error?.message || 'Evidence upload failed.');
-        }
+        imageUrl = await uploadImageOptimized(evidenceFile, { maxDimension: 1440 });
       }
 
       const leaderEntry = selectedTourney.fullResults?.find(x => x.uid === accusedPlayerUid);
@@ -709,7 +711,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                 progP = Math.min(100, (regCount / maxP) * 100);
               }
 
-              const bannerUrl = t.bannerUrl || 'https://via.placeholder.com/400x225/1E293B/94A3B8?text=16:9+Banner';
+              const bannerUrl = t.bannerUrl || makeSvgPlaceholder(t.name || 'Tournament');
 
               return (
                 <div className="tournament-card" key={t.id}>

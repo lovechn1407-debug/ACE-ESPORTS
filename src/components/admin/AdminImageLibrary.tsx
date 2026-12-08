@@ -10,8 +10,8 @@ import {
   loadFfItemCatalog,
   type FfSearchResult,
 } from '../../utils/ffItemSearch';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 const HEADPIC_SOURCE_URL =
   'https://0xme.github.io/ItemID2/?q=itemType%3ACOLLECTION%26collectionType%3AHEADPIC';
 
@@ -51,6 +51,7 @@ const CatalogAvatarTile: React.FC<CatalogAvatarTileProps> = React.memo(
           alt={item.name}
           loading="lazy"
           decoding="async"
+          data-no-retry="true"
           onLoad={() => onUrlResolved(item.itemID, activeUrl)}
           onError={() => {
             if (urlIndex + 1 < item.candidateUrls.length) {
@@ -295,19 +296,8 @@ const AdminImageLibrary: React.FC = () => {
     }
   };
 
-  const uploadToImgbb = async (file: File): Promise<string> => {
-    const formData = new FormData();
-    formData.append('image', file);
-    const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-      method: 'POST',
-      body: formData
-    });
-    const data = await resp.json();
-    if (!data.success) {
-      throw new Error(data.error?.message || 'Upload failed');
-    }
-    return data.data.url as string;
-  };
+  const uploadToImgbb = (file: File): Promise<string> =>
+    uploadImageOptimized(file, { maxDimension: 1280 });
 
   const handleUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,

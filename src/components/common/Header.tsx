@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
+import { makeSvgPlaceholder } from '../../utils/imageCache';
 
 interface HeaderProps {
   title?: string;
@@ -31,7 +32,7 @@ const Header: React.FC<HeaderProps> = ({
           </button>
         ) : (
           <img
-            src={settings.logoUrl || 'https://via.placeholder.com/40/FFFFFF/0F172A?text=G'}
+            src={settings.logoUrl || makeSvgPlaceholder(settings?.appName || 'G', 64, 64)}
             alt="Logo"
             className="header-logo"
           />

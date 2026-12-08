@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ref, get, push, set, remove, update } from 'firebase/database';
 import { db } from '../../firebase';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 import {
   Alert,
   Avatar,
@@ -53,8 +54,6 @@ interface UserItem {
   appliedBadgeColor?: string;
   photoURL?: string;
 }
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const EFFECTS: { id: BadgeEffect; label: string; desc: string }[] = [
   { id: 'light-sweep', label: 'Light Sweep', desc: 'A bright beam sweeps across the badge' },
@@ -179,29 +178,19 @@ const AdminBadges: React.FC = () => {
     }
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('image', badgeFile);
-      const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-        method: 'POST',
-        body: formData,
+      const uploadedUrl = await uploadImageOptimized(badgeFile, { maxDimension: 512 });
+      const newBadgeRef = push(ref(db, 'uploads/badges'));
+      await set(newBadgeRef, {
+        name: badgeName.trim(),
+        imageUrl: uploadedUrl,
+        effect: 'light-sweep',
+        effectColor: '#FFFFFF',
       });
-      const data = await resp.json();
-      if (data.success) {
-        const newBadgeRef = push(ref(db, 'uploads/badges'));
-        await set(newBadgeRef, {
-          name: badgeName.trim(),
-          imageUrl: data.data.url,
-          effect: 'light-sweep',
-          effectColor: '#FFFFFF',
-        });
-        setBadgeName('');
-        setBadgeFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-        setFeedback({ status: 'success', text: 'Badge created successfully!' });
-        await fetchBadgesAndUsers();
-      } else {
-        throw new Error(data.error?.message || 'Upload failed');
-      }
+      setBadgeName('');
+      setBadgeFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setFeedback({ status: 'success', text: 'Badge created successfully!' });
+      await fetchBadgesAndUsers();
     } catch (err: any) {
       setFeedback({ status: 'danger', text: 'Error: ' + err.message });
     } finally {

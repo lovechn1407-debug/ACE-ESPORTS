@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { ref, get, set, update, push, runTransaction, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { preloadImages } from '../../utils/imageCache';
 
 interface EarningZoneProps {
   onBack?: () => void;
@@ -113,7 +114,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         });
 
         if (val.wheelSectors) {
-          setSectors(Object.entries(val.wheelSectors).map(([id, s]: any) => ({ id, ...s })));
+          const loadedSectors = Object.entries(val.wheelSectors).map(([id, s]: any) => ({ id, ...s }));
+          setSectors(loadedSectors);
+          preloadImages(loadedSectors.map((s: any) => s.imageUrl));
         }
 
         if (val.milestones) {

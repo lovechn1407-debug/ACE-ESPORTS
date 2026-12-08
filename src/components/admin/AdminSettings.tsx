@@ -35,6 +35,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface Coupon {
   code: string;
@@ -45,8 +46,6 @@ interface Coupon {
   timesUsed: number;
   status: 'active' | 'inactive';
 }
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminSettings: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -155,19 +154,8 @@ const AdminSettings: React.FC = () => {
 
     try {
       if (qrCodeFile) {
-        const formData = new FormData();
-        formData.append('image', qrCodeFile);
-        const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-          method: 'POST',
-          body: formData,
-        });
-        const data = await resp.json();
-        if (data.success) {
-          finalQrUrl = data.data.url;
-          setQrCodeUrl(finalQrUrl);
-        } else {
-          throw new Error(data.error?.message || 'Failed to upload QR Code.');
-        }
+        finalQrUrl = await uploadImageOptimized(qrCodeFile, { maxDimension: 900 });
+        setQrCodeUrl(finalQrUrl);
       }
 
       const settingsData = {

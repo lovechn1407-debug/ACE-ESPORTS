@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { isBanActive } from '../../utils/banStatus';
+import { preloadImages } from '../../utils/imageCache';
+import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 
 interface BannedPlayer {
   uid: string;
@@ -28,11 +30,15 @@ interface BannedPlayersProps {
 }
 
 const BannedPlayers: React.FC<BannedPlayersProps> = ({ onBack }) => {
-  const [players, setPlayers] = useState<BannedPlayer[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedPlayers = getCachedRtdb<BannedPlayer[]>('banned_players');
+  const [players, setPlayers] = useState<BannedPlayer[]>(() => cachedPlayers || []);
+  const [loading, setLoading] = useState(!cachedPlayers);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
+    if (cachedPlayers?.length) {
+      preloadImages(cachedPlayers.slice(0, 24).flatMap((p) => [p.photoURL, p.appliedBadgeUrl]));
+    }
     const fetchBannedPlayers = async () => {
       try {
         const snap = await get(ref(db, 'users'));
@@ -54,6 +60,8 @@ const BannedPlayers: React.FC<BannedPlayersProps> = ({ onBack }) => {
           });
         }
         setPlayers(list);
+        setCachedRtdb('banned_players', list);
+        preloadImages(list.slice(0, 24).flatMap((p) => [p.photoURL, p.appliedBadgeUrl]));
       } catch (err) {
         console.error('Error fetching banned players:', err);
       } finally {

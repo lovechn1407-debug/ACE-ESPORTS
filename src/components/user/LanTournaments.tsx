@@ -5,8 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
 import { useBackSubView } from '../../hooks/useBackNav';
 import { invalidateBackStep, popBackStep, pushBackStep } from '../../utils/navigationHistory';
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface LanTournamentsProps {
   onBack: () => void;
@@ -65,19 +64,8 @@ const TEAM_MAX_MEMBERS: Record<string, number> = {
   Squad: 4
 };
 
-const uploadToImgbb = async (file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append('image', file);
-  const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-    method: 'POST',
-    body: formData
-  });
-  const data = await resp.json();
-  if (!data?.success || !data?.data?.url) {
-    throw new Error(data?.error?.message || 'Image upload failed');
-  }
-  return data.data.url as string;
-};
+const uploadToImgbb = (file: File): Promise<string> =>
+  uploadImageOptimized(file, { maxDimension: 1280 });
 
 const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
   const { currentUser, userProfile, isAdmin } = useAuth();

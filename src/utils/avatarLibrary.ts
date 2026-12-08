@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { get, ref } from 'firebase/database';
 import { db } from '../firebase';
 import { getAllHeadpicAvatars, isOtherSiteAvatarUrl, loadFfItemCatalog } from './ffItemSearch';
+import { preloadImages } from './imageCache';
+import { getCachedRtdb, setCachedRtdb } from './rtdbCache';
 
 let cachedLibraryUrls: string[] | null = null;
 let pendingLibraryFetch: Promise<string[]> | null = null;
@@ -18,6 +20,12 @@ export async function fetchImageLibraryAvatars(): Promise<string[]> {
   if (cachedLibraryUrls && cachedLibraryUrls.length > 0) {
     return cachedLibraryUrls;
   }
+  const diskCached = getCachedRtdb<string[]>('uploads_avatars', 60 * 60 * 1000);
+  if (diskCached && diskCached.length > 0) {
+    cachedLibraryUrls = diskCached;
+    preloadImages(diskCached.slice(0, 20));
+    return diskCached;
+  }
   if (pendingLibraryFetch) return pendingLibraryFetch;
 
   pendingLibraryFetch = (async () => {
@@ -29,6 +37,8 @@ export async function fetchImageLibraryAvatars(): Promise<string[]> {
           .filter((url) => Boolean(url) && !isOtherSiteAvatarUrl(url));
         if (urls.length > 0) {
           cachedLibraryUrls = urls;
+          setCachedRtdb('uploads_avatars', urls);
+          preloadImages(urls.slice(0, 20));
           return urls;
         }
       }
@@ -44,6 +54,8 @@ export async function fetchImageLibraryAvatars(): Promise<string[]> {
         .filter(Boolean);
       if (headpics.length > 0) {
         cachedLibraryUrls = headpics;
+        setCachedRtdb('uploads_avatars', headpics);
+        preloadImages(headpics.slice(0, 20));
         return headpics;
       }
     } catch (err) {

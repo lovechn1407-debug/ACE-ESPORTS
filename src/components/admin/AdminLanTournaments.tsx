@@ -47,8 +47,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface LanMatch {
   id: string;
@@ -374,15 +373,8 @@ const AdminLanTournaments: React.FC = () => {
     if (!file) return;
     setUploadingBanner(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await resp.json();
-      if (!data.success) throw new Error(data.error?.message || 'Upload failed');
-      setTImageUrl(data.data.url);
+      const uploadedUrl = await uploadImageOptimized(file, { maxDimension: 1440 });
+      setTImageUrl(uploadedUrl);
     } catch (err: any) {
       showBanner('Banner upload failed: ' + err.message, 'danger');
     } finally {

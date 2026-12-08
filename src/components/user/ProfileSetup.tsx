@@ -4,6 +4,7 @@ import { rawRef } from '../../firebase-database-wrapper';
 import { db, auth } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { makeSvgPlaceholder } from '../../utils/imageCache';
 import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
 
 interface ProfileSetupProps {
@@ -294,7 +295,7 @@ const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSetupComplete }) => {
       <header className="w-100 d-flex align-items-center py-3 px-4 border-bottom text-start" style={{ background: 'rgba(15, 11, 28, 0.4)', backdropFilter: 'blur(10px)', borderColor: 'rgba(255, 255, 255, 0.05)' }}>
         <div className="d-flex align-items-center gap-3">
           <img 
-            src={settings.logoUrl || 'https://via.placeholder.com/40/FFFFFF/0F172A?text=Logo'} 
+            src={settings.logoUrl || makeSvgPlaceholder(settings.appName || 'L', 64, 64)} 
             alt="Logo" 
             style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '0px' }} 
           />

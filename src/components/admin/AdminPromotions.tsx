@@ -16,14 +16,13 @@ import {
 } from '@heroui/react';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface Promotion {
   id: string;
   imageUrl: string;
   link?: string;
 }
-
-const IMGBB_API_KEY = '17524c13e2cca244c03f6ad0db42e5e0';
 
 const AdminPromotions: React.FC = () => {
   const { canControl } = useAdminPermissions();
@@ -110,18 +109,7 @@ const AdminPromotions: React.FC = () => {
 
     try {
       if (imageFile) {
-        const formData = new FormData();
-        formData.append('image', imageFile);
-        const resp = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-          method: 'POST',
-          body: formData
-        });
-        const data = await resp.json();
-        if (data.success) {
-          finalUrl = data.data.url;
-        } else {
-          throw new Error(data.error?.message || 'ImgBB upload failed.');
-        }
+        finalUrl = await uploadImageOptimized(imageFile, { maxDimension: 1440 });
       }
 
       const promoData: any = {

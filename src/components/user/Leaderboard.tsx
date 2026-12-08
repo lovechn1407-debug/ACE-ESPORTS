@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
+import { preloadImages } from '../../utils/imageCache';
+import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 
 interface LeaderboardUser {
   uid: string;
@@ -23,10 +25,19 @@ const hexToRgbStr = (hex: string): string => {
 };
 
 const Leaderboard: React.FC = () => {
-  const [list, setList] = useState<LeaderboardUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialList = getCachedRtdb<LeaderboardUser[]>('leaderboard_top100');
+  const [list, setList] = useState<LeaderboardUser[]>(() => initialList || []);
+  const [loading, setLoading] = useState(!initialList);
 
   useEffect(() => {
+    if (initialList?.length) {
+      preloadImages([
+        '/images/rank_first.webp',
+        '/images/rank_second.webp',
+        '/images/rank_third.webp',
+        ...initialList.slice(0, 20).flatMap((u) => [u.photoURL, u.appliedBadgeUrl]),
+      ]);
+    }
     const fetchLeaderboard = async () => {
       try {
         const snapshot = await get(ref(db, 'users'));
@@ -47,7 +58,15 @@ const Leaderboard: React.FC = () => {
             }
           });
           users.sort((a, b) => a.leaderboardRank - b.leaderboardRank);
-          setList(users.slice(0, 100));
+          const sliced = users.slice(0, 100);
+          setList(sliced);
+          setCachedRtdb('leaderboard_top100', sliced);
+          preloadImages([
+            '/images/rank_first.webp',
+            '/images/rank_second.webp',
+            '/images/rank_third.webp',
+            ...sliced.slice(0, 20).flatMap((u) => [u.photoURL, u.appliedBadgeUrl]),
+          ]);
         }
       } catch (err) {
         console.error('Error fetching leaderboard:', err);

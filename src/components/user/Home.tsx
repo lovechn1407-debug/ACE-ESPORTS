@@ -3,6 +3,8 @@ import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
+import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
+import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -61,12 +63,16 @@ const Home: React.FC<HomeProps> = ({
 }) => {
   const { userProfile, isAdmin } = useAuth();
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
-  const [promotions, setPromotions] = useState<Promotion[]>([]);
-  const [games, setGames] = useState<Game[]>([]);
-  const [myContests, setMyContests] = useState<Tournament[]>([]);
-  const [loadingPromos, setLoadingPromos] = useState(true);
-  const [loadingGames, setLoadingGames] = useState(true);
-  const [loadingContests, setLoadingContests] = useState(true);
+  const initialPromos = getCachedRtdb<Promotion[]>('home_promotions');
+  const initialGames = getCachedRtdb<Game[]>('home_games');
+  const initialContests = getCachedRtdb<Tournament[]>('home_contests');
+
+  const [promotions, setPromotions] = useState<Promotion[]>(() => initialPromos || []);
+  const [games, setGames] = useState<Game[]>(() => initialGames || []);
+  const [myContests, setMyContests] = useState<Tournament[]>(() => initialContests || []);
+  const [loadingPromos, setLoadingPromos] = useState(!initialPromos);
+  const [loadingGames, setLoadingGames] = useState(!initialGames);
+  const [loadingContests, setLoadingContests] = useState(!initialContests);
   const swiperRef = useRef<SwiperType | null>(null);
 
   // Filter category tab
@@ -74,6 +80,9 @@ const Home: React.FC<HomeProps> = ({
 
   // Fetch Promotions
   useEffect(() => {
+    if (initialPromos?.length) {
+      preloadImages(initialPromos.map((p) => p.imageUrl));
+    }
     const fetchPromos = async () => {
       try {
         const promoRef = ref(db, 'promotions');
@@ -85,6 +94,11 @@ const Home: React.FC<HomeProps> = ({
             ...val
           })).filter(p => p.imageUrl);
           setPromotions(list);
+          setCachedRtdb('home_promotions', list);
+          preloadImages(list.map((p) => p.imageUrl));
+        } else {
+          setPromotions([]);
+          setCachedRtdb('home_promotions', []);
         }
       } catch (err) {
         console.error('Error loading promotions:', err);
@@ -97,6 +111,9 @@ const Home: React.FC<HomeProps> = ({
 
   // Fetch Games and auto-assign mock categories for classification filtering
   useEffect(() => {
+    if (initialGames?.length) {
+      preloadImages(initialGames.map((g) => g.imageUrl));
+    }
     const fetchGames = async () => {
       try {
         const gamesRef = ref(db, 'games');
@@ -118,6 +135,11 @@ const Home: React.FC<HomeProps> = ({
             } as Game;
           }).sort((a, b) => (a.order || 0) - (b.order || 0));
           setGames(list);
+          setCachedRtdb('home_games', list);
+          preloadImages(list.map((g) => g.imageUrl));
+        } else {
+          setGames([]);
+          setCachedRtdb('home_games', []);
         }
       } catch (err) {
         console.error('Error loading games:', err);
@@ -133,6 +155,7 @@ const Home: React.FC<HomeProps> = ({
     const fetchMyContests = async () => {
       if (!userProfile?.joinedTournaments) {
         setMyContests([]);
+        setCachedRtdb('home_contests', []);
         setLoadingContests(false);
         return;
       }
@@ -152,6 +175,8 @@ const Home: React.FC<HomeProps> = ({
         
         list.sort((a, b) => a.startTime - b.startTime);
         setMyContests(list);
+        setCachedRtdb('home_contests', list);
+        preloadImages(list.map((t) => t.bannerUrl));
       } catch (err) {
         console.error('Error loading joined contests:', err);
       } finally {
@@ -309,7 +334,7 @@ const Home: React.FC<HomeProps> = ({
               isLive = true;
             } else if (t.status === 'completed' || t.status === 'result') timerTxt = 'ENDED';
 
-            const bannerUrl = t.bannerUrl || 'https://via.placeholder.com/400x225/1E293B/94A3B8?text=Match';
+            const bannerUrl = t.bannerUrl || makeSvgPlaceholder(t.name || 'Match');
 
             return (
               <div className="ticket-match-card" key={t.id}>
