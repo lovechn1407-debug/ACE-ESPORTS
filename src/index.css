@@ -610,42 +610,44 @@ body.header-style-gradient .app-header {
   margin: 0 auto;
   height: 64px;
   border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(6, 9, 15, 0.28) 28%,
-    rgba(2, 4, 9, 0.4) 100%
-  );
-  backdrop-filter: blur(8px) saturate(145%) brightness(0.92);
-  -webkit-backdrop-filter: blur(8px) saturate(145%) brightness(0.92);
+  background: transparent;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 30px rgba(0, 0, 0, 0.42),
-    0 3px 10px rgba(0, 0, 0, 0.24);
   z-index: 1020;
   padding: 5px 8px;
-  transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
     transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.26s ease;
-  will-change: transform, opacity;
+}
+
+.bottom-nav-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(0, 0, 0, 0.24) 24%,
+    rgba(0, 0, 0, 0.34) 100%
+  );
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 30px rgba(0, 0, 0, 0.42),
+    0 3px 10px rgba(0, 0, 0, 0.24);
 }
 
 body.footer-style-glass .bottom-nav,
 body.footer-style-floating .bottom-nav,
 body.footer-style-gradient .bottom-nav {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(6, 9, 15, 0.28) 28%,
-    rgba(2, 4, 9, 0.4) 100%
-  );
+  background: transparent;
 }
 
 .bottom-nav.is-minimized {
@@ -664,14 +666,14 @@ body.footer-style-gradient .bottom-nav {
   background: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.1) 0%,
-    rgba(6, 9, 15, 0.3) 28%,
-    rgba(2, 4, 9, 0.42) 100%
+    rgba(0, 0, 0, 0.26) 24%,
+    rgba(0, 0, 0, 0.38) 100%
   );
-  backdrop-filter: blur(8px) saturate(145%) brightness(0.92);
-  -webkit-backdrop-filter: blur(8px) saturate(145%) brightness(0.92);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08),
     0 10px 24px rgba(0, 0, 0, 0.44),
     0 3px 10px rgba(0, 0, 0, 0.26);
@@ -684,16 +686,18 @@ body.footer-style-gradient .bottom-nav {
   z-index: 1021;
   transform: translate3d(0, 22px, 0) scale(0.72);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transition:
     transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.24s ease;
-  will-change: transform, opacity;
+    opacity 0.24s ease,
+    visibility 0.24s ease;
 }
 
 .bottom-nav-circle.is-visible {
   transform: translate3d(0, 0, 0) scale(1);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -703,6 +707,7 @@ body.footer-style-gradient .bottom-nav {
 
 .nav-item {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;

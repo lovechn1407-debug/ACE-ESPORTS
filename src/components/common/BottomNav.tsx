@@ -166,6 +166,10 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeSection, onSelectSection })
         type="button"
         className={`bottom-nav-circle ${isMinimized ? 'is-visible' : ''}`}
         onClick={handleRestoreNav}
+        style={{
+          backdropFilter: 'blur(10px) saturate(130%)',
+          WebkitBackdropFilter: 'blur(10px) saturate(130%)',
+        }}
         aria-label={`Show navigation (${activeMeta.label})`}
         title={`Open menu (${activeMeta.label})`}
       >
@@ -173,6 +177,14 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeSection, onSelectSection })
       </button>
 
       <nav className={`bottom-nav ${isMinimized ? 'is-minimized' : ''}`}>
+        <div
+          className="bottom-nav-glass"
+          aria-hidden="true"
+          style={{
+            backdropFilter: 'blur(10px) saturate(130%)',
+            WebkitBackdropFilter: 'blur(10px) saturate(130%)',
+          }}
+        />
         <button 
           className={`nav-item ${activeSection === 'home-section' ? 'active' : ''}`}
           onClick={() => onSelectSection('home-section')}
