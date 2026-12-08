@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isBanActive } from '../../utils/banStatus';
 import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
+import StripMarqueeText from '../common/StripMarqueeText';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -379,11 +380,14 @@ const Home: React.FC<HomeProps> = ({
                 <div className="ticket-banner-section">
                   <img src={bannerUrl} alt="Banner" className="ticket-banner-image" />
                   <div className="ticket-banner-overlay"></div>
-                  {(mapLabel || t.mode) && (
+                  {mapLabel && (
                     <div className="match-map-strip">
-                      {mapLabel && <span>{mapLabel}</span>}
-                      {mapLabel && t.mode && <span className="match-strip-sep" />}
-                      {t.mode && <span>{t.mode}</span>}
+                      <StripMarqueeText text={mapLabel} />
+                    </div>
+                  )}
+                  {t.mode && (
+                    <div className="match-mode-strip">
+                      <StripMarqueeText text={t.mode} />
                     </div>
                   )}
                   {isLive ? (
@@ -396,6 +400,9 @@ const Home: React.FC<HomeProps> = ({
 
                 {/* Content side */}
                 <div className="ticket-info-section">
+                  <div className="tournament-content-reflection" aria-hidden="true">
+                    <img src={bannerUrl} alt="" />
+                  </div>
                   <h5 className="ticket-title text-truncate text-white mb-1" title={t.name}>{t.name}</h5>
                   <div className="small text-secondary mb-2" style={{ fontSize: '0.7rem' }}>
                     <i className="bi bi-calendar-event me-1"></i>
@@ -413,7 +420,7 @@ const Home: React.FC<HomeProps> = ({
                   <div className="ticket-stats-grid mb-2">
                     <div>
                       <small className="label">Pool</small>
-                      <strong className="value text-accent">₹{t.prizePool}</strong>
+                      <strong className="value prize-pool-sweep">₹{t.prizePool}</strong>
                     </div>
                     <div>
                       <small className="label">Per Kill</small>

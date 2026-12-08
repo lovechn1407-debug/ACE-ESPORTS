@@ -1187,12 +1187,12 @@ const AdminTournaments: React.FC = () => {
                       </TextField>
                     ) : (
                       <TextField fullWidth>
-                        <Label>Tags (comma-separated)</Label>
+                        <Label>Custom Tags (comma-separated)</Label>
                         <Input
                           variant="secondary"
                           value={tagsStr}
                           onChange={(e) => setTagsStr(e.target.value)}
-                          placeholder="e.g. Mobile, Classic"
+                          placeholder="Optional custom tags"
                         />
                       </TextField>
                     )}
@@ -1200,12 +1200,12 @@ const AdminTournaments: React.FC = () => {
 
                   {mapSelection === CUSTOM_MAP_OPTION && (
                     <TextField fullWidth>
-                      <Label>Tags (comma-separated)</Label>
+                      <Label>Custom Tags (comma-separated)</Label>
                       <Input
                         variant="secondary"
                         value={tagsStr}
                         onChange={(e) => setTagsStr(e.target.value)}
-                        placeholder="e.g. Mobile, Classic"
+                        placeholder="Optional custom tags"
                       />
                     </TextField>
                   )}
@@ -1756,15 +1756,18 @@ const AdminTournaments: React.FC = () => {
                           'linear-gradient(to bottom, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 100%)',
                       }}
                     />
-                    {((mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim()) || mode) && (
+                    {(mapSelection === CUSTOM_MAP_OPTION ? customMapName.trim() : mapSelection.trim()) && (
                       <div
                         style={{
                           position: 'absolute',
                           top: 0,
                           left: 0,
-                          display: 'inline-flex',
+                          width: '116px',
+                          height: '27px',
+                          display: 'flex',
                           alignItems: 'center',
-                          padding: '5px 14px 5px 11px',
+                          justifyContent: 'center',
+                          padding: '0 12px',
                           background: 'linear-gradient(115deg, #FEF08A 0%, #FACC15 48%, #F59E0B 100%)',
                           color: '#090D16',
                           fontSize: '0.7rem',
@@ -1773,34 +1776,62 @@ const AdminTournaments: React.FC = () => {
                           borderBottomRightRadius: '16px',
                         }}
                       >
-                        {(mapSelection === CUSTOM_MAP_OPTION
-                          ? customMapName.trim()
-                          : mapSelection.trim()) && (
-                          <span>
-                            {mapSelection === CUSTOM_MAP_OPTION
-                              ? customMapName.trim()
-                              : mapSelection.trim()}
-                          </span>
-                        )}
-                        {(mapSelection === CUSTOM_MAP_OPTION
-                          ? customMapName.trim()
-                          : mapSelection.trim()) && mode && (
-                          <span
-                            style={{
-                              width: '1.5px',
-                              height: '10px',
-                              margin: '0 6px',
-                              background: 'rgba(9, 13, 22, 0.35)',
-                              display: 'inline-block',
-                            }}
-                          />
-                        )}
-                        {mode && <span>{mode}</span>}
+                        <span className="truncate">
+                          {mapSelection === CUSTOM_MAP_OPTION
+                            ? customMapName.trim()
+                            : mapSelection.trim()}
+                        </span>
+                      </div>
+                    )}
+                    {mode && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          right: 0,
+                          width: '116px',
+                          height: '27px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '0 12px',
+                          background: 'linear-gradient(245deg, #FEF08A 0%, #FACC15 48%, #F59E0B 100%)',
+                          color: '#090D16',
+                          fontSize: '0.7rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          borderBottomLeftRadius: '16px',
+                        }}
+                      >
+                        <span className="truncate">{mode}</span>
                       </div>
                     )}
                   </div>
-                  <Card.Content className="space-y-3 p-4">
-                    <div className="flex items-center justify-between gap-2">
+                  <Card.Content className="relative space-y-3 overflow-hidden p-4 pt-1">
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        overflow: 'hidden',
+                        pointerEvents: 'none',
+                        zIndex: 0,
+                      }}
+                    >
+                      <img
+                        src={bannerUrl || makeSvgPlaceholder('Match Banner')}
+                        alt=""
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          transform: 'scaleY(-1) scale(1.16)',
+                          filter: 'blur(18px)',
+                          opacity: 0.16,
+                        }}
+                      />
+                    </div>
+                    <div className="relative z-10 flex items-center justify-between gap-2">
                       <h3 className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-foreground">
                         <Gamepad2 size={16} className="shrink-0 text-accent" />
                         <span className="truncate">{name || 'Bermuda Grand Cup'}</span>

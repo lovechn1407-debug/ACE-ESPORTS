@@ -18,6 +18,7 @@ import { useBackModal } from '../../hooks/useBackNav';
 import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import StripMarqueeText from '../common/StripMarqueeText';
 
 interface TournamentsProps {
   gameId: string;
@@ -744,16 +745,22 @@ const Tournaments: React.FC<TournamentsProps> = ({
                   <div className="tournament-banner-section">
                     <img src={bannerUrl} alt="Tournament Banner" className="tournament-banner-image" />
                     <div className="tournament-banner-fade" />
-                    {(mapLabel || t.mode) && (
+                    {mapLabel && (
                       <div className="match-map-strip">
-                        {mapLabel && <span>{mapLabel}</span>}
-                        {mapLabel && t.mode && <span className="match-strip-sep" />}
-                        {t.mode && <span>{t.mode}</span>}
+                        <StripMarqueeText text={mapLabel} />
+                      </div>
+                    )}
+                    {t.mode && (
+                      <div className="match-mode-strip">
+                        <StripMarqueeText text={t.mode} />
                       </div>
                     )}
                   </div>
                   
                   <div className="tournament-card-content">
+                    <div className="tournament-content-reflection" aria-hidden="true">
+                      <img src={bannerUrl} alt="" />
+                    </div>
                     <div className="tournament-card-header">
                       <h3 className="tournament-card-title m-0 min-w-0 flex-grow-1">
                         <i className="bi bi-joystick text-accent shrink-0"></i>
@@ -777,7 +784,10 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <div className="tournament-card-info">
                       <div className="info-item">
                         <span>Prize Pool</span>
-                        <strong><i className="bi bi-trophy-fill text-accent prize-icon"></i> ₹{t.prizePool}</strong>
+                        <strong>
+                          <i className="bi bi-trophy-fill text-accent prize-icon"></i>
+                          <span className="prize-pool-sweep">₹{t.prizePool}</span>
+                        </strong>
                       </div>
                       <div className="info-item">
                         <span>Per Kill</span>
