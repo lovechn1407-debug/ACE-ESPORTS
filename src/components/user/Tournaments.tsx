@@ -19,7 +19,6 @@ import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import StripMarqueeText from '../common/StripMarqueeText';
-import bannedItemCardBg from '../../assets/banned_item_card_bg.png';
 
 interface TournamentsProps {
   gameId: string;
@@ -1212,13 +1211,9 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             style={{
                               position: 'relative',
                               aspectRatio: '132 / 169',
-                              padding: '8px 6px 8px',
-                              borderRadius: '0px',
-                              backgroundColor: 'transparent',
-                              backgroundImage: `url(${bannedItemCardBg})`,
-                              backgroundSize: '100% 100%',
-                              backgroundPosition: 'center',
-                              backgroundRepeat: 'no-repeat',
+                              padding: '8px 6px 9px',
+                              borderRadius: '10px',
+                              background: isInfoActive ? 'rgba(239,68,68,0.16)' : 'rgba(239,68,68,0.08)',
                               border: 'none',
                               boxShadow: isInfoActive ? '0 0 0 2px #FACC15' : 'none',
                               overflow: 'hidden',
