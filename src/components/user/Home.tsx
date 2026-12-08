@@ -515,6 +515,9 @@ const Home: React.FC<HomeProps> = ({
                     </div>
                   </div>
                   <div className="game-deck-info">
+                    <div className="tournament-content-reflection" aria-hidden="true">
+                      <img src={game.imageUrl} alt="" />
+                    </div>
                     <span className="game-deck-title">{game.name}</span>
                     <span className="game-deck-subtitle">{game.category?.toUpperCase() || 'ARENA'}</span>
                   </div>
