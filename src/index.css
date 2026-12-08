@@ -3724,13 +3724,12 @@ button.profile-clean-row:active {
   letter-spacing: 0.4px;
 }
 
-/* Colored Card Cross-Grid Ambient Gradient Variants (Borderless) */
+/* Colored Card Directional Gradient Variants (Right-Box Color Flows Into Right Side of Left Boxes) */
 .action-grid-card.border-purple {
   background:
-    radial-gradient(circle at 18% 22%, rgba(168, 85, 247, 0.24) 0%, transparent 62%),
-    radial-gradient(circle at 105% 45%, rgba(16, 185, 129, 0.14) 0%, transparent 56%),
-    radial-gradient(circle at 50% 112%, rgba(59, 130, 246, 0.11) 0%, transparent 52%),
-    linear-gradient(135deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.94) 100%);
+    radial-gradient(circle at 18% 45%, rgba(168, 85, 247, 0.24) 0%, transparent 60%),
+    radial-gradient(circle at 104% 50%, rgba(16, 185, 129, 0.2) 0%, transparent 56%),
+    linear-gradient(135deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
 }
 .action-grid-card.border-purple:hover { box-shadow: 0 10px 24px rgba(168, 85, 247, 0.2); }
 .action-grid-card.border-purple .action-card-header { color: #c084fc; }
@@ -3738,40 +3737,33 @@ button.profile-clean-row:active {
 
 .action-grid-card.border-green {
   background:
-    radial-gradient(circle at 82% 22%, rgba(16, 185, 129, 0.24) 0%, transparent 62%),
-    radial-gradient(circle at -5% 45%, rgba(168, 85, 247, 0.14) 0%, transparent 56%),
-    radial-gradient(circle at 50% 112%, rgba(249, 115, 22, 0.11) 0%, transparent 52%),
-    linear-gradient(225deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.94) 100%);
+    radial-gradient(circle at 14% 50%, rgba(16, 185, 129, 0.24) 0%, transparent 64%),
+    linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(24, 33, 51, 0.88) 55%, rgba(15, 23, 42, 0.95) 100%);
 }
 .action-grid-card.border-green:hover { box-shadow: 0 10px 24px rgba(16, 185, 129, 0.2); }
 .action-grid-card.border-green .action-card-header { color: #34d399; }
 
 .action-grid-card.border-blue {
   background:
-    radial-gradient(circle at 18% 78%, rgba(59, 130, 246, 0.24) 0%, transparent 62%),
-    radial-gradient(circle at 105% 55%, rgba(249, 115, 22, 0.14) 0%, transparent 56%),
-    radial-gradient(circle at 50% -12%, rgba(168, 85, 247, 0.11) 0%, transparent 52%),
-    linear-gradient(45deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.94) 100%);
+    radial-gradient(circle at 18% 55%, rgba(59, 130, 246, 0.24) 0%, transparent 60%),
+    radial-gradient(circle at 104% 50%, rgba(249, 115, 22, 0.2) 0%, transparent 56%),
+    linear-gradient(45deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
 }
 .action-grid-card.border-blue:hover { box-shadow: 0 10px 24px rgba(59, 130, 246, 0.2); }
 .action-grid-card.border-blue .action-card-header { color: #60a5fa; }
 
 .action-grid-card.border-orange {
   background:
-    radial-gradient(circle at 82% 78%, rgba(249, 115, 22, 0.24) 0%, transparent 62%),
-    radial-gradient(circle at -5% 55%, rgba(59, 130, 246, 0.14) 0%, transparent 56%),
-    radial-gradient(circle at 50% -12%, rgba(16, 185, 129, 0.11) 0%, transparent 52%),
-    linear-gradient(315deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.94) 100%);
+    radial-gradient(circle at 14% 50%, rgba(249, 115, 22, 0.24) 0%, transparent 64%),
+    linear-gradient(90deg, rgba(249, 115, 22, 0.14) 0%, rgba(24, 33, 51, 0.88) 55%, rgba(15, 23, 42, 0.95) 100%);
 }
 .action-grid-card.border-orange:hover { box-shadow: 0 10px 24px rgba(249, 115, 22, 0.2); }
 .action-grid-card.border-orange .action-card-header { color: #fb923c; }
 
 .action-grid-card.border-danger {
   background:
-    radial-gradient(circle at 82% 22%, rgba(239, 68, 68, 0.24) 0%, transparent 62%),
-    radial-gradient(circle at -5% 45%, rgba(168, 85, 247, 0.12) 0%, transparent 56%),
-    radial-gradient(circle at 50% 112%, rgba(249, 115, 22, 0.1) 0%, transparent 52%),
-    linear-gradient(225deg, rgba(24, 33, 51, 0.9) 0%, rgba(15, 23, 42, 0.94) 100%);
+    radial-gradient(circle at 14% 50%, rgba(239, 68, 68, 0.24) 0%, transparent 64%),
+    linear-gradient(90deg, rgba(239, 68, 68, 0.14) 0%, rgba(24, 33, 51, 0.88) 55%, rgba(15, 23, 42, 0.95) 100%);
 }
 .action-grid-card.border-danger .action-card-header { color: #f87171; }
 
