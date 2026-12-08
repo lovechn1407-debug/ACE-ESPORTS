@@ -932,141 +932,285 @@ const PlayerApp: React.FC = () => {
       {isBlocked && showBannedPopup && (
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)' }}
+          style={{
+            zIndex: 1060,
+            background: 'rgba(5, 8, 17, 0.78)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            padding: '16px',
+          }}
           onClick={closeBannedPopup}
         >
           <div
-            className="custom-card p-4 mx-3 text-start"
+            className="text-start"
             style={{
+              position: 'relative',
               width: '100%',
-              maxWidth: '460px',
-              maxHeight: '85vh',
+              maxWidth: '410px',
+              maxHeight: '88vh',
               overflowY: 'auto',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
+              background: 'linear-gradient(180deg, #131B2E 0%, #0B1120 100%)',
+              border: 'none',
+              borderRadius: '18px',
+              boxShadow: '0 24px 56px rgba(0, 0, 0, 0.65)',
+              animation: 'fadeIn 0.2s ease',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h5 className="modal-title m-0 d-flex align-items-center gap-2 text-danger">
-                  <i className="bi bi-shield-exclamation"></i>
-                  <span>Account Banned</span>
-                </h5>
-                <span
-                  className="badge"
+            {/* Header with ambient red/amber glow & frosted close button */}
+            <div
+              style={{
+                position: 'relative',
+                padding: '20px 18px 14px',
+                background: isTempBan
+                  ? 'radial-gradient(ellipse 90% 100% at 15% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 72%)'
+                  : 'radial-gradient(ellipse 90% 100% at 15% 0%, rgba(239, 68, 68, 0.18) 0%, transparent 72%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <div
                   style={{
-                    background: isTempBan ? 'rgba(245, 158, 11, 0.2)' : 'rgba(220, 38, 38, 0.22)',
-                    color: isTempBan ? '#FCD34D' : '#FCA5A5',
-                    border: isTempBan
-                      ? '1px solid rgba(245, 158, 11, 0.45)'
-                      : '1px solid rgba(220, 38, 38, 0.45)',
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '12px',
+                    background: isTempBan ? 'rgba(245, 158, 11, 0.16)' : 'rgba(239, 68, 68, 0.18)',
+                    color: isTempBan ? '#FBBF24' : '#F87171',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.25rem',
+                    flexShrink: 0,
                   }}
                 >
-                  {isTempBan ? 'Time Lifting Ban' : 'Permanent Ban'}
-                </span>
+                  <i className="bi bi-shield-exclamation"></i>
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      background: isTempBan ? 'rgba(245, 158, 11, 0.16)' : 'rgba(239, 68, 68, 0.18)',
+                      color: isTempBan ? '#FCD34D' : '#FCA5A5',
+                      fontSize: '0.64rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    {isTempBan ? 'Time Lifting Ban' : 'Permanent Ban'}
+                  </span>
+                  <h5
+                    style={{
+                      margin: 0,
+                      fontSize: '1.06rem',
+                      fontWeight: 800,
+                      color: '#F8FAFC',
+                      letterSpacing: '-0.01em',
+                    }}
+                  >
+                    Account Banned
+                  </h5>
+                </div>
               </div>
+
               <button
                 type="button"
-                className="btn-close btn-close-white"
-                aria-label="Close"
                 onClick={closeBannedPopup}
-              ></button>
+                aria-label="Close"
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '999px',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: 'none',
+                  color: '#CBD5E1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
+              </button>
             </div>
 
-            {isTempBan && typeof userProfile?.blockUntil === 'number' && (
+            {/* Body sections */}
+            <div style={{ padding: '4px 18px 18px' }}>
+              {isTempBan && typeof userProfile?.blockUntil === 'number' && (
+                <div
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.04) 100%)',
+                    border: 'none',
+                    borderRadius: '12px',
+                    padding: '14px',
+                    marginBottom: '10px',
+                    textAlign: 'center',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      color: '#FCD34D',
+                      letterSpacing: '0.07em',
+                      fontSize: '0.68rem',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    <i className="bi bi-hourglass-split"></i>
+                    <span>Time Left Until Ban Lifts</span>
+                  </div>
+                  <div
+                    style={{
+                      color: '#FEF08A',
+                      fontWeight: 800,
+                      fontSize: '1.42rem',
+                      fontVariantNumeric: 'tabular-nums',
+                      letterSpacing: '0.04em',
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {tempBanCountdown}
+                  </div>
+                  <div style={{ color: 'rgba(203, 213, 225, 0.72)', fontSize: '0.72rem', marginTop: '4px' }}>
+                    Lifts on{' '}
+                    {new Date(userProfile.blockUntil).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div
-                className="p-3 rounded mb-3 text-center"
                 style={{
-                  background: 'rgba(245, 158, 11, 0.12)',
-                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                  background: 'rgba(255, 255, 255, 0.04)',
+                  border: 'none',
+                  borderRadius: '12px',
+                  padding: '13px 14px',
+                  marginBottom: '10px',
                 }}
               >
                 <div
-                  className="small text-uppercase fw-semibold mb-1 d-flex align-items-center justify-content-center gap-2"
-                  style={{ color: '#FCD34D', letterSpacing: '0.05em', fontSize: '0.72rem' }}
-                >
-                  <i className="bi bi-hourglass-split"></i>
-                  <span>Time Left Until Ban Lifts</span>
-                </div>
-                <div
-                  className="text-white fw-bold"
                   style={{
-                    fontSize: '1.35rem',
-                    fontVariantNumeric: 'tabular-nums',
-                    letterSpacing: '0.04em',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    color: '#FCA5A5',
+                    letterSpacing: '0.06em',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    marginBottom: '5px',
                   }}
                 >
-                  {tempBanCountdown}
+                  <i className="bi bi-exclamation-octagon-fill"></i>
+                  <span>Ban Reason</span>
                 </div>
-                <div className="text-secondary mt-1" style={{ fontSize: '0.72rem' }}>
-                  Lifts on{' '}
-                  {new Date(userProfile.blockUntil).toLocaleString(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
+                <div style={{ color: '#E2E8F0', fontSize: '0.84rem', whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
+                  {userProfile?.blockReason?.trim() || 'Violation of platform rules / administrator action.'}
                 </div>
               </div>
-            )}
 
-            <div
-              className="p-3 rounded mb-3"
-              style={{
-                background: 'rgba(220, 38, 38, 0.12)',
-                border: '1px solid rgba(220, 38, 38, 0.35)',
-              }}
-            >
-              <div className="small text-uppercase fw-semibold mb-1" style={{ color: '#FCA5A5', letterSpacing: '0.04em', fontSize: '0.72rem' }}>
-                Ban Reason
-              </div>
-              <div className="text-white small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
-                {userProfile?.blockReason?.trim() || 'Violation of platform rules / administrator action.'}
-              </div>
-            </div>
-
-            <div
-              className="p-3 rounded"
-              style={{
-                background: 'rgba(59, 130, 246, 0.1)',
-                border: '1px solid rgba(59, 130, 246, 0.3)',
-              }}
-            >
-              <div className="small text-uppercase fw-semibold mb-1 d-flex align-items-center gap-2" style={{ color: '#93C5FD', letterSpacing: '0.04em', fontSize: '0.72rem' }}>
-                <i className="bi bi-headset"></i>
-                <span>Support Helpline (Appeal)</span>
-              </div>
-              {settings.supportContact?.trim() ? (
-                <div className="d-flex flex-column gap-2">
-                  <div className="text-white small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, wordBreak: 'break-word' }}>
-                    {settings.supportContact.trim()}
-                  </div>
-                  {/^https?:\/\//i.test(settings.supportContact.trim()) && (
-                    <a
-                      href={settings.supportContact.trim()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-sm btn-outline-info align-self-start d-inline-flex align-items-center gap-2 mt-1"
+              <div
+                style={{
+                  background: 'rgba(255, 255, 255, 0.04)',
+                  border: 'none',
+                  borderRadius: '12px',
+                  padding: '13px 14px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    color: '#7DD3FC',
+                    letterSpacing: '0.06em',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    marginBottom: '5px',
+                  }}
+                >
+                  <i className="bi bi-headset"></i>
+                  <span>Support Helpline (Appeal)</span>
+                </div>
+                {settings.supportContact?.trim() ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div
+                      style={{
+                        color: '#E2E8F0',
+                        fontSize: '0.83rem',
+                        whiteSpace: 'pre-wrap',
+                        lineHeight: 1.55,
+                        wordBreak: 'break-word',
+                      }}
                     >
-                      <i className="bi bi-box-arrow-up-right"></i>
-                      <span>Contact Support</span>
-                    </a>
-                  )}
-                </div>
-              ) : (
-                <div className="text-secondary small" style={{ lineHeight: 1.5 }}>
-                  Please contact your tournament administrator via the official support channel to appeal this ban.
-                </div>
-              )}
-            </div>
+                      {settings.supportContact.trim()}
+                    </div>
+                    {/^https?:\/\//i.test(settings.supportContact.trim()) && (
+                      <a
+                        href={settings.supportContact.trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          alignSelf: 'flex-start',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          background: 'rgba(56, 189, 248, 0.16)',
+                          color: '#7DD3FC',
+                          border: 'none',
+                          borderRadius: '9px',
+                          padding: '7px 13px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <i className="bi bi-box-arrow-up-right"></i>
+                        <span>Contact Support</span>
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ color: 'rgba(148, 163, 184, 0.85)', fontSize: '0.82rem', lineHeight: 1.55 }}>
+                    Please contact your tournament administrator via the official support channel to appeal this ban.
+                  </div>
+                )}
+              </div>
 
-            <button
-              type="button"
-              className="btn-custom btn-custom-secondary w-100 mt-4"
-              onClick={closeBannedPopup}
-            >
-              Close
-            </button>
+              <button
+                type="button"
+                onClick={closeBannedPopup}
+                style={{
+                  width: '100%',
+                  marginTop: '14px',
+                  padding: '11px 16px',
+                  borderRadius: '11px',
+                  border: 'none',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  color: '#F1F5F9',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
