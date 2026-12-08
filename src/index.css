@@ -494,7 +494,7 @@ body.header-style-gradient .app-header {
   width: 118px;
   height: 100%;
   flex-shrink: 0;
-  margin-right: -34px;
+  margin-right: -20px;
   overflow: hidden;
   background: transparent;
 }
