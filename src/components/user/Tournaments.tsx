@@ -949,347 +949,381 @@ const Tournaments: React.FC<TournamentsProps> = ({
             position: 'absolute', bottom: 0, left: 0, right: 0,
             maxHeight: '91vh',
             background: '#0D1526',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '14px 14px 0 0',
+            border: 'none',
+            borderRadius: '16px 16px 0 0',
             display: 'flex', flexDirection: 'column',
             animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
             overflow: 'hidden',
           }}>
-            {/* Drag handle */}
-            <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
-
-            {/* Header */}
+            {/* Floating drag handle & close trigger over top banner */}
             <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '14px 18px 12px',
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
-              flexShrink: 0,
-            }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-                  Match Factsheet
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '1px' }}>
-                  Overview, payouts and rules
-                </div>
-              </div>
-              <button
-                onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
-                style={{
-                  width: '30px', height: '30px', borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-              </button>
-            </div>
+              position: 'absolute', top: '10px', left: '50%', transform: 'translateX(-50%)',
+              width: '38px', height: '3.5px', background: 'rgba(255,255,255,0.28)',
+              borderRadius: '99px', zIndex: 20, pointerEvents: 'none',
+            }} />
+            <button
+              onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
+              style={{
+                position: 'absolute', top: '12px', right: '14px', zIndex: 20,
+                width: '32px', height: '32px', borderRadius: '999px',
+                background: 'rgba(15, 23, 42, 0.72)',
+                backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                border: 'none', color: '#E2E8F0', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}
+              aria-label="Close Factsheet"
+            >
+              <i className="bi bi-x-lg" style={{ fontSize: '0.78rem' }}></i>
+            </button>
 
             {/* Scrollable details */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px 24px' }}>
-              <h5 style={{ fontWeight: 750, fontSize: '1rem', color: '#E2E8F0', marginBottom: '14px', letterSpacing: '-0.01em' }}>
-                {selectedTourney.name}
-              </h5>
+            <div style={{ flex: 1, overflowY: 'auto', position: 'relative', paddingBottom: '22px' }}>
+              {/* Top slightly darkened banner with smooth gradient dissolve */}
+              {(() => {
+                const factsheetBanner = selectedTourney.bannerUrl || makeSvgPlaceholder(selectedTourney.name || 'Tournament');
+                return (
+                  <>
+                    <div style={{
+                      position: 'relative', width: '100%', height: '190px',
+                      overflow: 'hidden', background: 'transparent', zIndex: 1,
+                    }}>
+                      <img
+                        src={factsheetBanner}
+                        alt={selectedTourney.name}
+                        style={{
+                          width: '100%', height: '100%', objectFit: 'cover', display: 'block',
+                          filter: 'brightness(0.68) contrast(1.06)',
+                          WebkitMaskImage:
+                            'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.85) 46%, rgba(0,0,0,0.54) 62%, rgba(0,0,0,0.24) 78%, rgba(0,0,0,0.06) 90%, rgba(0,0,0,0) 100%)',
+                          maskImage:
+                            'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.85) 46%, rgba(0,0,0,0.54) 62%, rgba(0,0,0,0.24) 78%, rgba(0,0,0,0.06) 90%, rgba(0,0,0,0) 100%)',
+                        }}
+                      />
+                    </div>
 
-              {/* Grid of parameters */}
-              <div style={{
-                display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px',
-                marginBottom: '16px'
-              }}>
+                    {/* Blurred flipped reflection behind top factsheet content */}
+                    <div
+                      className="tournament-content-reflection"
+                      aria-hidden="true"
+                      style={{ top: '132px', height: '320px', bottom: 'auto' }}
+                    >
+                      <img src={factsheetBanner} alt="" />
+                    </div>
+                  </>
+                );
+              })()}
+
+              <div style={{ position: 'relative', zIndex: 2, marginTop: '-58px', padding: '0 15px' }}>
                 <div style={{
-                  padding: '10px 8px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center'
+                  fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em',
+                  textTransform: 'uppercase', color: '#FACC15', marginBottom: '3px',
+                  textShadow: '0 1px 6px rgba(0,0,0,0.85)',
                 }}>
-                  <i className="bi bi-controller" style={{ color: '#38BDF8', fontSize: '1rem', display: 'block', marginBottom: '4px' }}></i>
-                  <div style={{ fontSize: '0.62rem', color: '#475569', textTransform: 'uppercase', fontWeight: 600 }}>Mode</div>
-                  <strong style={{ fontSize: '0.76rem', color: '#CBD5E1', display: 'block', marginTop: '2px' }}>{selectedTourney.mode}</strong>
+                  Match Factsheet
                 </div>
+                <h5 style={{
+                  fontWeight: 800, fontSize: '1.12rem', color: '#F8FAFC',
+                  marginBottom: '14px', letterSpacing: '-0.01em',
+                  textShadow: '0 2px 10px rgba(0,0,0,0.85)',
+                }}>
+                  {selectedTourney.name}
+                </h5>
+
+                {/* Grid of parameters (borderless) */}
                 <div style={{
-                  padding: '10px 8px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center'
+                  display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px',
+                  marginBottom: '12px'
                 }}>
-                  <i className="bi bi-map" style={{ color: '#4ADE80', fontSize: '1rem', display: 'block', marginBottom: '4px' }}></i>
-                  <div style={{ fontSize: '0.62rem', color: '#475569', textTransform: 'uppercase', fontWeight: 600 }}>Map</div>
-                  <strong style={{ fontSize: '0.76rem', color: '#CBD5E1', display: 'block', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {selectedTourney.map || 'Erangel'}
-                  </strong>
-                </div>
-                <div style={{
-                  padding: '10px 8px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center'
-                }}>
-                  <i className="bi bi-ticket-perforated" style={{ color: '#FACC15', fontSize: '1rem', display: 'block', marginBottom: '4px' }}></i>
-                  <div style={{ fontSize: '0.62rem', color: '#475569', textTransform: 'uppercase', fontWeight: 600 }}>Entry Fee</div>
-                  <strong style={{ fontSize: '0.76rem', color: '#FDE68A', display: 'block', marginTop: '2px' }}>
-                    {selectedTourney.entryFee > 0 ? `₹${selectedTourney.entryFee}` : 'Free'}
-                  </strong>
-                </div>
-              </div>
-
-              {/* Pool distributions */}
-              <div style={{
-                display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px',
-                marginBottom: '16px'
-              }}>
-                <div style={{
-                  padding: '10px 14px', borderRadius: '8px', background: 'rgba(239,68,68,0.08)',
-                  border: '1px solid rgba(239,68,68,0.12)', display: 'flex', alignItems: 'center', gap: '10px'
-                }}>
-                  <i className="bi bi-crosshair" style={{ color: '#F87171', fontSize: '1.15rem' }}></i>
-                  <div>
-                    <span style={{ fontSize: '0.62rem', color: '#64748B', display: 'block' }}>Per Kill Reward</span>
-                    <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F87171', lineHeight: '1.2', display: 'block' }}>₹{selectedTourney.perKillPrize}</strong>
-                  </div>
-                </div>
-                <div style={{
-                  padding: '10px 14px', borderRadius: '8px', background: 'rgba(34,197,94,0.08)',
-                  border: '1px solid rgba(34,197,94,0.12)', display: 'flex', alignItems: 'center', gap: '10px'
-                }}>
-                  <i className="bi bi-wallet2" style={{ color: '#4ADE80', fontSize: '1.15rem' }}></i>
-                  <div>
-                    <span style={{ fontSize: '0.62rem', color: '#64748B', display: 'block' }}>Total Prize Pool</span>
-                    <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4ADE80', lineHeight: '1.2', display: 'block' }}>₹{selectedTourney.prizePool}</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Payout distribution cards stack */}
-              <h6 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '18px 0 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-trophy-fill" style={{ color: '#FACC15', fontSize: '0.85rem' }}></i> Prize Distribution
-              </h6>
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '20px' }}>
-                {selectedTourney.prizeDistribution && typeof selectedTourney.prizeDistribution === 'object' ? (() => {
-                  const getSortRank = (k: string): number => {
-                    const firstNum = parseInt(k.split(/[-to]/)[0]);
-                    return isNaN(firstNum) ? 999 : firstNum;
-                  };
-
-                  return Object.entries(selectedTourney.prizeDistribution)
-                    .sort(([a], [b]) => getSortRank(a) - getSortRank(b))
-                    .map(([rankStr, prize]) => {
-                      const parsedNum = parseInt(rankStr.trim());
-                      const isRange = rankStr.includes('-') || rankStr.toLowerCase().includes('to');
-                      
-                      let rsColor = '#475569';
-                      let rsBg = 'rgba(255,255,255,0.01)';
-                      let rsBorder = 'rgba(255,255,255,0.04)';
-                      let rsIcon = 'bi-hash';
-
-                      if (!isRange && !isNaN(parsedNum)) {
-                        if (parsedNum === 1) {
-                          rsColor = '#FACC15';
-                          rsBg = 'rgba(250,204,21,0.05)';
-                          rsBorder = 'rgba(250,204,21,0.15)';
-                          rsIcon = 'bi-trophy-fill';
-                        } else if (parsedNum === 2) {
-                          rsColor = '#94A3B8';
-                          rsBg = 'rgba(148,163,184,0.04)';
-                          rsBorder = 'rgba(148,163,184,0.1)';
-                          rsIcon = 'bi-award-fill';
-                        } else if (parsedNum === 3) {
-                          rsColor = '#C07434';
-                          rsBg = 'rgba(192,116,52,0.04)';
-                          rsBorder = 'rgba(192,116,52,0.1)';
-                          rsIcon = 'bi-award-fill';
-                        }
-                      } else if (isRange) {
-                        if (parsedNum === 1) {
-                          rsColor = '#FACC15';
-                          rsBg = 'rgba(250,204,21,0.05)';
-                          rsBorder = 'rgba(250,204,21,0.15)';
-                          rsIcon = 'bi-trophy-fill';
-                        } else {
-                          rsColor = '#64748B';
-                          rsIcon = 'bi-award-fill';
-                        }
-                      }
-
-                      return (
-                        <div
-                          key={rankStr}
-                          style={{
-                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                            padding: '8px 12px', borderRadius: '6px',
-                            background: rsBg, border: `1px solid ${rsBorder}`
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <i className={`bi ${rsIcon}`} style={{ color: rsColor, fontSize: '0.82rem' }}></i>
-                            <span style={{ fontSize: '0.78rem', color: (parsedNum <= 3 || isRange) ? '#CBD5E1' : '#64748B', fontWeight: (parsedNum <= 3 || isRange) ? 600 : 500 }}>
-                              Rank {rankStr}
-                            </span>
-                          </div>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: (parsedNum === 1 || isRange) ? '#FACC15' : '#E2E8F0' }}>₹{Number(prize).toFixed(0)}</span>
-                        </div>
-                      );
-                    });
-                })() : (
                   <div style={{
-                    padding: '10px 12px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)',
-                    borderRadius: '6px', fontSize: '0.75rem', color: '#94A3B8', whiteSpace: 'pre-line'
+                    padding: '11px 8px', borderRadius: '10px',
+                    background: 'rgba(255,255,255,0.045)', border: 'none', textAlign: 'center',
                   }}>
-                    {String(selectedTourney.prizeDistribution || 'Standard payouts')}
+                    <i className="bi bi-controller" style={{ color: '#38BDF8', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}></i>
+                    <div style={{ fontSize: '0.62rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 600 }}>Mode</div>
+                    <strong style={{ fontSize: '0.78rem', color: '#E2E8F0', display: 'block', marginTop: '2px' }}>{selectedTourney.mode}</strong>
                   </div>
-                )}
-              </div>
-
-              {/* Match rules */}
-              <h6 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '18px 0 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <i className="bi bi-file-earmark-ruled" style={{ color: '#FACC15', fontSize: '0.85rem' }}></i> Rules &amp; Regulations
-              </h6>
-              <div style={{
-                color: '#94A3B8', padding: '12px 14px', background: 'rgba(255,255,255,0.015)',
-                border: '1px solid rgba(255,255,255,0.04)', borderLeft: '3px solid #FACC15',
-                borderRadius: '0 6px 6px 0', fontSize: '0.78rem', whiteSpace: 'pre-line', lineHeight: '1.6'
-              }}>
-                {selectedTourney.description || '• Cheating / hacking is strictly prohibited.\n• Team-up leads to instant ban without refund.\n• Room ID and Password will be shared 15 mins prior.'}
-              </div>
-
-              {/* Banned Items (3-column N-row grid) */}
-              {Array.isArray(selectedTourney.bannedItems) && selectedTourney.bannedItems.length > 0 && (
-                <div style={{ marginTop: '20px' }}>
-                  <h6 style={{
-                    fontSize: '0.78rem', fontWeight: 700, color: '#FCA5A5',
-                    textTransform: 'uppercase', letterSpacing: '0.04em',
-                    margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: '6px'
-                  }}>
-                    <i className="bi bi-slash-circle-fill" style={{ color: '#EF4444', fontSize: '0.85rem' }}></i>
-                    Banned Items ({selectedTourney.bannedItems.length})
-                  </h6>
-
                   <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                    gap: '8px',
+                    padding: '11px 8px', borderRadius: '10px',
+                    background: 'rgba(255,255,255,0.045)', border: 'none', textAlign: 'center',
                   }}>
-                    {selectedTourney.bannedItems.map((item, idx) => {
-                      const hasDesc = Boolean(item.description && item.description.trim());
-                      const isInfoActive = activeBannedInfo?.id === item.id;
-                      return (
-                        <div
-                          key={item.id || `${item.name}_${idx}`}
-                          onClick={() => {
-                            if (hasDesc) {
-                              setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
-                            }
-                          }}
-                          style={{
-                            position: 'relative',
-                            padding: '10px 6px 8px',
-                            borderRadius: '8px',
-                            background: isInfoActive ? 'rgba(239,68,68,0.14)' : 'rgba(239,68,68,0.06)',
-                            border: isInfoActive ? '1px solid rgba(248,113,113,0.55)' : '1px solid rgba(239,68,68,0.18)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'flex-start',
-                            gap: '6px',
-                            textAlign: 'center',
-                            cursor: hasDesc ? 'pointer' : 'default',
-                          }}
-                        >
-                          <span
-                            title="Banned"
+                    <i className="bi bi-map" style={{ color: '#4ADE80', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}></i>
+                    <div style={{ fontSize: '0.62rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 600 }}>Map</div>
+                    <strong style={{ fontSize: '0.78rem', color: '#E2E8F0', display: 'block', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {selectedTourney.map || 'Erangel'}
+                    </strong>
+                  </div>
+                  <div style={{
+                    padding: '11px 8px', borderRadius: '10px',
+                    background: 'rgba(255,255,255,0.045)', border: 'none', textAlign: 'center',
+                  }}>
+                    <i className="bi bi-ticket-perforated" style={{ color: '#FACC15', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}></i>
+                    <div style={{ fontSize: '0.62rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 600 }}>Entry Fee</div>
+                    <strong style={{ fontSize: '0.78rem', color: '#FDE68A', display: 'block', marginTop: '2px' }}>
+                      {selectedTourney.entryFee > 0 ? `₹${selectedTourney.entryFee}` : 'Free'}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Pool distributions (borderless) */}
+                <div style={{
+                  display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px',
+                  marginBottom: '16px'
+                }}>
+                  <div style={{
+                    padding: '11px 14px', borderRadius: '10px',
+                    background: 'linear-gradient(135deg, rgba(239,68,68,0.14) 0%, rgba(239,68,68,0.04) 100%)',
+                    border: 'none', display: 'flex', alignItems: 'center', gap: '10px',
+                  }}>
+                    <i className="bi bi-crosshair" style={{ color: '#F87171', fontSize: '1.2rem' }}></i>
+                    <div>
+                      <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block' }}>Per Kill Reward</span>
+                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F87171', lineHeight: '1.2', display: 'block' }}>₹{selectedTourney.perKillPrize}</strong>
+                    </div>
+                  </div>
+                  <div style={{
+                    padding: '11px 14px', borderRadius: '10px',
+                    background: 'linear-gradient(135deg, rgba(34,197,94,0.14) 0%, rgba(34,197,94,0.04) 100%)',
+                    border: 'none', display: 'flex', alignItems: 'center', gap: '10px',
+                  }}>
+                    <i className="bi bi-wallet2" style={{ color: '#4ADE80', fontSize: '1.2rem' }}></i>
+                    <div>
+                      <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block' }}>Total Prize Pool</span>
+                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4ADE80', lineHeight: '1.2', display: 'block' }}>₹{selectedTourney.prizePool}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payout distribution cards stack (borderless) */}
+                <h6 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '18px 0 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="bi bi-trophy-fill" style={{ color: '#FACC15', fontSize: '0.85rem' }}></i> Prize Distribution
+                </h6>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '20px' }}>
+                  {selectedTourney.prizeDistribution && typeof selectedTourney.prizeDistribution === 'object' ? (() => {
+                    const getSortRank = (k: string): number => {
+                      const firstNum = parseInt(k.split(/[-to]/)[0]);
+                      return isNaN(firstNum) ? 999 : firstNum;
+                    };
+
+                    return Object.entries(selectedTourney.prizeDistribution)
+                      .sort(([a], [b]) => getSortRank(a) - getSortRank(b))
+                      .map(([rankStr, prize]) => {
+                        const parsedNum = parseInt(rankStr.trim());
+                        const isRange = rankStr.includes('-') || rankStr.toLowerCase().includes('to');
+
+                        let rsColor = '#64748B';
+                        let rsBg = 'rgba(255,255,255,0.03)';
+                        let rsIcon = 'bi-hash';
+
+                        if (!isRange && !isNaN(parsedNum)) {
+                          if (parsedNum === 1) {
+                            rsColor = '#FACC15';
+                            rsBg = 'linear-gradient(90deg, rgba(250,204,21,0.12) 0%, rgba(250,204,21,0.03) 100%)';
+                            rsIcon = 'bi-trophy-fill';
+                          } else if (parsedNum === 2) {
+                            rsColor = '#CBD5E1';
+                            rsBg = 'linear-gradient(90deg, rgba(148,163,184,0.1) 0%, rgba(148,163,184,0.03) 100%)';
+                            rsIcon = 'bi-award-fill';
+                          } else if (parsedNum === 3) {
+                            rsColor = '#FB923C';
+                            rsBg = 'linear-gradient(90deg, rgba(251,146,60,0.1) 0%, rgba(251,146,60,0.03) 100%)';
+                            rsIcon = 'bi-award-fill';
+                          }
+                        } else if (isRange) {
+                          if (parsedNum === 1) {
+                            rsColor = '#FACC15';
+                            rsBg = 'linear-gradient(90deg, rgba(250,204,21,0.12) 0%, rgba(250,204,21,0.03) 100%)';
+                            rsIcon = 'bi-trophy-fill';
+                          } else {
+                            rsColor = '#94A3B8';
+                            rsIcon = 'bi-award-fill';
+                          }
+                        }
+
+                        return (
+                          <div
+                            key={rankStr}
                             style={{
-                              position: 'absolute', top: '5px', left: '6px',
-                              color: 'rgba(248,113,113,0.75)', fontSize: '0.68rem', lineHeight: 1
+                              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                              padding: '9px 12px', borderRadius: '8px',
+                              background: rsBg, border: 'none',
                             }}
                           >
-                            <i className="bi bi-slash-circle"></i>
-                          </span>
-
-                          {hasDesc && (
-                            <button
-                              type="button"
-                              aria-label={`View info for ${item.name}`}
-                              title={item.description}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
-                              }}
-                              style={{
-                                position: 'absolute', top: '4px', right: '4px',
-                                width: '18px', height: '18px', borderRadius: '999px',
-                                background: isInfoActive ? '#EF4444' : 'rgba(255,255,255,0.08)',
-                                border: '1px solid rgba(255,255,255,0.14)',
-                                color: isInfoActive ? '#FFFFFF' : '#CBD5E1',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                padding: 0, cursor: 'pointer', fontSize: '0.65rem'
-                              }}
-                            >
-                              <i className="bi bi-info"></i>
-                            </button>
-                          )}
-
-                          <div style={{
-                            width: '52px', height: '52px', borderRadius: '8px',
-                            background: 'rgba(15,23,42,0.7)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '4px', marginTop: '4px'
-                          }}>
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                            />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <i className={`bi ${rsIcon}`} style={{ color: rsColor, fontSize: '0.85rem' }}></i>
+                              <span style={{ fontSize: '0.8rem', color: (parsedNum <= 3 || isRange) ? '#E2E8F0' : '#94A3B8', fontWeight: (parsedNum <= 3 || isRange) ? 600 : 500 }}>
+                                Rank {rankStr}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: (parsedNum === 1 || isRange) ? '#FACC15' : '#E2E8F0' }}>₹{Number(prize).toFixed(0)}</span>
                           </div>
-
-                          <div style={{
-                            fontSize: '0.72rem', fontWeight: 600, color: '#F1F5F9',
-                            lineHeight: '1.25', wordBreak: 'break-word'
-                          }}>
-                            {item.name}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {activeBannedInfo && activeBannedInfo.description && (
+                        );
+                      });
+                  })() : (
                     <div style={{
-                      marginTop: '10px', padding: '10px 12px', borderRadius: '8px',
-                      background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(248,113,113,0.3)',
-                      display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'
+                      padding: '10px 12px', background: 'rgba(255,255,255,0.035)', border: 'none',
+                      borderRadius: '10px', fontSize: '0.78rem', color: '#CBD5E1', whiteSpace: 'pre-line'
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                        <img
-                          src={activeBannedInfo.imageUrl}
-                          alt={activeBannedInfo.name}
-                          style={{ width: '34px', height: '34px', objectFit: 'contain', flexShrink: 0, borderRadius: '6px', background: 'rgba(15,23,42,0.7)', padding: '3px' }}
-                        />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#FCA5A5' }}>
-                            {activeBannedInfo.name}
-                          </div>
-                          <div style={{ fontSize: '0.73rem', color: '#E2E8F0', lineHeight: '1.4' }}>
-                            {activeBannedInfo.description}
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveBannedInfo(null)}
-                        style={{
-                          background: 'transparent', border: 'none', color: '#94A3B8',
-                          cursor: 'pointer', padding: '2px', fontSize: '0.8rem', flexShrink: 0
-                        }}
-                        aria-label="Close item note"
-                      >
-                        <i className="bi bi-x-lg"></i>
-                      </button>
+                      {String(selectedTourney.prizeDistribution || 'Standard payouts')}
                     </div>
                   )}
                 </div>
-              )}
+
+                {/* Match rules (borderless) */}
+                <h6 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '18px 0 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <i className="bi bi-file-earmark-ruled" style={{ color: '#FACC15', fontSize: '0.85rem' }}></i> Rules &amp; Regulations
+                </h6>
+                <div style={{
+                  color: '#CBD5E1', padding: '12px 14px', background: 'rgba(255,255,255,0.035)',
+                  border: 'none', borderRadius: '10px', fontSize: '0.78rem', whiteSpace: 'pre-line', lineHeight: '1.6'
+                }}>
+                  {selectedTourney.description || '• Cheating / hacking is strictly prohibited.\n• Team-up leads to instant ban without refund.\n• Room ID and Password will be shared 15 mins prior.'}
+                </div>
+
+                {/* Banned Items (3-column N-row grid, borderless) */}
+                {Array.isArray(selectedTourney.bannedItems) && selectedTourney.bannedItems.length > 0 && (
+                  <div style={{ marginTop: '20px' }}>
+                    <h6 style={{
+                      fontSize: '0.78rem', fontWeight: 700, color: '#FCA5A5',
+                      textTransform: 'uppercase', letterSpacing: '0.04em',
+                      margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: '6px'
+                    }}>
+                      <i className="bi bi-slash-circle-fill" style={{ color: '#EF4444', fontSize: '0.85rem' }}></i>
+                      Banned Items ({selectedTourney.bannedItems.length})
+                    </h6>
+
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                      gap: '8px',
+                    }}>
+                      {selectedTourney.bannedItems.map((item, idx) => {
+                        const hasDesc = Boolean(item.description && item.description.trim());
+                        const isInfoActive = activeBannedInfo?.id === item.id;
+                        return (
+                          <div
+                            key={item.id || `${item.name}_${idx}`}
+                            onClick={() => {
+                              if (hasDesc) {
+                                setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
+                              }
+                            }}
+                            style={{
+                              position: 'relative',
+                              padding: '10px 6px 8px',
+                              borderRadius: '10px',
+                              background: isInfoActive ? 'rgba(239,68,68,0.16)' : 'rgba(239,68,68,0.075)',
+                              border: 'none',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'flex-start',
+                              gap: '6px',
+                              textAlign: 'center',
+                              cursor: hasDesc ? 'pointer' : 'default',
+                            }}
+                          >
+                            <span
+                              title="Banned"
+                              style={{
+                                position: 'absolute', top: '5px', left: '6px',
+                                color: 'rgba(248,113,113,0.75)', fontSize: '0.68rem', lineHeight: 1
+                              }}
+                            >
+                              <i className="bi bi-slash-circle"></i>
+                            </span>
+
+                            {hasDesc && (
+                              <button
+                                type="button"
+                                aria-label={`View info for ${item.name}`}
+                                title={item.description}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveBannedInfo((prev) => (prev?.id === item.id ? null : item));
+                                }}
+                                style={{
+                                  position: 'absolute', top: '4px', right: '4px',
+                                  width: '18px', height: '18px', borderRadius: '999px',
+                                  background: isInfoActive ? '#EF4444' : 'rgba(255,255,255,0.1)',
+                                  border: 'none',
+                                  color: isInfoActive ? '#FFFFFF' : '#CBD5E1',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  padding: 0, cursor: 'pointer', fontSize: '0.65rem'
+                                }}
+                              >
+                                <i className="bi bi-info"></i>
+                              </button>
+                            )}
+
+                            <div style={{
+                              width: '52px', height: '52px', borderRadius: '8px',
+                              background: 'rgba(15,23,42,0.55)',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              padding: '4px', marginTop: '4px'
+                            }}>
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                              />
+                            </div>
+
+                            <div style={{
+                              fontSize: '0.72rem', fontWeight: 600, color: '#F1F5F9',
+                              lineHeight: '1.25', wordBreak: 'break-word'
+                            }}>
+                              {item.name}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {activeBannedInfo && activeBannedInfo.description && (
+                      <div style={{
+                        marginTop: '10px', padding: '10px 12px', borderRadius: '10px',
+                        background: 'rgba(239,68,68,0.12)', border: 'none',
+                        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                          <img
+                            src={activeBannedInfo.imageUrl}
+                            alt={activeBannedInfo.name}
+                            style={{ width: '34px', height: '34px', objectFit: 'contain', flexShrink: 0, borderRadius: '6px', background: 'rgba(15,23,42,0.6)', padding: '3px' }}
+                          />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#FCA5A5' }}>
+                              {activeBannedInfo.name}
+                            </div>
+                            <div style={{ fontSize: '0.73rem', color: '#E2E8F0', lineHeight: '1.4' }}>
+                              {activeBannedInfo.description}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveBannedInfo(null)}
+                          style={{
+                            background: 'transparent', border: 'none', color: '#94A3B8',
+                            cursor: 'pointer', padding: '2px', fontSize: '0.8rem', flexShrink: 0
+                          }}
+                          aria-label="Close item note"
+                        >
+                          <i className="bi bi-x-lg"></i>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             
-            <div style={{ display: 'flex', gap: '8px', padding: '14px 18px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+            <div style={{ display: 'flex', gap: '8px', padding: '12px 16px', background: 'rgba(13, 21, 38, 0.92)', flexShrink: 0 }}>
               <button
                 className="btn-custom btn-custom-secondary w-100"
                 onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
-                style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
+                style={{ borderRadius: '8px', border: 'none', fontSize: '0.82rem', padding: '10px' }}
               >
                 Close Factsheet
               </button>
