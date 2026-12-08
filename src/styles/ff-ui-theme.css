@@ -1,0 +1,944 @@
+/* ==========================================================================
+   FF UI PORTRAIT GAME-ASSET THEME (Scoped strictly to body.ff-ui-portal)
+   Every surface, frame, button, tab, header, bottom dock, input, and podium
+   uses extracted textures from RAW ITEMS IMG with zero CSS box/border hacks.
+   ========================================================================== */
+
+body.ff-ui-portal {
+  background-color: #0b0c18 !important;
+  background-image: url('../assets/ff-ui/ff_lobby_bg.webp') !important;
+  background-size: cover !important;
+  background-position: center top !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  color: #f8fafc !important;
+  font-family: 'GFF Devanagari', 'Poppins', sans-serif !important;
+  padding-top: 66px !important;
+  padding-bottom: 78px !important;
+  overflow-x: hidden !important;
+}
+
+body.ff-ui-portal *,
+body.ff-ui-portal *::before,
+body.ff-ui-portal *::after {
+  box-sizing: border-box;
+}
+
+/* Portrait phone stage container: full-bleed on phones, clean phone frame centered on desktop */
+body.ff-ui-portal .main-content {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 12px 26px !important;
+  min-height: calc(100vh - 144px);
+}
+
+/* Shared Sprite Helpers */
+.ff-sprite-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  vertical-align: middle;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+}
+
+.ff-close-sprite-btn {
+  width: 44px;
+  height: 24px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  background-position: center !important;
+  padding: 0 !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.ff-close-sprite-btn:hover {
+  filter: brightness(1.15);
+  transform: scale(1.05);
+}
+
+.ff-close-sprite-btn:active {
+  transform: scale(0.95);
+}
+
+/* ==========================================================================
+   TOP APP HEADER BAR (Portrait FF HUD Plate)
+   ========================================================================== */
+body.ff-ui-portal .app-header {
+  position: fixed !important;
+  top: 0;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 100% !important;
+  max-width: 520px;
+  height: 62px !important;
+  padding: 0 10px !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_header_bar.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.7) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1030;
+}
+
+body.ff-ui-portal .header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+body.ff-ui-portal .header-logo {
+  width: 38px !important;
+  height: 38px !important;
+  object-fit: cover !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+body.ff-ui-portal .header-back-button {
+  width: 36px !important;
+  height: 34px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  color: #facc15 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  flex-shrink: 0;
+}
+
+body.ff-ui-portal .header-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+body.ff-ui-portal .header-brand-name {
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  color: #facc15 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.ff-ui-portal .header-user-name {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: #e2e8f0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.ff-ui-portal .header-game-title {
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  color: #f8fafc !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.ff-ui-portal .header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+body.ff-ui-portal .notification-icon {
+  position: relative;
+  width: 36px !important;
+  height: 34px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer;
+}
+
+body.ff-ui-portal .notification-badge {
+  position: absolute;
+  top: 2px !important;
+  right: 2px !important;
+  width: 7px !important;
+  height: 7px !important;
+  background: #f97316 !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: 0 0 6px rgba(249, 115, 22, 0.95);
+}
+
+body.ff-ui-portal .wallet-chip {
+  height: 34px !important;
+  padding: 0 12px 0 8px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  cursor: pointer;
+}
+
+body.ff-ui-portal .wallet-chip-amount {
+  color: #facc15 !important;
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* ==========================================================================
+   BOTTOM NAVIGATION DOCK (Portrait FF Navigation Plate)
+   ========================================================================== */
+body.ff-ui-portal .bottom-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 100% !important;
+  max-width: 520px;
+  height: 68px !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_bottom_bar.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.78) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  padding: 4px 6px !important;
+  z-index: 1030;
+}
+
+body.ff-ui-portal .bottom-nav .nav-item {
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #cbd5e1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 4px 6px !important;
+  font-size: 0.66rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  min-width: 56px;
+  opacity: 0.78;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+body.ff-ui-portal .bottom-nav .nav-item.active {
+  color: #facc15 !important;
+  opacity: 1 !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.35));
+}
+
+body.ff-ui-portal .bottom-nav .nav-item-center {
+  width: 62px !important;
+  height: 52px !important;
+  margin-top: -10px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_gold.png') !important;
+  background-size: 100% 100% !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 4px 12px rgba(250, 204, 21, 0.4));
+}
+
+body.ff-ui-portal .bottom-nav .nav-item-center.active {
+  transform: translateY(-2px) scale(1.05);
+  filter: brightness(1.1) drop-shadow(0 5px 14px rgba(250, 204, 21, 0.6));
+}
+
+/* ==========================================================================
+   UNIVERSAL 9-SLICE CARDS, PANELS, MODALS & SECTION BANNERS (NO CSS BORDERS)
+   ========================================================================== */
+body.ff-ui-portal .section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 12px;
+  margin-bottom: 12px !important;
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #facc15 !important;
+  background-image: url('../assets/ff-ui/ff_panel_gold.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+body.ff-ui-portal .custom-card,
+body.ff-ui-portal .tournament-card,
+body.ff-ui-portal .banned-player-card,
+body.ff-ui-portal .earning-zone-card,
+body.ff-ui-portal .lan-card {
+  background-color: transparent !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 10px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png') !important;
+  border-image-slice: 18 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65) !important;
+  padding: 6px !important;
+}
+
+body.ff-ui-portal .list-group.custom-card {
+  padding: 2px !important;
+}
+
+body.ff-ui-portal .list-group.custom-card .list-group-item {
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin-bottom: 5px;
+  color: #f8fafc !important;
+}
+
+body.ff-ui-portal .modal-content,
+body.ff-ui-portal .avatar-picker-modal {
+  background-color: transparent !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 12px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_solid.png') !important;
+  border-image-slice: 16 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.88) !important;
+  color: #f8fafc !important;
+}
+
+body.ff-ui-portal .modal-header,
+body.ff-ui-portal .avatar-picker-header,
+body.ff-ui-portal .ff-modal-title-bar {
+  background-image: url('../assets/ff-ui/ff_modal_header.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 8px 12px !important;
+  margin-bottom: 10px;
+  color: #ffffff !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+
+body.ff-ui-portal .modal-footer {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* ==========================================================================
+   UNIVERSAL FREE FIRE BUTTONS & FORM CONTROLS (Pure PNG Plates)
+   ========================================================================== */
+body.ff-ui-portal .btn-custom,
+body.ff-ui-portal .btn-primary,
+body.ff-ui-portal .btn-warning,
+body.ff-ui-portal .btn-success,
+body.ff-ui-portal .avatar-save-btn,
+body.ff-ui-portal .avatar-upload-btn,
+body.ff-ui-portal .ff-btn-gold {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_gold.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  color: #111827 !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-shadow: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+  transition: filter 0.14s ease, transform 0.14s ease;
+}
+
+body.ff-ui-portal .btn-custom:hover,
+body.ff-ui-portal .btn-primary:hover,
+body.ff-ui-portal .btn-warning:hover,
+body.ff-ui-portal .ff-btn-gold:hover {
+  filter: brightness(1.09);
+}
+
+body.ff-ui-portal .btn-custom:active,
+body.ff-ui-portal .btn-primary:active,
+body.ff-ui-portal .btn-warning:active,
+body.ff-ui-portal .ff-btn-gold:active {
+  transform: scale(0.97);
+}
+
+body.ff-ui-portal .btn-custom-secondary,
+body.ff-ui-portal .btn-secondary,
+body.ff-ui-portal .btn-outline-secondary,
+body.ff-ui-portal .btn-outline-light,
+body.ff-ui-portal .ff-btn-silver {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_silver.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.ff-ui-portal .btn-outline-warning,
+body.ff-ui-portal .btn-info,
+body.ff-ui-portal .ff-btn-orange {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_orange.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  color: #111827 !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+}
+
+body.ff-ui-portal .btn-danger,
+body.ff-ui-portal .btn-outline-danger {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: rgba(185, 28, 28, 0.9) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+body.ff-ui-portal .cat-pill,
+body.ff-ui-portal .tournament-tab,
+body.ff-ui-portal .wallet-tab-btn,
+body.ff-ui-portal .ff-tab-btn {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_tab_idle.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  color: #e2e8f0 !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  font-size: 0.74rem !important;
+  padding: 6px 14px !important;
+}
+
+body.ff-ui-portal .cat-pill.active,
+body.ff-ui-portal .tournament-tab.active,
+body.ff-ui-portal .wallet-tab-btn.active,
+body.ff-ui-portal .ff-tab-btn.active {
+  background-image: url('../assets/ff-ui/ff_tab_active.png') !important;
+  color: #111827 !important;
+  font-weight: 800 !important;
+}
+
+body.ff-ui-portal .form-control,
+body.ff-ui-portal .form-select,
+body.ff-ui-portal .input-group-text {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  color: #f8fafc !important;
+  padding: 9px 12px !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.ff-ui-portal .form-control::placeholder {
+  color: rgba(203, 213, 225, 0.65) !important;
+}
+
+body.ff-ui-portal .badge {
+  border-radius: 0 !important;
+}
+
+/* ==========================================================================
+   HOME VIEW: PROMO CAROUSEL, 4 FF ACTION TILES, TICKET SCROLLER, ARENA DECK
+   ========================================================================== */
+body.ff-ui-portal .ff-announcement-strip {
+  background-image: url('../assets/ff-ui/ff_btn_orange.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 7px 14px !important;
+  margin-bottom: 12px !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #111827;
+}
+
+body.ff-ui-portal .promo-slider-wrapper {
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 8px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png') !important;
+  border-image-slice: 18 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7) !important;
+  overflow: hidden !important;
+}
+
+body.ff-ui-portal .promo-slide-inner {
+  border-radius: 0 !important;
+}
+
+body.ff-ui-portal .command-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+body.ff-ui-portal .ff-action-tile {
+  position: relative;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png');
+  border-image-slice: 18 fill;
+  border-image-repeat: stretch;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+body.ff-ui-portal .ff-action-tile:hover {
+  filter: brightness(1.1);
+}
+
+body.ff-ui-portal .ff-action-tile:active {
+  transform: scale(0.97);
+}
+
+body.ff-ui-portal .ff-action-tile.is-gold {
+  border-image-source: url('../assets/ff-ui/ff_panel_gold.png');
+}
+
+body.ff-ui-portal .ff-action-free-tag {
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  background: #10b981;
+  color: #052e16;
+  font-size: 0.6rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  letter-spacing: 0.04em;
+}
+
+body.ff-ui-portal .ticket-match-card {
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 10px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png') !important;
+  border-image-slice: 18 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  padding: 4px !important;
+}
+
+body.ff-ui-portal .ticket-banner-section,
+body.ff-ui-portal .ticket-badge-live,
+body.ff-ui-portal .ticket-badge-time,
+body.ff-ui-portal .ticket-joined-stamp,
+body.ff-ui-portal .ticket-mode-tag {
+  border-radius: 0 !important;
+}
+
+body.ff-ui-portal .premium-game-deck-card {
+  position: relative;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 8px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png') !important;
+  border-image-slice: 18 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  background: #0c0d18 !important;
+  overflow: hidden;
+  padding: 0 !important;
+}
+
+body.ff-ui-portal .game-deck-info {
+  background: rgba(9, 10, 20, 0.92) !important;
+  border: 0 !important;
+  padding: 6px 8px !important;
+}
+
+/* ==========================================================================
+   LEADERBOARD: ACTUAL FREE FIRE WINGED CS CARDS (1st Gold, 2nd Silver, 3rd Red)
+   ========================================================================== */
+body.ff-ui-portal .leaderboard-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+body.ff-ui-portal .podium-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+body.ff-ui-portal .podium-column.podium-1st .podium-card {
+  background-image: url('../assets/ff-ui/ff_podium_1st.png') !important;
+  background-size: 100% 100% !important;
+  min-height: 175px !important;
+}
+
+body.ff-ui-portal .podium-column.podium-2nd .podium-card {
+  background-image: url('../assets/ff-ui/ff_podium_2nd.png') !important;
+  background-size: 100% 100% !important;
+  min-height: 152px !important;
+}
+
+body.ff-ui-portal .podium-column.podium-3rd .podium-card {
+  background-image: url('../assets/ff-ui/ff_podium_3rd.png') !important;
+  background-size: 100% 100% !important;
+  min-height: 146px !important;
+}
+
+body.ff-ui-portal .podium-card {
+  width: 100%;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  padding: 66px 6px 20px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.ff-ui-portal .podium-avatar {
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+}
+
+body.ff-ui-portal .ff-rank-row {
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px 12px !important;
+}
+
+/* ==========================================================================
+   WALLET & EARNINGS HERO PANELS
+   ========================================================================== */
+body.ff-ui-portal .ff-hero-vault-panel {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px;
+  border-image-source: url('../assets/ff-ui/ff_panel_gold.png');
+  border-image-slice: 16 fill;
+  border-image-repeat: stretch;
+  padding: 6px 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68);
+}
+
+body.ff-ui-portal .ff-dialer-btn {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  color: #f8fafc !important;
+  font-weight: 800 !important;
+  font-size: 1.08rem !important;
+  height: 46px !important;
+}
+
+body.ff-ui-portal .ff-dialer-btn:active {
+  filter: brightness(1.2);
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   AUTH & LOGIN ARENA STAGE (Portrait Phone)
+   ========================================================================== */
+body.ff-ui-portal .ff-auth-stage {
+  min-height: calc(100vh - 30px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+}
+
+body.ff-ui-portal .ff-auth-card {
+  width: 100%;
+  max-width: 410px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px;
+  border-image-source: url('../assets/ff-ui/ff_panel_solid.png');
+  border-image-slice: 18 fill;
+  border-image-repeat: stretch;
+  padding: 8px 6px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+}
+
+/* ==========================================================================
+   UNIVERSAL CLOSE BUTTONS, NOTIFICATIONS, WALLET SUB-CARDS & VOUCHERS
+   ========================================================================== */
+body.ff-ui-portal .btn-close,
+body.ff-ui-portal .btn-close-white,
+body.ff-ui-portal .avatar-picker-close,
+body.ff-ui-portal .console-close-btn {
+  width: 42px !important;
+  height: 22px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_close_btn.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  opacity: 1 !important;
+  filter: none !important;
+  padding: 0 !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  box-shadow: none !important;
+}
+
+body.ff-ui-portal .console-close-btn i,
+body.ff-ui-portal .avatar-picker-close i {
+  display: none !important;
+}
+
+body.ff-ui-portal .console-notif-overlay {
+  background: rgba(5, 7, 15, 0.84) !important;
+}
+
+body.ff-ui-portal .console-notif-container {
+  max-width: 480px !important;
+  background-color: transparent !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 12px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_solid.png') !important;
+  border-image-slice: 16 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.88) !important;
+}
+
+body.ff-ui-portal .console-notif-header {
+  background-image: url('../assets/ff-ui/ff_modal_header.png') !important;
+  background-size: 100% 100% !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  padding: 10px 14px !important;
+}
+
+body.ff-ui-portal .console-notif-body {
+  background: transparent !important;
+  padding: 10px 8px !important;
+}
+
+body.ff-ui-portal .console-notif-card {
+  background-color: transparent !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 10px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png') !important;
+  border-image-slice: 18 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  padding: 6px !important;
+}
+
+body.ff-ui-portal .console-notif-img-box {
+  border-radius: 0 !important;
+  border: 0 !important;
+}
+
+body.ff-ui-portal .console-notif-footer {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 8px 8px 4px !important;
+}
+
+body.ff-ui-portal .console-notif-footer button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_silver.png') !important;
+  background-size: 100% 100% !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+}
+
+/* Wallet sub-elements & UPI selector */
+body.ff-ui-portal .wallet-card-gloss {
+  display: none !important;
+}
+
+body.ff-ui-portal .balance-breakdown-row {
+  background: rgba(8, 10, 20, 0.55) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 8px !important;
+}
+
+body.ff-ui-portal .wallet-glow-title {
+  color: #facc15 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em;
+}
+
+body.ff-ui-portal .total-amount,
+body.ff-ui-portal .balance-amount {
+  color: #ffffff !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+body.ff-ui-portal .upi-app-card {
+  background-image: url('../assets/ff-ui/ff_btn_dark.png') !important;
+  background-size: 100% 100% !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+body.ff-ui-portal .upi-app-card.selected,
+body.ff-ui-portal .upi-app-card:active {
+  filter: brightness(1.18) drop-shadow(0 0 8px rgba(250, 204, 21, 0.5)) !important;
+}
+
+/* Profile buttons & pickers */
+body.ff-ui-portal .avatar-edit-btn,
+body.ff-ui-portal .profile-banner-edit-btn {
+  border-radius: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_gold.png') !important;
+  background-size: 100% 100% !important;
+  color: #111827 !important;
+}
+
+body.ff-ui-portal .avatar-preset-item,
+body.ff-ui-portal .banner-picker-item,
+body.ff-ui-portal .avatar-preset-check {
+  border-radius: 0 !important;
+}
+
+/* EarningZone Vouchers & Progress Bars */
+body.ff-ui-portal .voucher-premium-card {
+  background-color: transparent !important;
+  border-style: solid !important;
+  border-color: transparent !important;
+  border-width: 10px !important;
+  border-image-source: url('../assets/ff-ui/ff_panel_dark.png') !important;
+  border-image-slice: 18 fill !important;
+  border-image-repeat: stretch !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65) !important;
+}
+
+body.ff-ui-portal .v-copy-btn {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url('../assets/ff-ui/ff_btn_gold.png') !important;
+  background-size: 100% 100% !important;
+  color: #111827 !important;
+  font-weight: 800 !important;
+}
+
+body.ff-ui-portal .progress,
+body.ff-ui-portal .progress-bar {
+  border-radius: 0 !important;
+}
+
+/* Tournaments Hero & Ticket cards strip borders cleanly */
+body.ff-ui-portal .alert {
+  border-radius: 0 !important;
+}
+
+body.ff-ui-portal .ticket-card-footer-row,
+body.ff-ui-portal .tournament-meta-pill {
+  border-radius: 0 !important;
+}
+
+/* Portrait phone stage media tuning */
+@media (max-width: 520px) {
+  body.ff-ui-portal .main-content {
+    padding: 10px 8px 22px !important;
+  }
+
+  body.ff-ui-portal .podium-column.podium-1st .podium-card {
+    min-height: 162px !important;
+    padding: 60px 4px 16px !important;
+  }
+
+  body.ff-ui-portal .podium-column.podium-2nd .podium-card,
+  body.ff-ui-portal .podium-column.podium-3rd .podium-card {
+    min-height: 140px !important;
+    padding: 54px 4px 14px !important;
+  }
+}

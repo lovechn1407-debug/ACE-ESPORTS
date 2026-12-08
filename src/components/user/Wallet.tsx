@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FFCloseButton, FFIcon, FF_ICON } from '../common/FFSprite';
 import { ref, get, push, set, runTransaction, serverTimestamp, query, orderByChild, equalTo } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -337,16 +338,17 @@ const Wallet: React.FC = () => {
     <div className="section py-3">
       {subView === 'wallet' && (
         <>
-          {/* ── Premium Wallet Card ── */}
-          <div className="premium-wallet-card">
-            <div className="wallet-card-gloss"></div>
-            
-            <div className="d-flex align-items-center justify-content-between mb-4 position-relative z-2">
-              <span className="wallet-glow-title"><i className="bi bi-wallet2 me-2"></i>My Balance</span>
-              <span className="wallet-chip">ESPORTS SECURE</span>
+          {/* ── FF Vault Card ── */}
+          <div className="ff-hero-vault-panel mb-3">
+            <div className="d-flex align-items-center justify-content-between mb-3 position-relative z-2">
+              <span className="wallet-glow-title d-flex align-items-center gap-2">
+                <FFIcon slot={FF_ICON.GOLD_CHEST} size={24} />
+                MY VAULT
+              </span>
+              <span className="ff-tab-btn py-1 px-2" style={{ fontSize: '0.66rem' }}>FF SECURE</span>
             </div>
 
-            <div className="total-balance-display position-relative z-2 mb-4">
+            <div className="total-balance-display position-relative z-2 mb-3">
               <span className="balance-currency">₹</span>
               <span className="balance-amount">
                 {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
@@ -355,12 +357,12 @@ const Wallet: React.FC = () => {
             </div>
 
             {/* Quick Actions */}
-            <div className="d-flex gap-3 position-relative z-2 mb-4">
-              <button className="wallet-action-btn add-money-btn flex-grow-1" onClick={() => pushSubView('recharge_1')}>
-                <i className="bi bi-plus-circle-fill"></i> Add Cash
+            <div className="d-flex gap-2 position-relative z-2 mb-3">
+              <button className="ff-btn-gold flex-grow-1 py-2 d-flex align-items-center justify-content-center gap-1" onClick={() => pushSubView('recharge_1')}>
+                <FFIcon slot={FF_ICON.DIAMOND} size={18} /> Add Cash
               </button>
-              <button className="wallet-action-btn withdraw-btn flex-grow-1" onClick={withdrawModal.open}>
-                <i className="bi bi-cash-stack"></i> Withdraw
+              <button className="ff-btn-silver flex-grow-1 py-2 d-flex align-items-center justify-content-center gap-1" onClick={withdrawModal.open}>
+                <FFIcon slot={FF_ICON.GOLD_COIN} size={18} /> Withdraw
               </button>
             </div>
 
@@ -987,88 +989,55 @@ const Wallet: React.FC = () => {
           }}
         >
           {/* Bottom sheet */}
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0,
-            maxHeight: '93vh',
-            background: '#0D1526',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '14px 14px 0 0',
+          <div className="modal-content" style={{
+            position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+            width: '100%', maxWidth: '520px', maxHeight: '93vh',
             display: 'flex', flexDirection: 'column',
-            animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
             overflow: 'hidden',
           }}>
-            {/* Drag handle */}
-            <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
 
             {/* Header */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '14px 18px 12px',
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
-              flexShrink: 0,
-            }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-                  Withdraw Earnings
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '1px' }}>
-                  Transfer your winnings to UPI or Bank Account
+            <div className="ff-modal-title-bar d-flex align-items-center justify-content-between flex-shrink-0">
+              <div className="d-flex align-items-center gap-2">
+                <FFIcon slot={FF_ICON.GOLD_CHEST} size={22} />
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    Withdraw Earnings
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#CBD5E1' }}>
+                    Transfer winnings to UPI or Bank
+                  </div>
                 </div>
               </div>
-              <button
-                onClick={withdrawModal.close}
-                style={{
-                  width: '30px', height: '30px', borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-              </button>
+              <FFCloseButton onClick={withdrawModal.close} />
             </div>
 
             {/* Scrollable details */}
-            <form onSubmit={handleWithdrawalSubmit} style={{ flex: 1, overflowY: 'auto', padding: '12px 14px 24px', display: 'flex', flexDirection: 'column' }}>
+            <form onSubmit={handleWithdrawalSubmit} style={{ flex: 1, overflowY: 'auto', padding: '8px 6px 14px', display: 'flex', flexDirection: 'column' }}>
               
               {/* Balances status widget */}
-              <div style={{
-                background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.08) 0%, rgba(34, 197, 94, 0.02) 100%)',
-                border: '1px solid rgba(34, 197, 94, 0.15)',
-                borderRadius: '8px', padding: '10px 14px',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                marginBottom: '14px'
-              }}>
+              <div className="ff-rank-row d-flex align-items-center justify-content-between mb-3">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <i className="bi bi-shield-check" style={{ color: '#4ADE80', fontSize: '1rem' }}></i>
-                  <span style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>Withdrawable Winnings</span>
+                  <FFIcon slot={FF_ICON.GOLD_COIN} size={20} />
+                  <span style={{ fontSize: '0.76rem', color: '#CBD5E1', fontWeight: 700 }}>Withdrawable Winnings</span>
                 </div>
-                <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}>₹{userProfile?.winningCash?.toFixed(2) || '0.00'}</strong>
+                <strong style={{ fontSize: '0.94rem', color: '#4ADE80' }}>₹{userProfile?.winningCash?.toFixed(2) || '0.00'}</strong>
               </div>
 
               {withdrawMsg && (
-                <div className={`alert alert-${withdrawMsg.type} py-2 px-3 border-0 rounded-2 small mb-3`} style={{ fontSize: '0.75rem' }}>
+                <div className={`alert alert-${withdrawMsg.type} py-2 px-3 border-0 small mb-3`} style={{ fontSize: '0.75rem', borderRadius: 0 }}>
                   <i className="bi bi-exclamation-triangle-fill me-2"></i>{withdrawMsg.text}
                 </div>
               )}
 
               {/* Amount input block */}
-              <div style={{ marginBottom: '6px' }}>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+              <div style={{ marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#FACC15', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
                   Amount to Withdraw (Min ₹{settings.minWithdraw || 50})
                 </label>
                 
-                <div style={{
-                  background: '#090F1B',
-                  border: '1px solid rgba(255,255,255,0.05)',
-                  borderRadius: '8px',
-                  padding: '10px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: '10px'
-                }}>
-                  <span style={{ fontSize: '1.2rem', color: 'var(--accent-color)', fontWeight: 800, marginRight: '4px' }}>₹</span>
+                <div className="ff-rank-row d-flex align-items-center justify-content-center mb-2">
+                  <span style={{ fontSize: '1.2rem', color: '#FACC15', fontWeight: 800, marginRight: '4px' }}>₹</span>
                   <input 
                     type="text" 
                     value={withdrawAmt}
@@ -1093,75 +1062,37 @@ const Wallet: React.FC = () => {
               </div>
 
               {/* Quick presets and MAX selection */}
-              <div style={{ display: 'flex', gap: '6px', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '12px' }}>
                 {[50, 100, 200, 500].map((val) => (
                   <button
                     key={val}
                     type="button"
+                    className="ff-tab-btn flex-grow-1 px-1"
                     onClick={() => handleQuickAdd(val)}
-                    style={{
-                      flex: 1,
-                      background: 'rgba(255,255,255,0.02)',
-                      border: '1px solid rgba(255,255,255,0.06)',
-                      borderRadius: '6px',
-                      padding: '6px 4px',
-                      color: '#94A3B8',
-                      fontSize: '0.72rem',
-                      fontWeight: 600,
-                    }}
                   >
                     +₹{val}
                   </button>
                 ))}
                 <button
                   type="button"
+                  className="ff-btn-gold px-2"
                   onClick={handleSetMax}
-                  style={{
-                    flex: 1.2,
-                    background: 'rgba(34, 197, 94, 0.08)',
-                    border: '1px solid rgba(34, 197, 94, 0.18)',
-                    borderRadius: '6px',
-                    padding: '6px 4px',
-                    color: '#4ADE80',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                  }}
+                  style={{ fontSize: '0.72rem' }}
                 >
                   MAX
                 </button>
               </div>
 
               {/* Numerical dialer grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', marginBottom: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', marginBottom: '14px' }}>
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((key) => {
-                  const isSpecial = key === 'C' || key === '⌫';
                   const actionVal = key === 'C' ? 'CLEAR' : key === '⌫' ? 'BACK' : key;
                   return (
                     <button
                       key={key}
                       type="button"
+                      className="ff-dialer-btn d-flex align-items-center justify-content-center"
                       onClick={() => handleDialerClick(actionVal)}
-                      style={{
-                        background: isSpecial ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)',
-                        borderRadius: '6px',
-                        padding: '11px',
-                        color: isSpecial ? '#64748B' : '#CBD5E1',
-                        fontSize: '1.1rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                      onMouseDown={(e) => {
-                        (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.08)';
-                        (e.currentTarget as HTMLButtonElement).style.transform = 'scale(0.96)';
-                      }}
-                      onMouseUp={(e) => {
-                        (e.currentTarget as HTMLButtonElement).style.background = isSpecial ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.015)';
-                        (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-                      }}
                     >
                       {key}
                     </button>
@@ -1170,25 +1101,19 @@ const Wallet: React.FC = () => {
               </div>
 
               {/* Payment Destination Details */}
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#FACC15', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
                   UPI ID or Bank Account Details
                 </label>
                 <textarea 
+                  className="form-control"
                   value={withdrawMethod}
                   onChange={(e) => setWithdrawMethod(e.target.value)}
                   placeholder="Enter UPI ID (e.g. name@upi) or Bank Name, A/C, IFSC Code"
                   required
                   style={{
-                    width: '100%',
-                    background: '#090F1B',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: '8px',
-                    padding: '8px 12px',
-                    fontSize: '0.78rem',
-                    color: '#F1F5F9',
                     minHeight: '66px',
-                    outline: 'none'
+                    fontSize: '0.8rem'
                   }}
                 />
               </div>
@@ -1197,17 +1122,17 @@ const Wallet: React.FC = () => {
               <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
                 <button
                   type="button"
-                  className="btn-custom btn-custom-secondary w-100"
+                  className="ff-btn-silver w-100 py-2"
                   onClick={withdrawModal.close}
-                  style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
+                  style={{ fontSize: '0.8rem' }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="btn-custom btn-custom-accent w-100"
+                  className="ff-btn-gold w-100 py-2"
                   disabled={withdrawLoading}
-                  style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
+                  style={{ fontSize: '0.8rem' }}
                 >
                   {withdrawLoading ? 'Submitting...' : 'Submit Request'}
                 </button>

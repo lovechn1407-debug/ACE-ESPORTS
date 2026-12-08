@@ -1,5 +1,6 @@
 import bootstrapCssUrl from 'bootstrap/dist/css/bootstrap.min.css?url';
 import indexCssUrl from '../index.css?url';
+import ffUiThemeCssUrl from '../styles/ff-ui-theme.css?url';
 import adminHerouiCssUrl from '../admin-heroui.css?url';
 
 const mountLink = (id: string, href: string) => {
@@ -26,17 +27,25 @@ const unmountLink = (id: string) => {
 
 /**
  * Strictly mounts ONLY the stylesheets needed for the active portal so
- * Bootstrap / legacy CSS and HeroUI v3 / Tailwind v4 never share CSSOM rules.
+ * Bootstrap / legacy CSS + FF UI theme and Admin HeroUI never share CSSOM rules.
  */
 export const syncPortalStylesheets = (isAdminRoute: boolean) => {
   if (isAdminRoute) {
     unmountLink('legacy-bootstrap-css');
     unmountLink('legacy-index-css');
+    unmountLink('ff-ui-theme-css');
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('ff-ui-portal');
+    }
     mountLink('admin-heroui-css', adminHerouiCssUrl);
   } else {
     unmountLink('admin-heroui-css');
-    // Strict order: Bootstrap FIRST, then index.css (so index.css overrides Bootstrap)
+    // Strict order: Bootstrap -> index.css -> ff-ui-theme.css
     mountLink('legacy-bootstrap-css', bootstrapCssUrl);
     mountLink('legacy-index-css', indexCssUrl);
+    mountLink('ff-ui-theme-css', ffUiThemeCssUrl);
+    if (typeof document !== 'undefined') {
+      document.body.classList.add('ff-ui-portal');
+    }
   }
 };

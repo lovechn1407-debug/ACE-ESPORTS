@@ -6,6 +6,7 @@ import { isBanActive } from '../../utils/banStatus';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
+import { FFIcon, FF_ICON } from '../common/FFSprite';
 
 // Import Swiper styles
 import 'swiper/css';
@@ -218,65 +219,56 @@ const Home: React.FC<HomeProps> = ({
         )
       )}
 
-      {/* ── Command Action Grid (4 Colored Cards) ── */}
+      {/* ── Command Action Grid (4 Free Fire Game-Asset Tiles) ── */}
       <div className="command-actions-grid mb-4">
-        <div className="action-grid-card border-purple" onClick={() => onNavigateTab('earningZone')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-purple">
-            <i className="bi bi-compass"></i>
+        <div className="ff-action-tile is-gold" onClick={() => onNavigateTab('earningZone')}>
+          <FFIcon slot={FF_ICON.SPIN_WHEEL} size={34} label="Daily Draw" />
+          <div style={{ minWidth: 0 }}>
+            <h6 className="m-0 fw-bold text-warning" style={{ fontSize: '0.84rem' }}>Daily Draw</h6>
+            <p className="m-0 text-light opacity-75" style={{ fontSize: '0.68rem' }}>Spin &amp; win cash</p>
           </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Daily Draw</h6>
-            <p className="action-card-desc">Spin &amp; win cash reward</p>
-          </div>
-          <span className="badge-new-neon">FREE</span>
+          <span className="ff-action-free-tag">FREE</span>
         </div>
 
         <div
-          className={`action-grid-card ${isBlocked ? 'border-danger opacity-50' : 'border-green'}`}
+          className={`ff-action-tile${isBlocked ? ' opacity-50' : ''}`}
           onClick={() => { if (!isBlocked) onNavigateTab('wallet'); }}
           style={isBlocked ? { cursor: 'not-allowed' } : undefined}
           title={isBlocked ? 'Deposit disabled: Account blocked' : 'Add money to wallet'}
         >
-          <div className="card-glare"></div>
-          <div className={`action-card-header ${isBlocked ? 'text-danger' : 'text-green'}`}>
-            <i className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet2'}></i>
-          </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Deposit</h6>
-            <p className="action-card-desc">
-              {isBlocked ? 'Disabled (Blocked)' : 'Add money to wallet'}
+          <FFIcon slot={isBlocked ? FF_ICON.WARNING : FF_ICON.PAY_CHEST} size={34} label="Deposit" />
+          <div style={{ minWidth: 0 }}>
+            <h6 className="m-0 fw-bold text-white" style={{ fontSize: '0.84rem' }}>Deposit</h6>
+            <p className="m-0 text-light opacity-75" style={{ fontSize: '0.68rem' }}>
+              {isBlocked ? 'Blocked' : 'Add money now'}
             </p>
           </div>
         </div>
 
-        <div className="action-grid-card border-blue" onClick={() => onNavigateTab('leaderboard')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-blue">
-            <i className="bi bi-trophy"></i>
-          </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Hall of Fame</h6>
-            <p className="action-card-desc">Top earner ranking</p>
+        <div className="ff-action-tile" onClick={() => onNavigateTab('leaderboard')}>
+          <FFIcon slot={FF_ICON.CROWN_BARS} size={34} label="Hall of Fame" />
+          <div style={{ minWidth: 0 }}>
+            <h6 className="m-0 fw-bold text-white" style={{ fontSize: '0.84rem' }}>Hall of Fame</h6>
+            <p className="m-0 text-light opacity-75" style={{ fontSize: '0.68rem' }}>Top ranking</p>
           </div>
         </div>
 
-        <div className="action-grid-card border-orange" onClick={() => onNavigateTab('profile')}>
-          <div className="card-glare"></div>
-          <div className="action-card-header text-orange">
-            <i className="bi bi-people"></i>
-          </div>
-          <div className="action-card-body">
-            <h6 className="action-card-title text-white">Referrals</h6>
-            <p className="action-card-desc">Earn ₹5 per friend</p>
+        <div className="ff-action-tile" onClick={() => onNavigateTab('profile')}>
+          <FFIcon slot={FF_ICON.SQUAD} size={34} label="Referrals" />
+          <div style={{ minWidth: 0 }}>
+            <h6 className="m-0 fw-bold text-white" style={{ fontSize: '0.84rem' }}>Referrals</h6>
+            <p className="m-0 text-light opacity-75" style={{ fontSize: '0.68rem' }}>Earn per friend</p>
           </div>
         </div>
       </div>
 
       {/* ── Ticket-Style My Matches (Horizontal Scroller) ── */}
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2 className="section-title m-0"><i className="bi bi-controller text-accent me-2"></i>My Battles</h2>
-        <span className="badge bg-secondary bg-opacity-25 border border-secondary border-opacity-20 px-2.5 py-1 text-xs">{myContests.length} ACTIVE</span>
+        <h2 className="section-title m-0">
+          <FFIcon slot={FF_ICON.TEAM_DUEL} size={18} />
+          <span>My Battles</span>
+        </h2>
+        <span className="badge bg-warning text-dark px-2.5 py-1 fw-bold" style={{ fontSize: '0.7rem' }}>{myContests.length} ACTIVE</span>
       </div>
 
       {loadingContests ? (
@@ -385,8 +377,11 @@ const Home: React.FC<HomeProps> = ({
       )}
 
       {/* ── Games explorer with classification Category Filters ── */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2 className="section-title m-0"><i className="bi bi-grid-fill text-accent me-2"></i>Esport Arenas</h2>
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h2 className="section-title m-0">
+          <FFIcon slot={FF_ICON.TROPHY} size={18} />
+          <span>Esport Arenas</span>
+        </h2>
         
         {/* Category Pills Scroller */}
         <div className="category-filter-pills-row">

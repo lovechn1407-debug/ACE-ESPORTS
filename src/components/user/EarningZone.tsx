@@ -798,11 +798,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                     return (
                       <div
                         key={m.id}
+                        className="custom-card"
                         style={{
-                          background: 'rgba(255,255,255,0.015)',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          borderRadius: '8px',
-                          padding: '12px 14px',
+                          padding: '10px 12px',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '10px'
@@ -898,13 +896,11 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                   const trackConfig = milestonesConfig[track.key as 'withdraw' | 'matches' | 'wins'] || {};
                   
                   return (
-                    <div 
+                    <div
                       key={track.key}
+                      className="custom-card"
                       style={{
-                        background: 'rgba(255,255,255,0.015)',
-                        border: '1px solid rgba(255,255,255,0.04)',
-                        borderRadius: '12px',
-                        padding: '18px 16px',
+                        padding: '14px 12px',
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>

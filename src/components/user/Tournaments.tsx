@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FFCloseButton, FFIcon, FF_ICON } from '../common/FFSprite';
 import { 
   ref, 
   get, 
@@ -888,45 +889,26 @@ const Tournaments: React.FC<TournamentsProps> = ({
           }}
         >
           {/* Bottom sheet */}
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0,
-            maxHeight: '91vh',
-            background: '#0D1526',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '14px 14px 0 0',
+          <div className="modal-content" style={{
+            position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+            width: '100%', maxWidth: '520px', maxHeight: '91vh',
             display: 'flex', flexDirection: 'column',
-            animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
             overflow: 'hidden',
           }}>
-            {/* Drag handle */}
-            <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
-
             {/* Header */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '14px 18px 12px',
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
-              flexShrink: 0,
-            }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-                  Match Factsheet
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '1px' }}>
-                  Overview, payouts and rules
+            <div className="ff-modal-title-bar d-flex align-items-center justify-content-between flex-shrink-0">
+              <div className="d-flex align-items-center gap-2">
+                <FFIcon slot={FF_ICON.CROWN_BARS} size={20} />
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#FFFFFF', textTransform: 'uppercase' }}>
+                    Match Factsheet
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#CBD5E1' }}>
+                    Overview, payouts and rules
+                  </div>
                 </div>
               </div>
-              <button
-                onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
-                style={{
-                  width: '30px', height: '30px', borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-              </button>
+              <FFCloseButton onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }} />
             </div>
 
             {/* Scrollable details */}
@@ -1228,11 +1210,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
               )}
             </div>
             
-            <div style={{ display: 'flex', gap: '8px', padding: '14px 18px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+            <div style={{ display: 'flex', gap: '8px', padding: '10px 8px 6px', flexShrink: 0 }}>
               <button
-                className="btn-custom btn-custom-secondary w-100"
+                className="ff-btn-silver w-100 py-2"
                 onClick={() => { detailsModal.close(); setActiveBannedInfo(null); }}
-                style={{ borderRadius: '6px', fontSize: '0.8rem', padding: '10px' }}
+                style={{ fontSize: '0.8rem' }}
               >
                 Close Factsheet
               </button>
@@ -1243,11 +1225,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
       {/* ID & Password Modal Overlay */}
       {showIdPassModal && selectedTourney && (
-        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
-          <div className="custom-card p-4 mx-3 text-center" style={{ width: '100%', maxWidth: '400px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <h5 className="modal-title m-0 text-white fw-bold"><i className="bi bi-shield-lock-fill text-warning me-2"></i>Room Access</h5>
-              <button className="btn-close btn-close-white" onClick={idPassModal.close}></button>
+        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1050, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-content p-3 mx-3 text-center" style={{ width: '100%', maxWidth: '400px' }}>
+            <div className="ff-modal-title-bar d-flex justify-content-between align-items-center mb-3">
+              <h5 className="modal-title m-0 text-white fw-bold fs-6 text-uppercase"><i className="bi bi-shield-lock-fill text-warning me-2"></i>Room Access</h5>
+              <FFCloseButton onClick={idPassModal.close} />
             </div>
             
             <div className="p-3 bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-3 text-warning text-start mb-4" style={{ fontSize: '0.78rem' }}>
@@ -1298,45 +1280,26 @@ const Tournaments: React.FC<TournamentsProps> = ({
           }}
         >
           {/* Bottom sheet */}
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0,
-            maxHeight: '91vh',
-            background: '#0D1526',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '14px 14px 0 0',
+          <div className="modal-content" style={{
+            position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+            width: '100%', maxWidth: '520px', maxHeight: '91vh',
             display: 'flex', flexDirection: 'column',
-            animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
             overflow: 'hidden',
           }}>
-            {/* Drag handle */}
-            <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
-
             {/* Header */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '14px 18px 12px',
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
-              flexShrink: 0,
-            }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-                  Match Roster
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '1px' }}>
-                  Joined: <span style={{ color: 'var(--accent-color)', fontWeight: 600 }}>{registeredPlayersList.length}</span> / {selectedTourney.maxPlayers || 100}
+            <div className="ff-modal-title-bar d-flex align-items-center justify-content-between flex-shrink-0">
+              <div className="d-flex align-items-center gap-2">
+                <FFIcon slot={FF_ICON.SQUAD} size={20} />
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#FFFFFF', textTransform: 'uppercase' }}>
+                    Match Roster
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#CBD5E1' }}>
+                    Joined: <span style={{ color: '#FACC15', fontWeight: 700 }}>{registeredPlayersList.length}</span> / {selectedTourney.maxPlayers || 100}
+                  </div>
                 </div>
               </div>
-              <button
-                onClick={playersModal.close}
-                style={{
-                  width: '30px', height: '30px', borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-              </button>
+              <FFCloseButton onClick={playersModal.close} />
             </div>
 
             {/* Scrollable list */}
@@ -1771,45 +1734,26 @@ const Tournaments: React.FC<TournamentsProps> = ({
           }}
         >
           {/* Bottom sheet */}
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0,
-            maxHeight: '92vh',
-            background: '#0D1526',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '14px 14px 0 0',
+          <div className="modal-content" style={{
+            position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+            width: '100%', maxWidth: '520px', maxHeight: '92vh',
             display: 'flex', flexDirection: 'column',
-            animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
             overflow: 'hidden',
           }}>
-            {/* Drag handle */}
-            <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
-
             {/* Header */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '14px 18px 12px',
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
-              flexShrink: 0,
-            }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-                  Register for Match
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '1px', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '280px' }}>
-                  {selectedTourney.name}
+            <div className="ff-modal-title-bar d-flex align-items-center justify-content-between flex-shrink-0">
+              <div className="d-flex align-items-center gap-2 min-w-0">
+                <FFIcon slot={FF_ICON.TROPHY} size={20} />
+                <div className="min-w-0">
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#FFFFFF', textTransform: 'uppercase' }}>
+                    Register for Match
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#CBD5E1', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '250px' }}>
+                    {selectedTourney.name}
+                  </div>
                 </div>
               </div>
-              <button
-                onClick={joinModal.close}
-                style={{
-                  width: '30px', height: '30px', borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-              </button>
+              <FFCloseButton onClick={joinModal.close} />
             </div>
 
             {/* Scrollable details */}
@@ -2298,52 +2242,24 @@ const Tournaments: React.FC<TournamentsProps> = ({
           style={{ zIndex: 1080, background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
         >
           {/* Bottom sheet */}
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0,
-            maxHeight: '92vh',
-            background: 'linear-gradient(180deg, #0F1526 0%, #0A0F1E 100%)',
-            borderTop: '1px solid rgba(239,68,68,0.2)',
-            borderRadius: '20px 20px 0 0',
+          <div className="modal-content" style={{
+            position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+            width: '100%', maxWidth: '520px', maxHeight: '92vh',
             display: 'flex', flexDirection: 'column',
             overflow: 'hidden',
-            animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
           }}>
-
-            {/* Drag Handle */}
-            <div style={{ width: '36px', height: '4px', background: 'rgba(239,68,68,0.3)', borderRadius: '99px', margin: '12px auto 0', flexShrink: 0 }} />
-
             {/* Header */}
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '12px',
-              padding: '16px 20px 14px',
-              borderBottom: '1px solid rgba(255,255,255,0.05)',
-              flexShrink: 0,
-            }}>
-              <div style={{
-                width: '38px', height: '38px', borderRadius: '10px',
-                background: 'rgba(239,68,68,0.12)',
-                border: '1px solid rgba(239,68,68,0.25)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              }}>
-                <i className="bi bi-flag-fill" style={{ color: '#F87171', fontSize: '1rem' }}></i>
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#F1F5F9' }}>Report a Player</div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '1px' }}>
-                  {selectedTourney.name}
+            <div className="ff-modal-title-bar d-flex align-items-center justify-content-between gap-2 flex-shrink-0">
+              <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+                <FFIcon slot={FF_ICON.WARNING} size={20} />
+                <div className="min-w-0">
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#FFFFFF', textTransform: 'uppercase' }}>Report a Player</div>
+                  <div style={{ fontSize: '0.68rem', color: '#CBD5E1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {selectedTourney.name}
+                  </div>
                 </div>
               </div>
-              <button
-                onClick={reportModal.close}
-                style={{
-                  width: '32px', height: '32px', borderRadius: '8px',
-                  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#64748B', cursor: 'pointer', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                }}
-              >
-                <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-              </button>
+              <FFCloseButton onClick={reportModal.close} />
             </div>
 
             {/* Scrollable form */}

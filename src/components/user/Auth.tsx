@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FFIndiaLogo, FFIcon, FF_ICON } from '../common/FFSprite';
 import { useParams } from 'react-router-dom';
 import { 
   signInWithEmailAndPassword, 
@@ -226,164 +227,66 @@ const Auth: React.FC = () => {
   };
 
   return (
-    <div className="auth-page-container">
-      <style>{`
-        .auth-page-container {
-          min-height: 100vh;
-          width: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: #0B0F19; /* Solid deep premium dark background */
-          position: relative;
-          padding: 2.5rem 1rem;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
+    <div className="ff-auth-stage">
+      <div className="ff-auth-card">
+        <div className="ff-modal-title-bar d-flex align-items-center justify-content-between mb-3">
+          <FFIndiaLogo height={24} />
+          <span className="small fw-bold text-uppercase text-warning" style={{ letterSpacing: '0.06em' }}>
+            {isLogin ? 'PLAYER LOGIN' : 'NEW RECRUIT'}
+          </span>
+        </div>
 
-        .auth-glass-card {
-          background: #111827; /* Solid clean slate background */
-          border: 1px solid rgba(255, 255, 255, 0.05); /* Thin elegant border */
-          border-radius: 12px;
-          width: 100%;
-          max-width: 440px;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-          overflow: hidden;
-          z-index: 10;
-        }
-
-        .auth-brand-logo {
-          width: 60px;
-          height: 60px;
-          border-radius: 12px;
-          object-fit: cover;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          margin-bottom: 1rem;
-        }
-
-        .auth-brand-name {
-          font-size: 1.6rem;
-          font-weight: 700;
-          letter-spacing: -0.02em;
-          color: #F9FAFB;
-          margin-bottom: 0.2rem;
-        }
-
-        .auth-input-group {
-          position: relative;
-          display: flex;
-          align-items: center;
-        }
-
-        .auth-input-icon {
-          position: absolute;
-          left: 14px;
-          color: #4B5563;
-          font-size: 1rem;
-          transition: color 0.2s ease;
-          pointer-events: none;
-        }
-
-        .auth-input-field {
-          width: 100%;
-          padding: 11px 16px 11px 42px;
-          background: #1F2937; /* Dark clean input background */
-          border: 1px solid #374151; /* Neutral grey border */
-          border-radius: 8px;
-          color: #F9FAFB;
-          font-size: 0.88rem;
-          transition: all 0.2s ease;
-        }
-
-        .auth-input-field:focus {
-          border-color: #4F46E5; /* Indigo primary focus accent */
-          outline: none;
-          box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
-        }
-
-        .auth-input-field:focus + .auth-input-icon {
-          color: #6366F1;
-        }
-
-        .auth-password-toggle {
-          position: absolute;
-          right: 14px;
-          color: #4B5563;
-          cursor: pointer;
-          font-size: 1rem;
-          transition: color 0.2s ease;
-          background: none;
-          border: none;
-          padding: 0;
-        }
-
-        .auth-password-toggle:hover {
-          color: #9CA3AF;
-        }
-
-        .auth-btn-primary {
-          background: #4F46E5; /* Premium Indigo button */
-          color: #FFFFFF;
-          border: none;
-          padding: 12px;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          font-weight: 600;
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .auth-btn-primary:hover:not(:disabled) {
-          background: #4338CA;
-        }
-
-        .auth-btn-accent {
-          background: #3B82F6; /* Solid Blue button */
-          color: #FFFFFF;
-          border: none;
-          padding: 12px;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          font-weight: 600;
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .auth-btn-accent:hover:not(:disabled) {
-          background: #2563EB;
-        }
-
-        .auth-link {
-          color: #9CA3AF;
-          text-decoration: none;
-          font-size: 0.82rem;
-          transition: color 0.2s ease;
-          font-weight: 500;
-        }
-
-        .auth-link:hover {
-          color: #F9FAFB;
-        }
-      `}</style>
-
-      <div className="auth-glass-card">
-        <div className="p-4 p-md-5">
+        <div className="p-2">
           {/* Brand Header */}
-          <div className="text-center mb-4">
-            {orgDetails?.logoUrl ? (
-              <img src={orgDetails.logoUrl} alt="Logo" className="auth-brand-logo" />
-            ) : settings?.logoUrl ? (
-              <img src={settings.logoUrl} alt="Logo" className="auth-brand-logo" />
+          <div className="text-center mb-3">
+            {(orgDetails?.logoUrl || settings?.logoUrl) ? (
+              <img
+                src={orgDetails?.logoUrl || settings?.logoUrl}
+                alt="Logo"
+                style={{ width: '58px', height: '58px', objectFit: 'cover' }}
+                className="mb-2"
+              />
             ) : (
-              <div className="d-inline-flex align-items-center justify-content-center auth-brand-logo bg-gradient-indigo" style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)' }}>
-                <i className="bi bi-controller text-white fs-2"></i>
+              <div className="d-inline-flex align-items-center justify-content-center mb-2">
+                <FFIcon slot={FF_ICON.CROWN_BARS} size={46} />
               </div>
             )}
-            <h1 className="auth-brand-name">{orgDetails?.name || settings?.appName || 'Esports League'}</h1>
-            <p className="text-secondary small m-0">{isLogin ? 'Welcome back, challenger!' : 'Create your tournament account'}</p>
+            <h1 className="h5 fw-bold text-uppercase text-warning mb-1" style={{ letterSpacing: '0.04em' }}>
+              {orgDetails?.name || settings?.appName || 'Esports League'}
+            </h1>
+            <p className="text-secondary small m-0">
+              {isLogin ? 'Enter the arena lobby' : 'Create your tournament squad ID'}
+            </p>
+          </div>
+
+          <div className="d-flex gap-2 mb-3">
+            <button
+              type="button"
+              className={`ff-tab-btn flex-grow-1 ${isLogin ? 'active' : ''}`}
+              onClick={() => { setIsLogin(true); setMessage(null); }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className={`ff-tab-btn flex-grow-1 ${!isLogin ? 'active' : ''}`}
+              onClick={() => { setIsLogin(false); setMessage(null); }}
+            >
+              Sign Up
+            </button>
           </div>
 
           {message && (
-            <div className={`alert alert-${message.type === 'danger' ? 'danger' : message.type === 'warning' ? 'warning' : 'success'} py-2.5 px-3 small mb-4 border-0`} role="alert" style={{ fontSize: '0.8rem', borderRadius: '10px', background: message.type === 'danger' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)', color: message.type === 'danger' ? '#F87171' : '#34D399' }}>
+            <div
+              className={`alert alert-${message.type === 'danger' ? 'danger' : message.type === 'warning' ? 'warning' : 'success'} py-2 px-3 small mb-3 border-0`}
+              role="alert"
+              style={{
+                fontSize: '0.8rem',
+                borderRadius: 0,
+                background: message.type === 'danger' ? 'rgba(239, 68, 68, 0.22)' : 'rgba(34, 197, 94, 0.22)',
+                color: message.type === 'danger' ? '#FCA5A5' : '#86EFAC'
+              }}
+            >
               <i className={`bi bi-${message.type === 'danger' ? 'exclamation-octagon-fill' : 'check-circle-fill'} me-2`}></i>
               {message.text}
             </div>
@@ -392,37 +295,38 @@ const Auth: React.FC = () => {
           {isLogin ? (
             <form onSubmit={handleLogin} id="emailLoginForm">
               <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Email Address</label>
-                <div className="auth-input-group">
-                  <input 
-                    type="email" 
-                    className="auth-input-field" 
+                <label className="form-label text-secondary small fw-semibold text-uppercase">Email Address</label>
+                <div className="position-relative d-flex align-items-center">
+                  <i className="bi bi-envelope position-absolute text-warning" style={{ left: '12px', zIndex: 2 }}></i>
+                  <input
+                    type="email"
+                    className="form-control"
+                    style={{ paddingLeft: '36px' }}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com" 
-                    required 
+                    placeholder="name@example.com"
+                    required
                   />
-                  <i className="bi bi-envelope auth-input-icon"></i>
                 </div>
               </div>
-              
+
               <div className="mb-4">
-                <div className="d-flex justify-content-between mb-1">
-                  <label className="form-label text-secondary small m-0 fw-semibold">Password</label>
-                </div>
-                <div className="auth-input-group">
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
-                    className="auth-input-field" 
+                <label className="form-label text-secondary small fw-semibold text-uppercase">Password</label>
+                <div className="position-relative d-flex align-items-center">
+                  <i className="bi bi-lock position-absolute text-warning" style={{ left: '12px', zIndex: 2 }}></i>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="form-control"
+                    style={{ paddingLeft: '36px', paddingRight: '38px' }}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password" 
-                    required 
+                    placeholder="Enter password"
+                    required
                   />
-                  <i className="bi bi-lock auth-input-icon"></i>
-                  <button 
-                    type="button" 
-                    className="auth-password-toggle"
+                  <button
+                    type="button"
+                    className="btn btn-link position-absolute text-secondary p-0 border-0"
+                    style={{ right: '12px', zIndex: 2, background: 'transparent' }}
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
@@ -430,25 +334,25 @@ const Auth: React.FC = () => {
                 </div>
               </div>
 
-              <div className="d-flex flex-column gap-3">
-                <button type="submit" className="auth-btn-primary w-100" disabled={loading}>
+              <div className="d-flex flex-column gap-2">
+                <button type="submit" className="ff-btn-gold w-100 py-2" disabled={loading}>
                   {loading ? (
                     <span><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading...</span>
-                  ) : 'Sign In'}
+                  ) : 'ENTER LOBBY'}
                 </button>
-                
-                <div className="d-flex align-items-center justify-content-between mt-1">
-                  <button 
-                    type="button" 
-                    className="btn btn-link p-0 auth-link"
+
+                <div className="d-flex align-items-center justify-content-between mt-2">
+                  <button
+                    type="button"
+                    className="btn btn-link p-0 text-warning text-decoration-none small fw-semibold"
                     onClick={() => { setIsLogin(false); setMessage(null); }}
                   >
                     New player? Sign Up
                   </button>
 
-                  <a 
-                    href="#" 
-                    className="auth-link"
+                  <a
+                    href="#"
+                    className="text-secondary text-decoration-none small"
                     onClick={(e) => { e.preventDefault(); handleForgotPassword(); }}
                   >
                     Forgot Password?
@@ -459,51 +363,55 @@ const Auth: React.FC = () => {
           ) : (
             <form onSubmit={handleRegister} id="emailSignupForm">
               <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Player Name</label>
-                <div className="auth-input-group">
-                  <input 
-                    type="text" 
-                    className="auth-input-field" 
+                <label className="form-label text-secondary small fw-semibold text-uppercase">Player Name</label>
+                <div className="position-relative d-flex align-items-center">
+                  <i className="bi bi-person position-absolute text-warning" style={{ left: '12px', zIndex: 2 }}></i>
+                  <input
+                    type="text"
+                    className="form-control"
+                    style={{ paddingLeft: '36px' }}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter public name" 
-                    required 
+                    placeholder="Enter public name"
+                    required
                   />
-                  <i className="bi bi-person auth-input-icon"></i>
                 </div>
               </div>
 
               <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Email Address</label>
-                <div className="auth-input-group">
-                  <input 
-                    type="email" 
-                    className="auth-input-field" 
+                <label className="form-label text-secondary small fw-semibold text-uppercase">Email Address</label>
+                <div className="position-relative d-flex align-items-center">
+                  <i className="bi bi-envelope position-absolute text-warning" style={{ left: '12px', zIndex: 2 }}></i>
+                  <input
+                    type="email"
+                    className="form-control"
+                    style={{ paddingLeft: '36px' }}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com" 
-                    required 
+                    placeholder="name@example.com"
+                    required
                   />
-                  <i className="bi bi-envelope auth-input-icon"></i>
                 </div>
               </div>
 
               <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Password (min 6 chars)</label>
-                <div className="auth-input-group">
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
-                    className="auth-input-field" 
+                <label className="form-label text-secondary small fw-semibold text-uppercase">Password (min 6 chars)</label>
+                <div className="position-relative d-flex align-items-center">
+                  <i className="bi bi-lock position-absolute text-warning" style={{ left: '12px', zIndex: 2 }}></i>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="form-control"
+                    style={{ paddingLeft: '36px', paddingRight: '38px' }}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Choose password" 
-                    required 
+                    placeholder="Choose password"
+                    required
                     minLength={6}
                   />
-                  <i className="bi bi-lock auth-input-icon"></i>
-                  <button 
-                    type="button" 
-                    className="auth-password-toggle"
+                  <button
+                    type="button"
+                    className="btn btn-link position-absolute text-secondary p-0 border-0"
+                    style={{ right: '12px', zIndex: 2, background: 'transparent' }}
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
@@ -512,29 +420,30 @@ const Auth: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <label className="form-label text-secondary small fw-semibold">Referral Code (Optional)</label>
-                <div className="auth-input-group">
-                  <input 
-                    type="text" 
-                    className="auth-input-field" 
+                <label className="form-label text-secondary small fw-semibold text-uppercase">Referral Code (Optional)</label>
+                <div className="position-relative d-flex align-items-center">
+                  <i className="bi bi-gift position-absolute text-warning" style={{ left: '12px', zIndex: 2 }}></i>
+                  <input
+                    type="text"
+                    className="form-control"
+                    style={{ paddingLeft: '36px' }}
                     value={referralCode}
                     onChange={(e) => setReferralCode(e.target.value)}
-                    placeholder="Enter code if referred" 
+                    placeholder="Enter code if referred"
                   />
-                  <i className="bi bi-gift auth-input-icon"></i>
                 </div>
               </div>
 
-              <div className="d-flex flex-column gap-3">
-                <button type="submit" className="auth-btn-accent w-100" disabled={loading}>
+              <div className="d-flex flex-column gap-2">
+                <button type="submit" className="ff-btn-gold w-100 py-2" disabled={loading}>
                   {loading ? (
                     <span><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Creating...</span>
-                  ) : 'Create Account'}
+                  ) : 'CREATE ACCOUNT'}
                 </button>
-                
-                <button 
-                  type="button" 
-                  className="btn btn-link p-0 auth-link text-center w-100 mt-1"
+
+                <button
+                  type="button"
+                  className="btn btn-link p-0 text-warning text-decoration-none text-center w-100 mt-2 small fw-semibold"
                   onClick={() => { setIsLogin(true); setMessage(null); }}
                 >
                   Already registered? Login here

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FFCloseButton, FFIcon, FF_ICON } from '../common/FFSprite';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -89,58 +90,35 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
         WebkitBackdropFilter: 'blur(6px)',
       }}
     >
-      <div style={{
-        position: 'absolute', bottom: 0, left: 0, right: 0,
-        maxHeight: '93vh',
-        background: '#0D1526',
-        borderTop: '1px solid rgba(255,255,255,0.07)',
-        borderRadius: '14px 14px 0 0',
+      <div className="modal-content" style={{
+        position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: '520px', maxHeight: '93vh',
         display: 'flex', flexDirection: 'column',
-        animation: 'mhSlideUp 0.3s cubic-bezier(0.22,1,0.36,1)',
         overflow: 'hidden',
       }}>
 
-        {/* Drag handle */}
-        <div style={{ width: '36px', height: '3px', background: 'rgba(255,255,255,0.12)', borderRadius: '99px', margin: '10px auto 0', flexShrink: 0 }} />
-
         {/* Header */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: '10px',
-          padding: '14px 18px 12px',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-          flexShrink: 0,
-        }}>
+        <div className="ff-modal-title-bar d-flex align-items-center gap-2 flex-shrink-0">
           {onBack && (
-            <button onClick={onBack} style={{
-              width: '30px', height: '30px', borderRadius: '6px',
-              background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)',
-              color: '#94A3B8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}>
+            <button onClick={onBack} className="header-back-button" style={{ width: '30px', height: '28px' }}>
               <i className="bi bi-arrow-left" style={{ fontSize: '0.8rem' }}></i>
             </button>
           )}
+          <FFIcon slot={FF_ICON.TROPHY} size={20} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#FFFFFF', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {tournamentName}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#475569', marginTop: '1px' }}>
-              <i className="bi bi-bar-chart-line-fill me-1" style={{ color: '#334155' }}></i>
+            <div style={{ fontSize: '0.66rem', color: '#CBD5E1', marginTop: '1px' }}>
               Match Results · {results.length} players
               {results.some(r => r.blacklisted) && (
-                <span style={{ marginLeft: '8px', fontSize: '0.6rem', background: 'rgba(239,68,68,0.15)', color: '#F87171', padding: '1px 5px', borderRadius: '3px', fontWeight: 700, border: '1px solid rgba(239,68,68,0.3)' }}>
+                <span style={{ marginLeft: '8px', fontSize: '0.6rem', background: 'rgba(239,68,68,0.25)', color: '#FCA5A5', padding: '1px 5px', fontWeight: 700 }}>
                   ⛔ DISQUALIFICATIONS ACTIVE
                 </span>
               )}
             </div>
           </div>
-          <button onClick={onClose} style={{
-            width: '30px', height: '30px', borderRadius: '6px',
-            background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
-            color: '#64748B', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          }}>
-            <i className="bi bi-x-lg" style={{ fontSize: '0.75rem' }}></i>
-          </button>
+          <FFCloseButton onClick={onClose} />
         </div>
 
         {/* My result banner */}
@@ -521,45 +499,21 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
         {/* Footer buttons */}
         <div style={{
           display: 'flex', gap: '8px',
-          padding: '12px 18px 16px',
-          borderTop: '1px solid rgba(255,255,255,0.06)',
+          padding: '10px 8px 6px',
           flexShrink: 0,
-          background: 'rgba(0,0,0,0.2)',
         }}>
           <button
             onClick={onClose}
-            style={{
-              flex: 1,
-              padding: '10px',
-              borderRadius: '8px',
-              border: '1px solid rgba(255,255,255,0.1)',
-              background: 'rgba(255,255,255,0.06)',
-              color: '#CBD5E1',
-              fontWeight: 600,
-              fontSize: '0.82rem',
-              cursor: 'pointer',
-            }}
+            className="ff-btn-silver flex-grow-1 py-2"
+            style={{ fontSize: '0.8rem' }}
           >
             Close
           </button>
           {onReportClick && currentUser && results.some(p => p.uid === currentUser.uid) && (
             <button
               onClick={onReportClick}
-              style={{
-                flex: 1,
-                padding: '10px',
-                borderRadius: '8px',
-                border: '1px solid rgba(239,68,68,0.3)',
-                background: 'rgba(239,68,68,0.1)',
-                color: '#F87171',
-                fontWeight: 600,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
+              className="btn-danger flex-grow-1 py-2 d-flex align-items-center justify-content-center gap-1"
+              style={{ fontSize: '0.8rem' }}
             >
               <i className="bi bi-flag-fill" style={{ fontSize: '0.75rem' }}></i>
               Report Player

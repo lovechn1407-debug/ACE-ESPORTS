@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FFIndiaLogo, FFIcon, FF_ICON } from '../common/FFSprite';
 import { ref, get, set, serverTimestamp, push } from 'firebase/database';
 import { rawRef } from '../../firebase-database-wrapper';
 import { db, auth } from '../../firebase';
@@ -288,221 +289,191 @@ const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSetupComplete }) => {
   }
 
   return (
-    <div className="d-flex flex-column min-vh-100 text-white" style={{ background: 'radial-gradient(circle at top, #15102a 0%, #07050f 100%)', minWidth: '100vw' }}>
-      
-      {/* Top Header */}
-      <header className="w-100 d-flex align-items-center py-3 px-4 border-bottom text-start" style={{ background: 'rgba(15, 11, 28, 0.4)', backdropFilter: 'blur(10px)', borderColor: 'rgba(255, 255, 255, 0.05)' }}>
-        <div className="d-flex align-items-center gap-3">
-          <img 
-            src={settings.logoUrl || 'https://via.placeholder.com/40/FFFFFF/0F172A?text=Logo'} 
-            alt="Logo" 
-            style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '0px' }} 
-          />
-          <div>
-            <h4 className="fw-bold text-white m-0" style={{ fontSize: '1.1rem', letterSpacing: '-0.01em' }}>
-              {settings.appName || 'Esports App'}
-            </h4>
-            <span className="text-secondary small" style={{ fontSize: '0.72rem' }}>Configure Profile</span>
+    <div className="ff-auth-stage">
+      <div className="ff-auth-card" style={{ maxWidth: '480px' }}>
+        <div className="ff-modal-title-bar d-flex align-items-center justify-content-between mb-3">
+          <div className="d-flex align-items-center gap-2">
+            {settings.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt="Logo"
+                style={{ width: '32px', height: '32px', objectFit: 'cover' }}
+              />
+            ) : (
+              <FFIcon slot={FF_ICON.PROFILE} size={26} />
+            )}
+            <div>
+              <div className="fw-bold text-uppercase text-warning" style={{ fontSize: '0.84rem', lineHeight: 1.1 }}>
+                {settings.appName || 'Esports App'}
+              </div>
+              <div className="text-light opacity-75" style={{ fontSize: '0.68rem' }}>Configure Squad Profile</div>
+            </div>
           </div>
+          <FFIndiaLogo height={20} />
         </div>
-      </header>
 
-      {/* Centered Profile Card */}
-      <div className="flex-grow-1 d-flex align-items-center justify-content-center p-3">
-        <div className="card p-4 shadow-lg text-start position-relative" style={{ 
-          width: '100%', 
-          maxWidth: '500px', 
-          borderRadius: '12px',
-          background: 'rgba(15, 11, 28, 0.65)',
-          backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.7)'
-        }}>
-          {/* Glow effect */}
-          <div style={{
-            position: 'absolute',
-            top: '-10%',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            width: '50%',
-            height: '20%',
-            background: 'rgba(250, 204, 21, 0.15)',
-            filter: 'blur(35px)',
-            borderRadius: '50%',
-            zIndex: -1
-          }}></div>
+        <div className="p-2 text-start position-relative">
+          <h3 className="h5 fw-bold text-center text-warning text-uppercase mb-1">
+            Configure Your Profile
+          </h3>
+          <p className="text-secondary small text-center mb-3" style={{ lineHeight: '1.45' }}>
+            To play tournaments on <strong>{settings.appName || 'Esports App'}</strong>, set up your player identity.
+          </p>
 
-        <h3 className="fw-bold text-center text-white mb-2" style={{ letterSpacing: '-0.02em', background: 'linear-gradient(90deg, #FFFFFF, #A5B4FC)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          Configure Your Profile
-        </h3>
-        <p className="text-secondary small text-center mb-4" style={{ color: '#94a3b8', lineHeight: '1.5' }}>
-          To play tournaments on <strong>{settings.appName || 'Esports App'}</strong>, you need to configure your profile for this organization.
-        </p>
+          {error && (
+            <div className="alert alert-danger py-2 small mb-3 border-0" style={{ borderRadius: 0, background: 'rgba(239, 68, 68, 0.22)', color: '#FCA5A5' }} role="alert">
+              <i className="bi bi-exclamation-octagon me-1"></i> {error}
+            </div>
+          )}
 
-        {error && (
-          <div className="alert alert-danger py-2 small mb-3 border-0 bg-danger bg-opacity-20 text-danger" style={{ borderRadius: '6px' }} role="alert">
-            <i className="bi bi-exclamation-octagon me-1"></i> {error}
-          </div>
-        )}
+          {legacyOrgs.length > 0 ? (
+            <div>
+              {/* Import Profile Option */}
+              <div className="custom-card p-3 text-start mb-2">
+                <h5 className="fw-bold text-warning mb-1 text-uppercase" style={{ fontSize: '0.86rem' }}>
+                  <i className="bi bi-cloud-arrow-down-fill me-1"></i> Import Profile Details
+                </h5>
+                <p className="text-secondary mb-3" style={{ fontSize: '0.76rem' }}>
+                  Existing profiles found under your account. Select one to copy your name and avatar.
+                </p>
 
-        {legacyOrgs.length > 0 ? (
-          <div>
-            {/* Import Profile Option */}
-            <div className="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 text-start" style={{ background: 'rgba(255,255,255,0.015)', borderRadius: '6px' }}>
-              <h5 className="fw-bold text-warning mb-2" style={{ fontSize: '0.9rem', color: '#FACC15' }}>
-                <i className="bi bi-cloud-arrow-down-fill me-1"></i> Import Profile details
-              </h5>
-              <p className="text-secondary mb-3" style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                We found existing profiles in other organizations under your account. Select a profile card to copy your name and avatar to start quickly.
-              </p>
-              
-              <div className="d-flex flex-column gap-2 mb-3">
-                {legacyOrgs.map(profile => {
-                  const isSelected = selectedImportOrg === profile.slug;
-                  return (
-                    <div 
-                      key={profile.slug}
-                      onClick={() => setSelectedImportOrg(profile.slug)}
-                      className="p-3 d-flex align-items-center gap-3 border transition-all cursor-pointer"
+                <div className="d-flex flex-column gap-2 mb-3">
+                  {legacyOrgs.map(profile => {
+                    const isSelected = selectedImportOrg === profile.slug;
+                    return (
+                      <div
+                        key={profile.slug}
+                        onClick={() => setSelectedImportOrg(profile.slug)}
+                        className="ff-rank-row d-flex align-items-center gap-3 cursor-pointer"
+                        style={{
+                          filter: isSelected ? 'brightness(1.2) drop-shadow(0 0 8px rgba(250, 204, 21, 0.45))' : undefined,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <div className="d-flex align-items-center justify-content-center" style={{ width: '18px' }}>
+                          <i className={`bi ${isSelected ? 'bi-check-circle-fill text-warning' : 'bi-circle text-secondary'}`} style={{ fontSize: '1rem' }}></i>
+                        </div>
+
+                        <div
+                          className="overflow-hidden d-flex align-items-center justify-content-center"
+                          style={{ width: '46px', height: '46px', minWidth: '46px', background: '#111827' }}
+                        >
+                          <img
+                            src={profile.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=0F172A&color=E2E8F0&bold=true&size=100`}
+                            alt="avatar"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        </div>
+
+                        <div className="flex-grow-1 text-start overflow-hidden">
+                          <strong className="text-white d-block" style={{ fontSize: '0.88rem' }}>{profile.displayName}</strong>
+                          <span className="text-secondary small d-block overflow-hidden text-overflow-ellipsis" style={{ fontSize: '0.7rem' }}>{profile.email}</span>
+                          <span className="badge bg-secondary bg-opacity-25 text-warning mt-1" style={{ fontSize: '0.62rem' }}>
+                            {profile.orgName}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <button
+                  onClick={handleImportProfile}
+                  className="ff-btn-gold w-100 py-2"
+                  disabled={loading}
+                >
+                  {loading ? 'Importing...' : 'Use Existing Profile Details'}
+                </button>
+              </div>
+
+              <div className="text-center text-secondary small my-3 d-flex align-items-center justify-content-center gap-2">
+                <hr className="flex-grow-1 border-secondary border-opacity-25" />
+                <span className="fw-bold text-muted">OR</span>
+                <hr className="flex-grow-1 border-secondary border-opacity-25" />
+              </div>
+            </div>
+          ) : null}
+
+          {/* Fresh Profile Creation Option */}
+          <form onSubmit={handleCreateProfile} className="custom-card p-3">
+            <h5 className="fw-bold text-warning text-uppercase mb-3 text-start" style={{ fontSize: '0.86rem' }}>
+              <i className="bi bi-person-plus-fill me-1"></i> Create Fresh Profile
+            </h5>
+
+            <div className="form-group mb-3">
+              <label className="form-label small text-secondary text-uppercase fw-semibold">Username</label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Choose username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group mb-4">
+              <label className="form-label small text-secondary text-uppercase fw-semibold d-block mb-2">Select Avatar</label>
+              {avatars.length > 0 ? (
+                <div className="d-flex flex-wrap gap-2 justify-content-start overflow-x-auto py-1" style={{ maxHeight: '110px' }}>
+                  {avatars.map((url, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setSelectedAvatar(url)}
+                      className="btn p-0 overflow-hidden d-flex align-items-center justify-content-center"
                       style={{
-                        borderColor: isSelected ? '#FACC15' : 'rgba(255,255,255,0.06)',
-                        background: isSelected ? 'rgba(250,204,21,0.04)' : 'rgba(255,255,255,0.01)',
-                        boxShadow: isSelected ? '0 0 20px rgba(250, 204, 21, 0.1)' : 'none',
-                        transition: 'all 0.2s ease-in-out',
-                        transform: isSelected ? 'scale(1.01)' : 'none',
-                        borderRadius: '6px'
+                        width: '46px',
+                        height: '46px',
+                        border: 0,
+                        borderRadius: 0,
+                        background: 'none',
+                        outline: selectedAvatar === url ? '2px solid #FACC15' : 'none',
+                        transform: selectedAvatar === url ? 'scale(1.06)' : 'none'
                       }}
                     >
-                      {/* Selection Indicator */}
-                      <div className="d-flex align-items-center justify-content-center" style={{ width: '18px' }}>
-                        <i className={`bi ${isSelected ? 'bi-check-circle-fill text-warning' : 'bi-circle text-secondary'}`} style={{ fontSize: '1rem' }}></i>
-                      </div>
-
-                      {/* Avatar (Sharp box style, radius = 0) */}
-                      <div 
-                        className="overflow-hidden border border-secondary border-opacity-20 d-flex align-items-center justify-content-center"
-                        style={{ width: '48px', height: '48px', minWidth: '48px', background: '#1e293b', borderRadius: '0px' }}
-                      >
-                        <img 
-                          src={profile.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.displayName)}&background=0F172A&color=E2E8F0&bold=true&size=100`} 
-                          alt="avatar" 
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '0px' }}
-                        />
-                      </div>
-
-                      {/* Info */}
-                      <div className="flex-grow-1 text-start overflow-hidden">
-                        <strong className="text-white d-block" style={{ fontSize: '0.9rem' }}>{profile.displayName}</strong>
-                        <span className="text-secondary small d-block overflow-hidden text-overflow-ellipsis" style={{ fontSize: '0.72rem' }}>{profile.email}</span>
-                        <span className="badge bg-secondary bg-opacity-25 text-secondary mt-1" style={{ fontSize: '0.62rem', padding: '2px 6px', borderRadius: '4px' }}>
-                          {profile.orgName}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <button 
-                onClick={handleImportProfile} 
-                className="btn btn-custom btn-custom-accent w-100 text-dark fw-bold py-2"
-                style={{ borderRadius: '4px' }}
-                disabled={loading}
-              >
-                {loading ? 'Importing...' : 'Use Existing Profile details'}
-              </button>
+                      <img src={url} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-secondary small">No preset avatars found. You can set a custom photo later in your Profile page.</p>
+              )}
             </div>
 
-            <div className="text-center text-secondary small my-3 d-flex align-items-center justify-content-center gap-2">
-              <hr className="flex-grow-1 border-secondary border-opacity-25" />
-              <span className="fw-bold text-muted">OR</span>
-              <hr className="flex-grow-1 border-secondary border-opacity-25" />
-            </div>
+            <button
+              type="submit"
+              className="ff-btn-gold w-100 py-2"
+              disabled={loading}
+            >
+              {loading ? 'Creating...' : 'CREATE FRESH PROFILE'}
+            </button>
+          </form>
+
+          <div className="text-center mt-3">
+            <button
+              type="button"
+              className="btn btn-link btn-sm p-0 text-secondary text-decoration-none"
+              style={{ fontSize: '0.82rem' }}
+              onClick={async () => {
+                setLoading(true);
+                try {
+                  await auth.signOut();
+                } catch (err) {
+                  console.error(err);
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              disabled={loading}
+            >
+              <i className="bi bi-box-arrow-left me-1"></i> Back to Login
+            </button>
           </div>
-        ) : null}
-
-        {/* Fresh Profile Creation Option */}
-        <form onSubmit={handleCreateProfile} className="p-3" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.03)', borderRadius: '6px' }}>
-          <h5 className="fw-bold text-white mb-3 text-start" style={{ fontSize: '0.9rem', color: '#818CF8' }}>
-            <i className="bi bi-person-plus-fill me-1"></i> Create Fresh Profile
-          </h5>
-          
-          <div className="form-group mb-3">
-            <label className="form-label small text-secondary">Username</label>
-            <input 
-              type="text" 
-              className="form-control bg-dark bg-opacity-50 border-secondary text-white py-2" 
-              style={{ borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)' }}
-              placeholder="Choose username" 
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required 
-            />
-          </div>
-
-          <div className="form-group mb-4">
-            <label className="form-label small text-secondary d-block mb-2">Select Avatar</label>
-            {avatars.length > 0 ? (
-              <div className="d-flex flex-wrap gap-2 justify-content-start overflow-x-auto py-1" style={{ maxHeight: '110px' }}>
-                {avatars.map((url, i) => (
-                  <button 
-                    key={i} 
-                    type="button" 
-                    onClick={() => setSelectedAvatar(url)}
-                    className="btn p-0 border-2 overflow-hidden d-flex align-items-center justify-content-center transition-all"
-                    style={{ 
-                      width: '46px', 
-                      height: '46px', 
-                      borderColor: selectedAvatar === url ? '#FACC15' : 'rgba(255,255,255,0.1)',
-                      background: 'none',
-                      boxShadow: selectedAvatar === url ? '0 0 10px rgba(250,204,21,0.3)' : 'none',
-                      borderRadius: '0px',
-                      transform: selectedAvatar === url ? 'scale(1.05)' : 'none'
-                    }}
-                  >
-                    <img src={url} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '0px' }} />
-                  </button>
-                ))  }
-              </div>
-            ) : (
-              <p className="text-secondary small italic">No preset avatars found. You can set a custom photo later in your Profile page.</p>
-            )}
-          </div>
-
-          <button 
-            type="submit" 
-            className="btn btn-custom btn-custom-primary w-100 fw-bold py-2"
-            style={{ borderRadius: '4px' }}
-            disabled={loading}
-          >
-            {loading ? 'Creating...' : 'Create fresh Profile'}
-          </button>
-        </form>
-
-        <div className="text-center mt-4">
-          <button 
-            type="button" 
-            className="btn-custom-link btn-sm p-0 text-center d-inline-block text-secondary hover-text-white"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.82rem', transition: 'color 0.2s' }}
-            onClick={async () => {
-              setLoading(true);
-              try {
-                await auth.signOut();
-              } catch (err) {
-                console.error(err);
-              } finally {
-                setLoading(false);
-              }
-            }}
-            disabled={loading}
-          >
-            <i className="bi bi-box-arrow-left me-1"></i> Back to Login
-          </button>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
 };
 
 export default ProfileSetup;

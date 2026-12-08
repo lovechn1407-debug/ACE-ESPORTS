@@ -13,6 +13,7 @@ import MasterPanel from './components/admin/MasterPanel';
 import Loader from './components/common/Loader';
 import Header from './components/common/Header';
 import BottomNav from './components/common/BottomNav';
+import { FFCloseButton, FFIcon, FF_ICON } from './components/common/FFSprite';
 
 // User Components
 import Auth from './components/user/Auth';
@@ -678,9 +679,9 @@ const PlayerApp: React.FC = () => {
       <main className="main-content" style={isBlocked ? { paddingTop: '12px' } : undefined}>
         {/* Global Announcement Alert Banner */}
         {settings.announcementText && activeView === 'home' && (
-          <div className="alert alert-warning py-2 px-3 small mb-3 border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
-            <i className="bi bi-megaphone-fill text-dark animate-pulse"></i>
-            <Marquee className="text-dark fw-semibold m-0" scrollamount="4">
+          <div className="ff-announcement-strip" role="alert">
+            <FFIcon slot={FF_ICON.BELL} size={18} label="Announcement" />
+            <Marquee className="fw-bold m-0" style={{ color: '#111827', fontSize: '0.82rem' }} scrollamount="4">
               {settings.announcementText}
             </Marquee>
           </div>
@@ -895,18 +896,18 @@ const PlayerApp: React.FC = () => {
       {policyModal && (
         <div 
           className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(5px)' }}
+          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)' }}
           onClick={(e) => { if (e.target === e.currentTarget) closePolicyModal(); }}
         >
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '500px', maxHeight: '80vh', overflowY: 'auto' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0">{policyModal.title}</h5>
-              <button className="btn-close btn-close-white" onClick={closePolicyModal}></button>
+          <div className="modal-content p-3 mx-3" style={{ width: '100%', maxWidth: '480px', maxHeight: '80vh', overflowY: 'auto' }}>
+            <div className="ff-modal-title-bar d-flex justify-content-between align-items-center">
+              <h5 className="modal-title m-0 fw-bold">{policyModal.title}</h5>
+              <FFCloseButton onClick={closePolicyModal} />
             </div>
-            <div className="text-secondary small text-start" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.7' }}>
+            <div className="text-light small text-start px-2" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.7' }}>
               {policyModal.content}
             </div>
-            <button className="btn-custom btn-custom-secondary w-100 mt-4" onClick={closePolicyModal}>Close</button>
+            <button className="btn-custom btn-custom-secondary w-100 mt-4 py-2" onClick={closePolicyModal}>Close</button>
           </div>
         </div>
       )}
@@ -915,47 +916,38 @@ const PlayerApp: React.FC = () => {
       {isBlocked && showBannedPopup && (
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)' }}
+          style={{ zIndex: 1060, background: 'rgba(0,0,0,0.78)', backdropFilter: 'blur(5px)' }}
           onClick={closeBannedPopup}
         >
           <div
-            className="custom-card p-4 mx-3 text-start"
+            className="modal-content p-3 mx-3 text-start"
             style={{
               width: '100%',
               maxWidth: '460px',
               maxHeight: '85vh',
               overflowY: 'auto',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="ff-modal-title-bar d-flex justify-content-between align-items-center">
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h5 className="modal-title m-0 d-flex align-items-center gap-2 text-danger">
-                  <i className="bi bi-shield-exclamation"></i>
+                <h5 className="modal-title m-0 d-flex align-items-center gap-2 text-warning fw-bold">
+                  <FFIcon slot={FF_ICON.WARNING} size={20} />
                   <span>Account Banned</span>
                 </h5>
                 <span
                   className="badge"
                   style={{
-                    background: isTempBan ? 'rgba(245, 158, 11, 0.2)' : 'rgba(220, 38, 38, 0.22)',
-                    color: isTempBan ? '#FCD34D' : '#FCA5A5',
-                    border: isTempBan
-                      ? '1px solid rgba(245, 158, 11, 0.45)'
-                      : '1px solid rgba(220, 38, 38, 0.45)',
+                    background: isTempBan ? '#f59e0b' : '#dc2626',
+                    color: isTempBan ? '#111827' : '#ffffff',
                     fontSize: '0.68rem',
-                    fontWeight: 700,
+                    fontWeight: 800,
                   }}
                 >
                   {isTempBan ? 'Time Lifting Ban' : 'Permanent Ban'}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn-close btn-close-white"
-                aria-label="Close"
-                onClick={closeBannedPopup}
-              ></button>
+              <FFCloseButton onClick={closeBannedPopup} />
             </div>
 
             {isTempBan && typeof userProfile?.blockUntil === 'number' && (

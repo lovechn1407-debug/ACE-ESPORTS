@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
+import { FFIcon, FFIndiaLogo, FF_ICON } from './FFSprite';
 
 interface HeaderProps {
   title?: string;
@@ -27,14 +28,16 @@ const Header: React.FC<HeaderProps> = ({
       <div className="header-left">
         {showBack && onBack ? (
           <button className="header-back-button" onClick={onBack} aria-label="Go Back">
-            <i className="bi bi-arrow-left" style={{ fontSize: '1.2rem' }}></i>
+            <i className="bi bi-arrow-left" style={{ fontSize: '1.15rem' }}></i>
           </button>
-        ) : (
+        ) : settings.logoUrl ? (
           <img
-            src={settings.logoUrl || 'https://via.placeholder.com/40/FFFFFF/0F172A?text=G'}
+            src={settings.logoUrl}
             alt="Logo"
             className="header-logo"
           />
+        ) : (
+          <FFIndiaLogo height={24} />
         )}
 
         {showBack ? (
@@ -59,7 +62,7 @@ const Header: React.FC<HeaderProps> = ({
               onClick={onOpenNotifications}
               aria-label="Notifications"
             >
-              <i className="bi bi-bell-fill"></i>
+              <FFIcon slot={FF_ICON.BELL} size={20} label="Notifications" />
               <span className="notification-badge"></span>
             </button>
 
@@ -67,16 +70,17 @@ const Header: React.FC<HeaderProps> = ({
               className="wallet-chip"
               disabled={isBlocked}
               onClick={() => !isBlocked && onNavigateSection && onNavigateSection('wallet-section')}
-              style={isBlocked ? { cursor: 'not-allowed' } : undefined}
+              style={isBlocked ? { cursor: 'not-allowed', opacity: 0.6 } : undefined}
               title={isBlocked ? 'Wallet disabled: Account blocked' : 'Open Wallet'}
             >
-              <i
-                className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet-fill'}
-                style={isBlocked ? { color: '#DC2626' } : undefined}
-              ></i>
+              {isBlocked ? (
+                <FFIcon slot={FF_ICON.WARNING} size={18} label="Locked" />
+              ) : (
+                <FFIcon slot={FF_ICON.GOLD_COIN} size={20} label="Balance" />
+              )}
               <span
                 className="wallet-chip-amount"
-                style={isBlocked ? { color: '#DC2626' } : undefined}
+                style={isBlocked ? { color: '#F87171' } : undefined}
               >
                 ₹{userProfile.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
               </span>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { FFCloseButton } from '../common/FFSprite';
 import { updateProfile } from 'firebase/auth';
 import { ref, get, update } from 'firebase/database';
 import { db } from '../../firebase';
@@ -807,21 +808,21 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
       {/* ── Edit Name Modal ── */}
       {editNameOpen && (
-        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1050, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
-          <div className="custom-card p-4 mx-3" style={{ width: '100%', maxWidth: '400px' }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="modal-title m-0">Change Your Name</h5>
-              <button className="btn-close btn-close-white" onClick={editNameModal.close}></button>
+        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ zIndex: 1050, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-content p-3 mx-3" style={{ width: '100%', maxWidth: '400px' }}>
+            <div className="ff-modal-title-bar d-flex justify-content-between align-items-center mb-3">
+              <h5 className="modal-title m-0 fs-6 fw-bold text-uppercase">Change Your Name</h5>
+              <FFCloseButton onClick={editNameModal.close} />
             </div>
             <form onSubmit={handleNameChangeSubmit}>
               {nameError && <div className="alert alert-danger py-2 small">{nameError}</div>}
               <div className="form-group mb-4">
-                <label className="form-label">New Name</label>
+                <label className="form-label text-secondary small text-uppercase fw-semibold">New Name</label>
                 <input type="text" className="form-control" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Enter name" required />
               </div>
               <div className="d-flex gap-2">
-                <button type="button" className="btn-custom btn-custom-secondary flex-grow-1" onClick={editNameModal.close}>Cancel</button>
-                <button type="submit" className="btn-custom btn-custom-primary flex-grow-1" disabled={nameLoading}>{nameLoading ? 'Saving...' : 'Save'}</button>
+                <button type="button" className="ff-btn-silver flex-grow-1 py-2" onClick={editNameModal.close}>Cancel</button>
+                <button type="submit" className="ff-btn-gold flex-grow-1 py-2" disabled={nameLoading}>{nameLoading ? 'Saving...' : 'Save'}</button>
               </div>
             </form>
           </div>

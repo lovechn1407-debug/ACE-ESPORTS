@@ -216,10 +216,10 @@ const MatchHistoryModal: React.FC<MatchHistoryModalProps> = ({ onClose, onViewRe
 
                       <button
                         onClick={() => onViewResults(match.tournamentId, match.tournamentName)}
-                        className="btn-custom btn-custom-accent btn-sm mh-results-btn"
-                        style={{ marginLeft: 'auto' }}
+                        className="ff-btn-gold btn-sm px-2 py-1"
+                        style={{ marginLeft: 'auto', fontSize: '0.72rem' }}
                       >
-                        <i className="bi bi-graph-up" style={{ fontSize: '0.7rem' }}></i>
+                        <i className="bi bi-graph-up me-1" style={{ fontSize: '0.7rem' }}></i>
                         Results
                       </button>
                     </div>
@@ -243,12 +243,6 @@ const MatchHistoryModal: React.FC<MatchHistoryModalProps> = ({ onClose, onViewRe
         @keyframes mhSlideUp {
           from { transform: translateY(40px); opacity: 0; }
           to   { transform: translateY(0);   opacity: 1; }
-        }
-        .mh-results-btn {
-          box-shadow: none !important;
-          height: 28px !important;
-          padding: 0 12px !important;
-          border-radius: 3px !important;
         }
       `}</style>
     </div>

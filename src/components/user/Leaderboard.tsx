@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
+import { FFIcon, FF_ICON } from '../common/FFSprite';
 
 interface LeaderboardUser {
   uid: string;
@@ -67,21 +68,23 @@ const Leaderboard: React.FC = () => {
     `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1E293B&color=E2E8F0&bold=true&size=${size}`;
 
   return (
-    <section className="section py-3">
-      <h2 className="section-title">Top Players</h2>
+    <section className="section py-3 text-start">
+      <h2 className="section-title">
+        <FFIcon slot={FF_ICON.CROWN_BARS} size={18} />
+        <span>Top Players</span>
+      </h2>
 
       {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        <div className="placeholder-glow py-5" style={{ height: '300px' }}></div>
       ) : (
         <>
-          {/* ── Podium UI ── */}
+          {/* ── Free Fire Winged Card Podium UI ── */}
           {list.length > 0 && (firstPlace || secondPlace || thirdPlace) && (
             <div className="leaderboard-podium">
               {/* 2nd Place */}
               {secondPlace ? (
                 <div className="podium-column podium-2nd">
-                  {/* Rank logo — OUTSIDE above the card */}
-                  <img src="/images/rank_second.webp" alt="2nd" style={{ width: '60px', objectFit: 'contain', marginBottom: '4px' }} />
+                  <FFIcon slot={FF_ICON.RANK_2} size={50} label="2nd Place" className="mb-1" />
                   <div className="podium-card">
                     {/* Avatar — absolutely inside card at top center */}
                     <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
@@ -124,8 +127,7 @@ const Leaderboard: React.FC = () => {
               {/* 1st Place */}
               {firstPlace ? (
                 <div className="podium-column podium-1st">
-                  {/* Rank logo — OUTSIDE above the card */}
-                  <img src="/images/rank_first.webp" alt="1st" style={{ width: '70px', objectFit: 'contain', marginBottom: '4px' }} />
+                  <FFIcon slot={FF_ICON.RANK_1} size={58} label="1st Place" className="mb-1" />
                   <div className="podium-card">
                     {/* Avatar — absolutely inside card at top center */}
                     <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
@@ -168,8 +170,7 @@ const Leaderboard: React.FC = () => {
               {/* 3rd Place */}
               {thirdPlace ? (
                 <div className="podium-column podium-3rd">
-                  {/* Rank logo — OUTSIDE above the card */}
-                  <img src="/images/rank_third.webp" alt="3rd" style={{ width: '60px', objectFit: 'contain', marginBottom: '4px' }} />
+                  <FFIcon slot={FF_ICON.RANK_3} size={50} label="3rd Place" className="mb-1" />
                   <div className="podium-card">
                     {/* Avatar — absolutely inside card at top center */}
                     <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
@@ -218,9 +219,9 @@ const Leaderboard: React.FC = () => {
                 const photoURL = user.photoURL || defaultAvatar(user.displayName);
 
                 return (
-                  <div className="leaderboard-item leaderboard-item-custom" key={user.uid}>
+                  <div className="leaderboard-item ff-rank-row d-flex align-items-center mb-2" key={user.uid}>
                     {/* Rank */}
-                    <div className="leaderboard-rank" style={{ color: '#FFFFFF', fontWeight: 700, width: '38px', textAlign: 'center' }}>
+                    <div className="leaderboard-rank" style={{ color: '#FACC15', fontWeight: 800, width: '38px', textAlign: 'center' }}>
                       #{user.leaderboardRank}
                     </div>
 
