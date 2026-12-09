@@ -13,6 +13,7 @@ import MasterPanel from './components/admin/MasterPanel';
 import Loader from './components/common/Loader';
 import Header from './components/common/Header';
 import BottomNav from './components/common/BottomNav';
+import MaintenanceView from './components/common/MaintenanceView';
 
 // User Components
 import Auth from './components/user/Auth';
@@ -45,9 +46,10 @@ const PlayerApp: React.FC = () => {
   const { settings, loading: settingsLoading } = useSettings();
   const [masterMaintenance, setMasterMaintenance] = useState<{
     enabled?: boolean;
+    template?: string;
     title?: string;
     description?: string;
-    eta?: string;
+    endTime?: number | string | null;
   } | null>(null);
   const [masterMarquee, setMasterMarquee] = useState<{
     enabled?: boolean;
@@ -287,185 +289,25 @@ const PlayerApp: React.FC = () => {
 
   // Master Custom Maintenance Lock (Org users blocked; Master admin/verified org admin bypasses for debugging)
   if (masterMaintenance?.enabled && (!currentUser || !isAdmin)) {
-    const customTitle = masterMaintenance.title?.trim() || 'Scheduled Maintenance';
-    const customDesc =
-      masterMaintenance.description?.trim() ||
-      "We're performing platform upgrades to serve you better. Please hang tight — we'll be back shortly!";
-    const customEta = masterMaintenance.eta?.trim();
-
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          background:
-            'radial-gradient(ellipse 80% 45% at 50% 0%, rgba(250, 204, 21, 0.1) 0%, transparent 65%), #090E1A',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '24px',
-          fontFamily: 'inherit',
-        }}
-      >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: '420px',
-            textAlign: 'center',
-            background: 'linear-gradient(180deg, rgba(19, 27, 46, 0.92) 0%, rgba(11, 17, 32, 0.96) 100%)',
-            borderRadius: '20px',
-            padding: '32px 24px',
-            boxShadow: '0 24px 56px rgba(0, 0, 0, 0.6)',
-          }}
-        >
-          <div style={{ position: 'relative', display: 'inline-block', marginBottom: '22px' }}>
-            <div
-              style={{
-                width: '84px',
-                height: '84px',
-                borderRadius: '22px',
-                background: 'rgba(250, 204, 21, 0.12)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto',
-                boxShadow: '0 0 36px rgba(250, 204, 21, 0.16)',
-              }}
-            >
-              <i className="bi bi-wrench-adjustable-circle-fill" style={{ fontSize: '2.4rem', color: '#FACC15' }}></i>
-            </div>
-          </div>
-
-          <h1
-            style={{
-              fontSize: '1.45rem',
-              fontWeight: 800,
-              color: '#F8FAFC',
-              marginBottom: '10px',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {customTitle}
-          </h1>
-
-          <p
-            style={{
-              color: '#CBD5E1',
-              fontSize: '0.88rem',
-              lineHeight: 1.65,
-              marginBottom: customEta ? '16px' : '24px',
-              whiteSpace: 'pre-wrap',
-            }}
-          >
-            {customDesc}
-          </p>
-
-          {customEta && (
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '999px',
-                background: 'rgba(250, 204, 21, 0.14)',
-                color: '#FDE047',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                marginBottom: '22px',
-              }}
-            >
-              <i className="bi bi-clock-history"></i>
-              <span>{customEta}</span>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#64748B', fontSize: '0.76rem' }}>
-            <div className="spinner-border spinner-border-sm text-warning" role="status" style={{ width: '13px', height: '13px', borderWidth: '2px' }}></div>
-            <span>Will resume automatically once maintenance finishes...</span>
-          </div>
-        </div>
-      </div>
+      <MaintenanceView
+        template={masterMaintenance.template}
+        title={masterMaintenance.title}
+        description={masterMaintenance.description}
+        endTime={masterMaintenance.endTime}
+      />
     );
   }
 
-  // Global Maintenance Lock (Admins bypass maintenance)
+  // Global Org Admin Maintenance Lock (Admins bypass maintenance)
   if (settings.maintenanceMode && (!currentUser || !isAdmin)) {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          background: 'linear-gradient(135deg, #0a0a0f 0%, #0f172a 50%, #0a0a0f 100%)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '24px',
-          fontFamily: 'inherit'
-        }}
-      >
-        <div style={{ width: '100%', maxWidth: '420px', textAlign: 'center' }}>
-          {/* Admin bypass notice */}
-          {currentUser && isAdmin && (
-            <div className="alert alert-warning mb-4 py-2 border-0" style={{ fontSize: '0.8rem' }}>
-              Maintenance mode is active. Users are currently locked out.
-            </div>
-          )}
-
-          {/* Glow ring icon */}
-          <div style={{ position: 'relative', display: 'inline-block', marginBottom: '32px' }}>
-            <div style={{
-              width: '100px', height: '100px', borderRadius: '50%',
-              background: 'rgba(250,204,21,0.08)',
-              border: '2px solid rgba(250,204,21,0.25)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto',
-              boxShadow: '0 0 40px rgba(250,204,21,0.12), 0 0 80px rgba(250,204,21,0.06)',
-              animation: 'pulse 2s infinite'
-            }}>
-              <i className="bi bi-wrench-adjustable" style={{ fontSize: '2.5rem', color: '#facc15' }}></i>
-            </div>
-          </div>
-
-          <h1 style={{
-            fontSize: '1.6rem', fontWeight: 800, color: '#f1f5f9', marginBottom: '12px', letterSpacing: '-0.02em'
-          }}>
-            Under Maintenance
-          </h1>
-          <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: '1.7', marginBottom: '32px' }}>
-            We're making improvements to give you a better experience.
-            <br />This will only take a moment — hang tight!
-          </p>
-
-          {/* Skeleton shimmer lines */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '32px', opacity: 0.4 }}>
-            {[90, 70, 80].map((w, i) => (
-              <div key={i} style={{
-                height: '8px', borderRadius: '8px',
-                background: 'linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 75%)',
-                backgroundSize: '200% 100%',
-                animation: `shimmer 1.6s infinite ${i * 0.2}s`,
-                width: `${w}%`, margin: '0 auto'
-              }}></div>
-            ))}
-          </div>
-
-          {/* Spinner row */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', color: '#475569', fontSize: '0.78rem' }}>
-            <div className="spinner-border spinner-border-sm text-warning" role="status" style={{ width: '14px', height: '14px', borderWidth: '2px' }}></div>
-            <span>Reconnecting automatically once we're back online...</span>
-          </div>
-
-          <style>{`
-            @keyframes pulse {
-              0%, 100% { box-shadow: 0 0 40px rgba(250,204,21,0.12), 0 0 80px rgba(250,204,21,0.06); }
-              50% { box-shadow: 0 0 60px rgba(250,204,21,0.22), 0 0 120px rgba(250,204,21,0.1); }
-            }
-            @keyframes shimmer {
-              0% { background-position: 200% 0; }
-              100% { background-position: -200% 0; }
-            }
-          `}</style>
-        </div>
-      </div>
+      <MaintenanceView
+        template={settings.maintenance?.template}
+        title={settings.maintenance?.title}
+        description={settings.maintenance?.description}
+        endTime={settings.maintenance?.endTime}
+      />
     );
   }
 
@@ -1503,14 +1345,51 @@ const TenantGuard: React.FC<TenantGuardProps> = ({ children, isAdminView }) => {
 
   if (!orgDetails) {
     return (
-      <div className="d-flex flex-column align-items-center justify-content-center text-white" style={{ minHeight: '100vh', background: '#0F172A', padding: '24px', fontFamily: 'system-ui' }}>
-        <div className="text-center" style={{ maxWidth: '440px' }}>
-          <i className="bi bi-exclamation-triangle text-danger" style={{ fontSize: '3.5rem' }}></i>
-          <h1 className="fw-bold mt-3">Organisation Not Found</h1>
-          <p className="text-secondary mt-2">The organisation URL you requested does not exist or has been removed. Please verify the URL and try again.</p>
-          <a href="/master" className="btn btn-warning mt-4 px-4 py-2 fw-bold" style={{ color: '#000', borderRadius: '8px' }}>
-            Go to Master Panel
-          </a>
+      <div
+        style={{
+          minHeight: '100vh',
+          background:
+            'radial-gradient(circle at 50% 42%, rgba(248, 113, 113, 0.08) 0%, transparent 52%), #090E1A',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px',
+          fontFamily: 'inherit',
+        }}
+      >
+        <div style={{ width: '100%', maxWidth: '380px', textAlign: 'center' }}>
+          <div
+            style={{
+              width: '54px',
+              height: '54px',
+              borderRadius: '16px',
+              background: 'rgba(248, 113, 113, 0.14)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 18px',
+            }}
+          >
+            <i className="bi bi-compass" style={{ fontSize: '1.5rem', color: '#F87171' }} />
+          </div>
+          <div
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              letterSpacing: '0.18em',
+              textTransform: 'uppercase',
+              color: '#F87171',
+              marginBottom: '8px',
+            }}
+          >
+            404 · Unavailable
+          </div>
+          <h1 style={{ fontSize: '1.42rem', fontWeight: 800, color: '#F8FAFC', margin: '0 0 10px' }}>
+            Portal Not Found
+          </h1>
+          <p style={{ fontSize: '0.86rem', color: '#94A3B8', lineHeight: 1.65, margin: 0 }}>
+            This organisation link does not exist or has been removed. Please double-check the URL.
+          </p>
         </div>
       </div>
     );
@@ -1519,54 +1398,207 @@ const TenantGuard: React.FC<TenantGuardProps> = ({ children, isAdminView }) => {
   const isClosed = orgDetails.subClosed;
 
   if (isClosed) {
+    const contactItems = supportSettings
+      ? [
+          supportSettings.whatsapp
+            ? {
+                label: 'WhatsApp',
+                value: supportSettings.whatsapp,
+                href: `https://wa.me/${String(supportSettings.whatsapp).replace(/\D/g, '')}`,
+                icon: 'bi-whatsapp',
+                color: '#34D399',
+                bg: 'rgba(16, 185, 129, 0.12)',
+              }
+            : null,
+          supportSettings.mobile
+            ? {
+                label: 'Call',
+                value: supportSettings.mobile,
+                href: `tel:${supportSettings.mobile}`,
+                icon: 'bi-telephone-fill',
+                color: '#38BDF8',
+                bg: 'rgba(56, 189, 248, 0.12)',
+              }
+            : null,
+          supportSettings.email
+            ? {
+                label: 'Email',
+                value: supportSettings.email,
+                href: `mailto:${supportSettings.email}`,
+                icon: 'bi-envelope-fill',
+                color: '#FBBF24',
+                bg: 'rgba(250, 204, 21, 0.12)',
+              }
+            : null,
+          supportSettings.instagram
+            ? {
+                label: 'Instagram',
+                value: `@${String(supportSettings.instagram).replace(/^@/, '')}`,
+                href: `https://instagram.com/${String(supportSettings.instagram).replace(/^@/, '')}`,
+                icon: 'bi-instagram',
+                color: '#F472B6',
+                bg: 'rgba(244, 114, 182, 0.12)',
+              }
+            : null,
+        ].filter((item): item is NonNullable<typeof item> => Boolean(item))
+      : [];
+
     return (
-      <div className="d-flex flex-column align-items-center justify-content-center text-white" style={{ minHeight: '100vh', background: '#0F172A', padding: '24px', fontFamily: 'system-ui' }}>
-        <div className="text-center" style={{ maxWidth: '440px' }}>
-          <i className="bi bi-shield-slash-fill text-danger animate-pulse" style={{ fontSize: '3.5rem' }}></i>
-          <h1 className="fw-bold mt-3">Subscription Suspended</h1>
-          <p className="text-secondary mt-2 mb-4">
-            The subscription for <strong>{orgDetails.name}</strong> is currently suspended.<br />
-            Please contact the system administrator to restore access.
+      <div
+        style={{
+          minHeight: '100vh',
+          background:
+            'radial-gradient(circle at 50% 38%, rgba(239, 68, 68, 0.1) 0%, transparent 52%), #090E1A',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px',
+          fontFamily: 'inherit',
+        }}
+      >
+        <div style={{ width: '100%', maxWidth: '400px', textAlign: 'center' }}>
+          <div
+            style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '16px',
+              background: 'rgba(239, 68, 68, 0.14)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 18px',
+              boxShadow: '0 0 28px rgba(239, 68, 68, 0.18)',
+            }}
+          >
+            <i className="bi bi-pause-circle-fill" style={{ fontSize: '1.55rem', color: '#F87171' }} />
+          </div>
+
+          <div
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              letterSpacing: '0.18em',
+              textTransform: 'uppercase',
+              color: '#F87171',
+              marginBottom: '8px',
+            }}
+          >
+            Service Paused
+          </div>
+
+          <h1
+            style={{
+              fontSize: '1.46rem',
+              fontWeight: 800,
+              color: '#F8FAFC',
+              letterSpacing: '-0.02em',
+              margin: '0 0 10px',
+            }}
+          >
+            Site Temporarily Suspended
+          </h1>
+
+          <p
+            style={{
+              fontSize: '0.88rem',
+              color: '#94A3B8',
+              lineHeight: 1.65,
+              margin: '0 0 24px',
+            }}
+          >
+            <strong style={{ color: '#E2E8F0', fontWeight: 600 }}>{orgDetails.name}</strong> is
+            currently suspended.{' '}
+            {isAdminView
+              ? 'Please reach out to support below to reactivate this portal.'
+              : 'Please check back soon or reach out to support below.'}
           </p>
 
-          {supportSettings && (
-            <div className="p-3 mb-4 text-start" style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '8px' }}>
-              <h6 className="fw-bold text-warning mb-3" style={{ fontSize: '0.85rem' }}>
-                <i className="bi bi-telephone-fill me-1"></i> Contact Support
-              </h6>
-              <div className="d-flex flex-column gap-2" style={{ fontSize: '0.82rem' }}>
-                {supportSettings.whatsapp && (
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="bi bi-whatsapp text-success"></i>
-                    <span>WhatsApp: <strong className="text-white">{supportSettings.whatsapp}</strong></span>
-                  </div>
-                )}
-                {supportSettings.mobile && (
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="bi bi-telephone-fill text-info"></i>
-                    <span>Mobile: <strong className="text-white">{supportSettings.mobile}</strong></span>
-                  </div>
-                )}
-                {supportSettings.email && (
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="bi bi-envelope-fill text-danger"></i>
-                    <span>Email: <strong className="text-white">{supportSettings.email}</strong></span>
-                  </div>
-                )}
-                {supportSettings.instagram && (
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="bi bi-instagram text-primary-emphasis" style={{ color: '#E1306C' }}></i>
-                    <span>Instagram: <strong className="text-white">@{supportSettings.instagram}</strong></span>
-                  </div>
-                )}
+          {contactItems.length > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                textAlign: 'left',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  color: '#64748B',
+                  textAlign: 'center',
+                  marginBottom: '2px',
+                }}
+              >
+                Support Helpline
               </div>
+              {contactItems.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target={item.href.startsWith('http') ? '_blank' : undefined}
+                  rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <span
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '9px',
+                        background: item.bg,
+                        color: item.color,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.92rem',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <i className={`bi ${item.icon}`} />
+                    </span>
+                    <span style={{ minWidth: 0 }}>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.68rem',
+                          color: '#64748B',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {item.label}
+                      </span>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.82rem',
+                          color: '#F1F5F9',
+                          fontWeight: 700,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {item.value}
+                      </span>
+                    </span>
+                  </span>
+                  <i className="bi bi-arrow-up-right" style={{ color: '#64748B', fontSize: '0.78rem' }} />
+                </a>
+              ))}
             </div>
-          )}
-
-          {isAdminView && (
-            <a href="/master" className="btn btn-warning px-4 py-2 fw-bold" style={{ color: '#000', borderRadius: '8px' }}>
-              Go to Host Master Panel
-            </a>
           )}
         </div>
       </div>

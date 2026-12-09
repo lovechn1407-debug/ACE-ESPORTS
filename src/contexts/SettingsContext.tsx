@@ -6,10 +6,12 @@ import { preloadImages } from '../utils/imageCache';
 
 export interface MaintenanceSettings {
   isActive: boolean;
+  template?: string;
   title: string;
   description: string;
-  showTimer: boolean;
-  endTime?: string;
+  showTimer?: boolean;
+  endTime?: number | string | null;
+  updatedAt?: number;
 }
 
 export interface HeadlineSettings {

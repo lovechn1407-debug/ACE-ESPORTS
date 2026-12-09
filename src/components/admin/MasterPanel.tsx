@@ -4,6 +4,13 @@ import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { db, auth } from '../../firebase';
 import { syncPortalStylesheets } from '../../utils/stylesheetManager';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import RichMaintenanceEditor from '../common/RichMaintenanceEditor';
+import {
+  MAINTENANCE_TEMPLATES,
+  type MaintenanceTemplateKey,
+  getMaintenanceTemplate,
+  parseMaintenanceEndTime,
+} from '../../utils/maintenancePresets';
 import {
   Alert,
   Avatar,
@@ -74,9 +81,10 @@ interface MasterLibraryItem {
 
 interface MasterMaintenanceConfig {
   enabled: boolean;
+  template?: string;
   title?: string;
   description?: string;
-  eta?: string;
+  endTime?: number | string | null;
   updatedAt?: number;
 }
 
@@ -413,11 +421,10 @@ const MasterPanel: React.FC = () => {
   // Custom Maintenance Mode Tab State
   const [maintTargetMode, setMaintTargetMode] = useState<'all' | 'selected'>('selected');
   const [maintSelectedOrgs, setMaintSelectedOrgs] = useState<string[]>([]);
-  const [maintTitle, setMaintTitle] = useState('Scheduled Maintenance');
-  const [maintDescription, setMaintDescription] = useState(
-    "We're performing scheduled platform maintenance to improve performance. We'll be back shortly!"
-  );
-  const [maintEta, setMaintEta] = useState('');
+  const [maintTemplate, setMaintTemplate] = useState<MaintenanceTemplateKey>('maintenance');
+  const [maintTitle, setMaintTitle] = useState(MAINTENANCE_TEMPLATES[1].defaultTitle);
+  const [maintDescription, setMaintDescription] = useState(MAINTENANCE_TEMPLATES[1].defaultHtml);
+  const [maintEndTime, setMaintEndTime] = useState('');
   const [maintSaving, setMaintSaving] = useState(false);
   const [maintFeedback, setMaintFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
@@ -1105,20 +1112,23 @@ const MasterPanel: React.FC = () => {
     try {
       const updates: Record<string, any> = {};
       const now = Date.now();
+      const parsedEnd = parseMaintenanceEndTime(maintEndTime);
       for (const orgSlug of targets) {
         updates[`organisations/${orgSlug}/masterMaintenance`] = enable
           ? {
               enabled: true,
+              template: maintTemplate,
               title: maintTitle.trim(),
               description: maintDescription.trim(),
-              eta: maintEta.trim() || null,
+              endTime: parsedEnd || null,
               updatedAt: now,
             }
           : {
               enabled: false,
+              template: maintTemplate,
               title: '',
               description: '',
-              eta: null,
+              endTime: null,
               updatedAt: now,
             };
       }
@@ -1141,14 +1151,18 @@ const MasterPanel: React.FC = () => {
 
   const handleToggleSingleOrgMaintenance = async (org: Organisation, nextEnabled: boolean) => {
     try {
+      const parsedEnd =
+        parseMaintenanceEndTime(org.masterMaintenance?.endTime) ??
+        parseMaintenanceEndTime(maintEndTime);
       await update(ref(db, `organisations/${org.slug}/masterMaintenance`), {
         enabled: nextEnabled,
+        template: org.masterMaintenance?.template || maintTemplate,
         title: org.masterMaintenance?.title || maintTitle.trim() || 'Scheduled Maintenance',
         description:
           org.masterMaintenance?.description ||
           maintDescription.trim() ||
-          "We're performing scheduled platform maintenance.",
-        eta: org.masterMaintenance?.eta || maintEta.trim() || null,
+          MAINTENANCE_TEMPLATES[1].defaultHtml,
+        endTime: parsedEnd || null,
         updatedAt: Date.now(),
       });
     } catch (err: any) {
@@ -2424,36 +2438,18 @@ const MasterPanel: React.FC = () => {
                         label="Apply To Organisations"
                       />
 
-                      <TextField isRequired fullWidth>
-                        <Label>Custom Maintenance Title</Label>
-                        <Input
-                          variant="secondary"
-                          value={maintTitle}
-                          onChange={(e) => setMaintTitle(e.target.value)}
-                          placeholder="e.g. Scheduled Server Maintenance"
-                        />
-                      </TextField>
-
-                      <TextField isRequired fullWidth>
-                        <Label>Custom Maintenance Message</Label>
-                        <TextArea
-                          variant="secondary"
-                          rows={4}
-                          value={maintDescription}
-                          onChange={(e) => setMaintDescription(e.target.value)}
-                          placeholder="Explain why the platform is under maintenance..."
-                        />
-                      </TextField>
-
-                      <TextField fullWidth>
-                        <Label>Estimated Return / ETA Pill (Optional)</Label>
-                        <Input
-                          variant="secondary"
-                          value={maintEta}
-                          onChange={(e) => setMaintEta(e.target.value)}
-                          placeholder="e.g. Expected back online at 6:00 PM IST"
-                        />
-                      </TextField>
+                      <RichMaintenanceEditor
+                        template={maintTemplate}
+                        title={maintTitle}
+                        description={maintDescription}
+                        endTime={maintEndTime}
+                        onChange={(next) => {
+                          setMaintTemplate(next.template);
+                          setMaintTitle(next.title);
+                          setMaintDescription(next.description);
+                          setMaintEndTime(next.endTime);
+                        }}
+                      />
 
                       <div className="flex flex-wrap gap-2.5 pt-1">
                         <Button
@@ -2545,15 +2541,20 @@ const MasterPanel: React.FC = () => {
 
                                   {isEnabled && org.masterMaintenance && (
                                     <div className="rounded-xl bg-danger/10 p-2.5 text-xs">
-                                      <div className="font-semibold text-danger-soft-foreground">
-                                        {org.masterMaintenance.title || 'Scheduled Maintenance'}
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="font-semibold text-danger-soft-foreground">
+                                          {org.masterMaintenance.title || 'Scheduled Maintenance'}
+                                        </span>
+                                        <Chip size="sm" variant="soft" color="warning">
+                                          {getMaintenanceTemplate(org.masterMaintenance.template).label}
+                                        </Chip>
                                       </div>
-                                      <div className="mt-0.5 text-muted">
-                                        {org.masterMaintenance.description}
-                                      </div>
-                                      {org.masterMaintenance.eta && (
+                                      {org.masterMaintenance.endTime && (
                                         <div className="mt-1 text-[11px] font-medium text-warning">
-                                          ETA: {org.masterMaintenance.eta}
+                                          Comeback:{' '}
+                                          {new Date(
+                                            parseMaintenanceEndTime(org.masterMaintenance.endTime) || 0
+                                          ).toLocaleString()}
                                         </div>
                                       )}
                                     </div>

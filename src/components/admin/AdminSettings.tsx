@@ -36,6 +36,13 @@ import {
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import RichMaintenanceEditor from '../common/RichMaintenanceEditor';
+import {
+  MAINTENANCE_TEMPLATES,
+  type MaintenanceTemplateKey,
+  formatDateTimeLocalValue,
+  parseMaintenanceEndTime,
+} from '../../utils/maintenancePresets';
 
 interface Coupon {
   code: string;
@@ -66,6 +73,12 @@ const AdminSettings: React.FC = () => {
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [qrCodeFile, setQrCodeFile] = useState<File | null>(null);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [maintTemplate, setMaintTemplate] = useState<MaintenanceTemplateKey>('maintenance');
+  const [maintTitle, setMaintTitle] = useState(MAINTENANCE_TEMPLATES[1].defaultTitle);
+  const [maintDescription, setMaintDescription] = useState(MAINTENANCE_TEMPLATES[1].defaultHtml);
+  const [maintEndTime, setMaintEndTime] = useState('');
+  const [showMaintCustomizer, setShowMaintCustomizer] = useState(false);
+  const [savingMaintConfig, setSavingMaintConfig] = useState(false);
   const [registrationMode, setRegistrationMode] = useState<'manual' | 'api'>('manual');
   const [announcementText, setAnnouncementText] = useState('');
 
@@ -114,6 +127,16 @@ const AdminSettings: React.FC = () => {
         setLogoUrl(s.logoUrl || '');
         setQrCodeUrl(s.qrCodeUrl || '');
         setMaintenanceMode(s.maintenanceMode || false);
+        if (s.maintenance && typeof s.maintenance === 'object') {
+          const tpl = (s.maintenance.template || 'maintenance') as MaintenanceTemplateKey;
+          setMaintTemplate(tpl);
+          setMaintTitle(s.maintenance.title || MAINTENANCE_TEMPLATES[1].defaultTitle);
+          setMaintDescription(s.maintenance.description || MAINTENANCE_TEMPLATES[1].defaultHtml);
+          setMaintEndTime(formatDateTimeLocalValue(s.maintenance.endTime));
+          if (s.maintenanceMode || s.maintenance.isActive) {
+            setShowMaintCustomizer(true);
+          }
+        }
         setRegistrationMode(s.registrationMode || 'manual');
         setAnnouncementText(s.announcementText || '');
         setPolicyPrivacy(s.policyPrivacy || '');
@@ -188,6 +211,15 @@ const AdminSettings: React.FC = () => {
         logoUrl: finalLogoUrl,
         qrCodeUrl: finalQrUrl,
         maintenanceMode,
+        maintenance: {
+          isActive: maintenanceMode,
+          template: maintTemplate,
+          title: maintTitle.trim() || MAINTENANCE_TEMPLATES[1].defaultTitle,
+          description: maintDescription.trim() || MAINTENANCE_TEMPLATES[1].defaultHtml,
+          showTimer: Boolean(parseMaintenanceEndTime(maintEndTime)),
+          endTime: parseMaintenanceEndTime(maintEndTime) || null,
+          updatedAt: Date.now(),
+        },
         registrationMode,
         announcementText: announcementText.trim(),
         policyPrivacy: policyPrivacy.trim(),
@@ -217,11 +249,48 @@ const AdminSettings: React.FC = () => {
   const handleToggleMaintenance = async (value: boolean) => {
     if (!canMaintenance) return;
     setMaintenanceMode(value);
+    if (value) setShowMaintCustomizer(true);
     try {
-      await set(ref(db, 'settings/maintenanceMode'), value);
+      await update(ref(db, 'settings'), {
+        maintenanceMode: value,
+        maintenance: {
+          isActive: value,
+          template: maintTemplate,
+          title: maintTitle.trim() || MAINTENANCE_TEMPLATES[1].defaultTitle,
+          description: maintDescription.trim() || MAINTENANCE_TEMPLATES[1].defaultHtml,
+          showTimer: Boolean(parseMaintenanceEndTime(maintEndTime)),
+          endTime: parseMaintenanceEndTime(maintEndTime) || null,
+          updatedAt: Date.now(),
+        },
+      });
     } catch (err) {
       console.error('Failed to toggle maintenance mode:', err);
       setMaintenanceMode(!value);
+    }
+  };
+
+  const handleSaveMaintenanceConfig = async () => {
+    if (!canMaintenance) return;
+    setSavingMaintConfig(true);
+    setFeedback(null);
+    try {
+      await update(ref(db, 'settings'), {
+        maintenanceMode,
+        maintenance: {
+          isActive: maintenanceMode,
+          template: maintTemplate,
+          title: maintTitle.trim() || MAINTENANCE_TEMPLATES[1].defaultTitle,
+          description: maintDescription.trim() || MAINTENANCE_TEMPLATES[1].defaultHtml,
+          showTimer: Boolean(parseMaintenanceEndTime(maintEndTime)),
+          endTime: parseMaintenanceEndTime(maintEndTime) || null,
+          updatedAt: Date.now(),
+        },
+      });
+      setFeedback({ status: 'success', text: 'Maintenance template & comeback timer updated!' });
+    } catch (err: any) {
+      setFeedback({ status: 'danger', text: 'Failed to save maintenance config: ' + err.message });
+    } finally {
+      setSavingMaintConfig(false);
     }
   };
 
@@ -477,34 +546,74 @@ const AdminSettings: React.FC = () => {
                   <Separator />
 
                   <Card variant="secondary">
-                    <Card.Content className="flex flex-row items-center justify-between gap-4 p-4">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                          {maintenanceMode ? (
-                            <ShieldAlert size={16} className="text-danger" />
-                          ) : (
-                            <ShieldCheck size={16} className="text-warning" />
-                          )}
-                          Site Maintenance Mode
+                    <Card.Content className="space-y-4 p-4">
+                      <div className="flex flex-row items-center justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                            {maintenanceMode ? (
+                              <ShieldAlert size={16} className="text-danger" />
+                            ) : (
+                              <ShieldCheck size={16} className="text-warning" />
+                            )}
+                            Site Maintenance Mode
+                          </div>
+                          <p className="text-xs text-muted">
+                            {maintenanceMode
+                              ? 'ACTIVE — User portal is currently blocked.'
+                              : 'Choose a template, rich message, and optional comeback countdown.'}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted">
-                          {maintenanceMode
-                            ? 'ACTIVE — User portal is currently blocked.'
-                            : 'Toggle to temporarily block the user panel for maintenance.'}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => setShowMaintCustomizer((p) => !p)}
+                          >
+                            {showMaintCustomizer ? 'Hide Options' : 'Customize'}
+                          </Button>
+                          <Switch
+                            isSelected={maintenanceMode}
+                            isDisabled={!canMaintenance}
+                            onChange={handleToggleMaintenance}
+                            aria-label="Toggle maintenance mode"
+                          >
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch.Content>
+                          </Switch>
+                        </div>
                       </div>
-                      <Switch
-                        isSelected={maintenanceMode}
-                        isDisabled={!canMaintenance}
-                        onChange={handleToggleMaintenance}
-                        aria-label="Toggle maintenance mode"
-                      >
-                        <Switch.Content>
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
-                        </Switch.Content>
-                      </Switch>
+
+                      {showMaintCustomizer && (
+                        <div className="space-y-4 border-t border-separator/70 pt-4">
+                          <RichMaintenanceEditor
+                            template={maintTemplate}
+                            title={maintTitle}
+                            description={maintDescription}
+                            endTime={maintEndTime}
+                            disabled={!canMaintenance}
+                            onChange={(next) => {
+                              setMaintTemplate(next.template);
+                              setMaintTitle(next.title);
+                              setMaintDescription(next.description);
+                              setMaintEndTime(next.endTime);
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="primary"
+                            isDisabled={!canMaintenance || savingMaintConfig}
+                            onPress={handleSaveMaintenanceConfig}
+                          >
+                            {savingMaintConfig ? <Spinner size="sm" color="current" /> : <Save size={14} />}
+                            {savingMaintConfig ? 'Saving...' : 'Save Maintenance Template & Timer'}
+                          </Button>
+                        </div>
+                      )}
                     </Card.Content>
                   </Card>
 
