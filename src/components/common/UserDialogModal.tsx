@@ -92,7 +92,7 @@ const UserDialogModal: React.FC = () => {
           width: '100%',
           maxWidth: '340px',
           background: '#0D1117',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: 'none',
           borderRadius: '22px',
           padding: '26px 22px 22px',
           textAlign: 'center',
