@@ -14,6 +14,8 @@ import Loader from './components/common/Loader';
 import Header from './components/common/Header';
 import BottomNav from './components/common/BottomNav';
 import MaintenanceView from './components/common/MaintenanceView';
+import UserDialogModal from './components/common/UserDialogModal';
+import { showUserConfirm } from './utils/userPopup';
 
 // User Components
 import Auth from './components/user/Auth';
@@ -313,12 +315,22 @@ const PlayerApp: React.FC = () => {
 
   // Auth Guard
   if (!currentUser) {
-    return <Auth />;
+    return (
+      <>
+        <Auth />
+        <UserDialogModal />
+      </>
+    );
   }
 
   // Profile Setup Guard for first-time tenant logins
   if (!userProfile) {
-    return <ProfileSetup onSetupComplete={() => {}} />;
+    return (
+      <>
+        <ProfileSetup onSetupComplete={() => {}} />
+        <UserDialogModal />
+      </>
+    );
   }
 
   type NavSnapshot = {
@@ -759,8 +771,14 @@ const PlayerApp: React.FC = () => {
           <Profile 
             onOpenPolicy={handleOpenPolicy}
             onOpenMatchHistory={openHistoryModal}
-            onLogout={() => {
-              if (confirm('Are you sure you want to logout?')) {
+            onLogout={async () => {
+              const confirmed = await showUserConfirm('Are you sure you want to logout?', {
+                title: 'Logout Account',
+                tone: 'error',
+                confirmLabel: 'Logout',
+                cancelLabel: 'Cancel',
+              });
+              if (confirmed) {
                 auth.signOut();
               }
             }}
@@ -1201,6 +1219,7 @@ const PlayerApp: React.FC = () => {
           </div>
         </div>
       )}
+      <UserDialogModal />
     </div>
   );
 };

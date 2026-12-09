@@ -6,6 +6,7 @@ import { isBanActive } from '../../utils/banStatus';
 import { useBackSubView } from '../../hooks/useBackNav';
 import { invalidateBackStep, popBackStep, pushBackStep } from '../../utils/navigationHistory';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import { showUserConfirm } from '../../utils/userPopup';
 
 interface LanTournamentsProps {
   onBack: () => void;
@@ -450,7 +451,14 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
   };
 
   const handleRemoveTeamMember = async (memberId: string) => {
-    if (!activeTournament || !lobbyTeam || !confirm('Remove this member from your team?')) return;
+    if (!activeTournament || !lobbyTeam) return;
+    const confirmed = await showUserConfirm('Remove this member from your team?', {
+      title: 'Remove Member',
+      tone: 'error',
+      confirmLabel: 'Remove',
+      cancelLabel: 'Cancel',
+    });
+    if (!confirmed) return;
     try {
       const updates: Record<string, any> = {};
       updates[`lanTeams/${activeTournament.id}/${lobbyTeam.teamId}/members/${memberId}`] = null;
