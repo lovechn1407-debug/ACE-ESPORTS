@@ -25,6 +25,7 @@ interface NotificationLog {
   message: string;
   imageUrl?: string;
   timestamp?: number;
+  sentByMaster?: boolean;
 }
 
 interface UserListItem {
@@ -78,6 +79,7 @@ const AdminNotifications: React.FC = () => {
             message: String(val.message ?? ''),
             imageUrl: typeof val.imageUrl === 'string' ? val.imageUrl : undefined,
             timestamp: typeof val.timestamp === 'number' ? val.timestamp : undefined,
+            sentByMaster: Boolean(val.sentByMaster),
           }));
         list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         setHistory(list);
@@ -538,7 +540,14 @@ const AdminNotifications: React.FC = () => {
                                 : 'N/A'}
                             </Table.Cell>
                             <Table.Cell className="font-medium text-foreground">
-                              {h.title}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span>{h.title}</span>
+                                {h.sentByMaster && (
+                                  <Chip size="sm" variant="soft" color="warning">
+                                    Host
+                                  </Chip>
+                                )}
+                              </div>
                             </Table.Cell>
                             <Table.Cell>
                               <span
@@ -550,15 +559,17 @@ const AdminNotifications: React.FC = () => {
                             </Table.Cell>
                             {canSendGlobal && (
                               <Table.Cell className="text-right">
-                                <Button
-                                  isIconOnly
-                                  size="sm"
-                                  variant="danger-soft"
-                                  aria-label={`Delete ${h.title}`}
-                                  onPress={() => handleDeleteBroadcast(h.id)}
-                                >
-                                  <Trash2 size={13} />
-                                </Button>
+                                {!h.sentByMaster && (
+                                  <Button
+                                    isIconOnly
+                                    size="sm"
+                                    variant="danger-soft"
+                                    aria-label={`Delete ${h.title}`}
+                                    onPress={() => handleDeleteBroadcast(h.id)}
+                                  >
+                                    <Trash2 size={13} />
+                                  </Button>
+                                )}
                               </Table.Cell>
                             )}
                           </Table.Row>

@@ -34,6 +34,7 @@ import {
   ListChecks,
   Lock,
   LogOut,
+  Megaphone,
   Menu,
   MessageSquare,
   Palette,
@@ -165,6 +166,13 @@ const AdminLayoutInner: React.FC = () => {
   const showSupportChat = supportChatModal.isOpen;
   const [supportMessages, setSupportMessages] = useState<any[]>([]);
   const [supportMsgText, setSupportMsgText] = useState('');
+
+  const masterMsgsModal = useBackModal(false);
+  const showMasterMsgsModal = masterMsgsModal.isOpen;
+  const [masterMessages, setMasterMessages] = useState<
+    Array<{ id: string; title?: string; message: string; priority?: string; timestamp: number }>
+  >([]);
+  const [masterUnreadCount, setMasterUnreadCount] = useState(0);
 
   const [showExpiryWarning, setShowExpiryWarning] = useState(false);
   const subDetailsModal = useBackModal(false);
@@ -343,6 +351,40 @@ const AdminLayoutInner: React.FC = () => {
       setUnreadCount(0);
     }
   }, [showSupportChat, org, supportMessages]);
+
+  useEffect(() => {
+    if (!org) return;
+    const masterMsgsRef = ref(db, `organisations/${org}/masterMessages`);
+    const unsubscribe = onValue(masterMsgsRef, (snap) => {
+      if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+        const list = Object.entries(snap.val())
+          .filter(([, val]) => Boolean(val && typeof val === 'object'))
+          .map(([id, val]: [string, any]) => ({
+            id,
+            title: val.title || '',
+            message: val.message || '',
+            priority: val.priority || 'info',
+            timestamp: Number(val.timestamp) || 0,
+          }))
+          .sort((a, b) => b.timestamp - a.timestamp);
+        setMasterMessages(list);
+        const lastRead = Number(localStorage.getItem(`last_read_master_msgs_${org}`) || '0');
+        const unread = list.filter((m) => m.timestamp > lastRead).length;
+        setMasterUnreadCount(showMasterMsgsModal ? 0 : unread);
+      } else {
+        setMasterMessages([]);
+        setMasterUnreadCount(0);
+      }
+    });
+    return () => unsubscribe();
+  }, [org, showMasterMsgsModal]);
+
+  useEffect(() => {
+    if (showMasterMsgsModal && org) {
+      localStorage.setItem(`last_read_master_msgs_${org}`, Date.now().toString());
+      setMasterUnreadCount(0);
+    }
+  }, [showMasterMsgsModal, org, masterMessages]);
 
   const handleDismissExpiryWarning = () => {
     if (orgDetails?.subExpiry) {
@@ -694,6 +736,22 @@ const AdminLayoutInner: React.FC = () => {
               </Button>
             )}
 
+            {/* Master Broadcasts / Notices */}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="gap-1.5"
+              onPress={masterMsgsModal.open}
+            >
+              <Megaphone className="size-3.5 text-warning" />
+              <span className="hidden sm:inline">Notices</span>
+              {masterUnreadCount > 0 && (
+                <Chip size="sm" variant="primary" color="danger">
+                  {masterUnreadCount}
+                </Chip>
+              )}
+            </Button>
+
             {/* Host Support Chat */}
             <Button
               size="sm"
@@ -724,6 +782,31 @@ const AdminLayoutInner: React.FC = () => {
 
         {/* Active Panel Viewport */}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+          {(orgDetails?.masterMaintenance?.enabled || orgDetails?.masterMarquee?.enabled) && (
+            <div className="mb-4 flex flex-col gap-2">
+              {orgDetails?.masterMaintenance?.enabled && (
+                <Alert status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>Host Maintenance Mode Active</Alert.Title>
+                    <Alert.Description>
+                      {orgDetails.masterMaintenance.title || 'Scheduled Maintenance'} — Users are
+                      currently locked out by the host administrator.
+                    </Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+              {orgDetails?.masterMarquee?.enabled && orgDetails?.masterMarquee?.text && (
+                <Alert status="warning">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>Host 1st-Priority Marquee Active</Alert.Title>
+                    <Alert.Description>{orgDetails.masterMarquee.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+            </div>
+          )}
           {activeTab === 'dashboard' && <AdminDashboard />}
           {activeTab === 'games' && <AdminGames />}
           {activeTab === 'promotions' && <AdminPromotions />}
@@ -747,6 +830,70 @@ const AdminLayoutInner: React.FC = () => {
           {activeTab === 'logs' && <AdminLogs />}
         </main>
       </div>
+
+      {/* Host Support Chat Modal */}
+      <Modal isOpen={showMasterMsgsModal} onOpenChange={(open) => !open && masterMsgsModal.close()}>
+        <Modal.Backdrop>
+          <Modal.Container size="md" scroll="inside">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading className="flex items-center gap-2">
+                  <Megaphone className="size-4 text-warning" />
+                  Host Broadcasts &amp; Notices
+                </Modal.Heading>
+              </Modal.Header>
+              <Modal.Body className="flex flex-col gap-3">
+                {masterMessages.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-muted">
+                    No broadcast notices from host administrator yet.
+                  </p>
+                ) : (
+                  masterMessages.map((m) => (
+                    <Card key={m.id} variant="secondary">
+                      <Card.Content className="gap-1.5 p-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-foreground">
+                              {m.title || 'Host Announcement'}
+                            </span>
+                            {m.priority && (
+                              <Chip
+                                size="sm"
+                                variant="soft"
+                                color={
+                                  m.priority === 'urgent'
+                                    ? 'danger'
+                                    : m.priority === 'important'
+                                      ? 'warning'
+                                      : 'accent'
+                                }
+                              >
+                                {m.priority}
+                              </Chip>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-muted">
+                            {m.timestamp ? new Date(m.timestamp).toLocaleString() : ''}
+                          </span>
+                        </div>
+                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground/90">
+                          {m.message}
+                        </p>
+                      </Card.Content>
+                    </Card>
+                  ))
+                )}
+              </Modal.Body>
+              <Modal.Footer>
+                <Button variant="secondary" onPress={masterMsgsModal.close}>
+                  Close
+                </Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
 
       {/* Host Support Chat Modal */}
       <Modal isOpen={showSupportChat} onOpenChange={(open) => !open && supportChatModal.close()}>

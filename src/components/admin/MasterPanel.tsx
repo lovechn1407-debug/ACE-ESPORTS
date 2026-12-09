@@ -1,8 +1,65 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ref, get, set, update, remove, onValue, push } from 'firebase/database';
-import { db, auth } from '../../firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
+import { db, auth } from '../../firebase';
+import { syncPortalStylesheets } from '../../utils/stylesheetManager';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  Separator,
+  Spinner,
+  Switch,
+  Table,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
+import {
+  Bell,
+  Building2,
+  CheckCircle2,
+  Clipboard,
+  CloudUpload,
+  Coins,
+  Copy,
+  DatabaseBackup,
+  ExternalLink,
+  History,
+  Images,
+  Lock,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageSquare,
+  Pencil,
+  PlusCircle,
+  Radio,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  Users,
+  Wrench,
+  X,
+} from 'lucide-react';
+
+type MasterTab =
+  | 'organisations'
+  | 'broadcast'
+  | 'maintenance'
+  | 'marquee'
+  | 'masterLibrary'
+  | 'supportChats';
 
 type MasterLibraryCategory = 'profileBanners' | 'matchBanners' | 'promotions' | 'otherBanners';
 
@@ -13,6 +70,48 @@ interface MasterLibraryItem {
   label?: string;
   link?: string;
   createdAt?: number;
+}
+
+interface MasterMaintenanceConfig {
+  enabled: boolean;
+  title?: string;
+  description?: string;
+  eta?: string;
+  updatedAt?: number;
+}
+
+interface MasterMarqueeConfig {
+  enabled: boolean;
+  text?: string;
+  updatedAt?: number;
+}
+
+interface Organisation {
+  slug: string;
+  name: string;
+  subExpiry: number;
+  subPrice: number;
+  subClosed: boolean;
+  showSubMessage: boolean;
+  subMessage: string;
+  createdAt: number;
+  initCode?: string;
+  unlockedTabsWhenExpired?: string[];
+  masterMaintenance?: MasterMaintenanceConfig;
+  masterMarquee?: MasterMarqueeConfig;
+}
+
+interface MasterBroadcastLog {
+  id: string;
+  audience: 'admins' | 'users';
+  title: string;
+  message: string;
+  priority?: string;
+  orgCount: number;
+  orgSlugs: string[];
+  allOrgs: boolean;
+  imageUrl?: string;
+  timestamp: number;
 }
 
 const MASTER_LIBRARY_CATEGORIES: Array<{
@@ -47,32 +146,216 @@ const MASTER_LIBRARY_CATEGORIES: Array<{
   },
 ];
 
-interface Organisation {
-  slug: string;
-  name: string;
-  subExpiry: number;
-  subPrice: number;
-  subClosed: boolean;
-  showSubMessage: boolean;
-  subMessage: string;
-  createdAt: number;
-  initCode?: string;
-  unlockedTabsWhenExpired?: string[];
+const ADMIN_TABS_LIST = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'games', label: 'Manage Games' },
+  { id: 'promotions', label: 'Promotions Slider' },
+  { id: 'tournaments', label: 'Manage Matches' },
+  { id: 'lanTournaments', label: 'LAN Tournaments' },
+  { id: 'score', label: 'Match Scores' },
+  { id: 'leaderboard', label: 'Rank Leaderboard' },
+  { id: 'users', label: 'Player Accounts' },
+  { id: 'badges', label: 'Player Badges' },
+  { id: 'imageLibrary', label: 'Image Library' },
+  { id: 'earningZone', label: 'Earning Zone' },
+  { id: 'withdrawals', label: 'Withdraw Requests' },
+  { id: 'deposits', label: 'Deposit Requests' },
+  { id: 'referrals', label: 'Referrals' },
+  { id: 'notifications', label: 'Broadcast Alert' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'reports', label: 'Reports' },
+  { id: 'theme', label: 'Theme Settings' },
+  { id: 'settings', label: 'Global Settings' },
+];
+
+const DEFAULT_UNLOCKED_TABS = [
+  'withdrawals',
+  'deposits',
+  'notifications',
+  'earningZone',
+  'users',
+  'settings',
+];
+
+interface OrgTargetSelectorProps {
+  organisations: Organisation[];
+  mode: 'all' | 'selected';
+  onModeChange: (mode: 'all' | 'selected') => void;
+  selectedSlugs: string[];
+  onSelectedChange: (slugs: string[]) => void;
+  label?: string;
 }
 
+const OrgTargetSelector: React.FC<OrgTargetSelectorProps> = ({
+  organisations,
+  mode,
+  onModeChange,
+  selectedSlugs,
+  onSelectedChange,
+  label = 'Target Organisations',
+}) => {
+  const [search, setSearch] = useState('');
+
+  const filteredOrgs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return organisations;
+    return organisations.filter(
+      (o) => o.name.toLowerCase().includes(q) || o.slug.toLowerCase().includes(q)
+    );
+  }, [organisations, search]);
+
+  const toggleOrg = (orgSlug: string, checked: boolean) => {
+    if (checked) {
+      if (!selectedSlugs.includes(orgSlug)) {
+        onSelectedChange([...selectedSlugs, orgSlug]);
+      }
+    } else {
+      onSelectedChange(selectedSlugs.filter((s) => s !== orgSlug));
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-2xl bg-surface-secondary/60 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted">{label}</span>
+        <Chip size="sm" variant="soft" color="accent">
+          {mode === 'all'
+            ? `All (${organisations.length})`
+            : `${selectedSlugs.length} selected`}
+        </Chip>
+      </div>
+
+      <Tabs
+        selectedKey={mode}
+        onSelectionChange={(k) => onModeChange(String(k) as 'all' | 'selected')}
+      >
+        <Tabs.ListContainer>
+          <Tabs.List aria-label="Target organisation scope">
+            <Tabs.Tab id="all">
+              <span className="whitespace-nowrap">All Organisations ({organisations.length})</span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+            <Tabs.Tab id="selected">
+              <span className="whitespace-nowrap">Selected Orgs (Checkboxes)</span>
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.ListContainer>
+      </Tabs>
+
+      {mode === 'selected' && (
+        <div className="space-y-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Input
+                variant="secondary"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter orgs by name or slug..."
+                aria-label="Filter organisations"
+              />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              onPress={() => onSelectedChange(organisations.map((o) => o.slug))}
+            >
+              Select All
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onPress={() => onSelectedChange([])}
+            >
+              Clear
+            </Button>
+          </div>
+
+          <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+            {filteredOrgs.length === 0 ? (
+              <p className="col-span-full py-4 text-center text-xs text-muted">
+                No matching organisations found.
+              </p>
+            ) : (
+              filteredOrgs.map((org) => {
+                const isSelected = selectedSlugs.includes(org.slug);
+                const isClosed = org.subClosed;
+                return (
+                  <div
+                    key={org.slug}
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 transition-colors ${
+                      isSelected ? 'bg-accent/15' : 'bg-surface/80'
+                    }`}
+                  >
+                    <Checkbox
+                      variant="secondary"
+                      isSelected={isSelected}
+                      onChange={(checked) => toggleOrg(org.slug, checked)}
+                    >
+                      <Checkbox.Content className="gap-2">
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <div className="min-w-0">
+                          <Label className="block truncate text-xs font-semibold text-foreground">
+                            {org.name}
+                          </Label>
+                          <span className="block truncate text-[11px] text-muted">/{org.slug}</span>
+                        </div>
+                      </Checkbox.Content>
+                    </Checkbox>
+                    {isClosed && (
+                      <Chip size="sm" variant="soft" color="danger">
+                        Closed
+                      </Chip>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const MasterPanel: React.FC = () => {
+  // Mount HeroUI / Tailwind Admin Stylesheets (matching AdminLayout)
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('dark');
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.body.classList.add('admin-body', 'dark');
+    document.body.setAttribute('data-theme', 'dark');
+    syncPortalStylesheets(true);
+
+    return () => {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.removeAttribute('data-theme');
+      document.body.classList.remove('admin-body', 'dark');
+      document.body.removeAttribute('data-theme');
+      syncPortalStylesheets(false);
+    };
+  }, []);
+
   const [organisations, setOrganisations] = useState<Organisation[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [legacyDataExists, setLegacyDataExists] = useState(false);
 
-  // Login form states
+  // Navigation
+  const [activeTab, setActiveTab] = useState<MasterTab>('organisations');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Login form
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
 
-  // Organisation form states
+  // Organisation builder form
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [subExpiryDate, setSubExpiryDate] = useState('');
@@ -83,26 +366,22 @@ const MasterPanel: React.FC = () => {
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
+  const [unlockedTabs, setUnlockedTabs] = useState<string[]>(DEFAULT_UNLOCKED_TABS);
 
-  // Support Contacts State
+  // Global Support Settings
   const [supportWhatsapp, setSupportWhatsapp] = useState('');
   const [supportMobile, setSupportMobile] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
   const [supportInstagram, setSupportInstagram] = useState('');
+  const [supportFeedback, setSupportFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
-  // Support Inbox State
+  // Support Chats Inbox
   const [activeChatSlugs, setActiveChatSlugs] = useState<string[]>([]);
   const [selectedChatOrg, setSelectedChatOrg] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [replyText, setReplyText] = useState('');
 
-  // Unlocked tabs state for expired subscriptions
-  const [unlockedTabs, setUnlockedTabs] = useState<string[]>([
-    'withdrawals', 'deposits', 'notifications', 'earningZone', 'users', 'settings'
-  ]);
-
-  // Master Console Navigation Tabs & Master Library State
-  const [activeMasterTab, setActiveMasterTab] = useState<'organisations' | 'masterLibrary'>('organisations');
+  // Master Library
   const [masterLibFilter, setMasterLibFilter] = useState<'all' | MasterLibraryCategory>('all');
   const [masterLibItems, setMasterLibItems] = useState<MasterLibraryItem[]>([]);
   const [masterLibLoading, setMasterLibLoading] = useState(false);
@@ -112,47 +391,51 @@ const MasterPanel: React.FC = () => {
   const [newBannerUrl, setNewBannerUrl] = useState('');
   const [newBannerFile, setNewBannerFile] = useState<File | null>(null);
   const [masterLibSaving, setMasterLibSaving] = useState(false);
-  const [masterLibFeedback, setMasterLibFeedback] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
+  const [masterLibFeedback, setMasterLibFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
   const [copiedMasterId, setCopiedMasterId] = useState<string | null>(null);
   const masterBannerFileRef = useRef<HTMLInputElement>(null);
 
-  const adminTabsList = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'games', label: 'Manage Games' },
-    { id: 'promotions', label: 'Promotions Slider' },
-    { id: 'tournaments', label: 'Manage Matches' },
-    { id: 'lanTournaments', label: 'LAN Tournaments' },
-    { id: 'score', label: 'Match Scores' },
-    { id: 'leaderboard', label: 'Rank Leaderboard' },
-    { id: 'users', label: 'Player Accounts' },
-    { id: 'badges', label: 'Player Badges' },
-    { id: 'imageLibrary', label: 'Image Library' },
-    { id: 'earningZone', label: 'Earning Zone' },
-    { id: 'withdrawals', label: 'Withdraw Requests' },
-    { id: 'deposits', label: 'Deposit Requests' },
-    { id: 'referrals', label: 'Referrals' },
-    { id: 'notifications', label: 'Broadcast Alert' },
-    { id: 'analytics', label: 'Analytics' },
-    { id: 'reports', label: 'Reports' },
-    { id: 'theme', label: 'Theme Settings' },
-    { id: 'settings', label: 'Global Settings' }
-  ];
+  // Message Broadcast Tab State
+  const [broadcastAudience, setBroadcastAudience] = useState<'admins' | 'users'>('admins');
+  const [broadcastTargetMode, setBroadcastTargetMode] = useState<'all' | 'selected'>('all');
+  const [broadcastSelectedOrgs, setBroadcastSelectedOrgs] = useState<string[]>([]);
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [adminPriority, setAdminPriority] = useState<'info' | 'important' | 'urgent'>('important');
+  const [alsoSendToSupportChat, setAlsoSendToSupportChat] = useState(true);
+  const [userNotifImageUrl, setUserNotifImageUrl] = useState('');
+  const [userNotifImageFile, setUserNotifImageFile] = useState<File | null>(null);
+  const userNotifFileRef = useRef<HTMLInputElement>(null);
+  const [broadcastSending, setBroadcastSending] = useState(false);
+  const [broadcastFeedback, setBroadcastFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
+  const [broadcastLogs, setBroadcastLogs] = useState<MasterBroadcastLog[]>([]);
 
-  // authenticatePasscodeSession has been removed for security reasons
+  // Custom Maintenance Mode Tab State
+  const [maintTargetMode, setMaintTargetMode] = useState<'all' | 'selected'>('selected');
+  const [maintSelectedOrgs, setMaintSelectedOrgs] = useState<string[]>([]);
+  const [maintTitle, setMaintTitle] = useState('Scheduled Maintenance');
+  const [maintDescription, setMaintDescription] = useState(
+    "We're performing scheduled platform maintenance to improve performance. We'll be back shortly!"
+  );
+  const [maintEta, setMaintEta] = useState('');
+  const [maintSaving, setMaintSaving] = useState(false);
+  const [maintFeedback, setMaintFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
+  // 1st Priority Marquee Broadcast Tab State
+  const [marqueeTargetMode, setMarqueeTargetMode] = useState<'all' | 'selected'>('all');
+  const [marqueeSelectedOrgs, setMarqueeSelectedOrgs] = useState<string[]>([]);
+  const [marqueeText, setMarqueeText] = useState('');
+  const [marqueeSaving, setMarqueeSaving] = useState(false);
+  const [marqueeFeedback, setMarqueeFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
+
+  // Auth verification
   useEffect(() => {
-    // Authenticate using Firebase Auth & root adminConfig/adminUid, or passcode
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setAuthLoading(true);
       if (user) {
         try {
-          const adminConfigRef = ref(db, 'adminConfig');
-          const adminSnap = await get(adminConfigRef);
-          if (adminSnap.exists() && adminSnap.val().adminUid === user.uid) {
-            setIsAuthorized(true);
-          } else {
-            setIsAuthorized(false);
-          }
+          const adminSnap = await get(ref(db, 'adminConfig'));
+          setIsAuthorized(Boolean(adminSnap.exists() && adminSnap.val().adminUid === user.uid));
         } catch (err) {
           console.error(err);
           setIsAuthorized(false);
@@ -162,14 +445,13 @@ const MasterPanel: React.FC = () => {
       }
       setAuthLoading(false);
     });
-
     return () => unsubscribe();
   }, []);
 
+  // Load organisations, legacy flag, support settings, active chats, broadcast logs
   useEffect(() => {
     if (!isAuthorized) return;
 
-    // Check if legacy data exists at the root level
     const checkLegacyData = async () => {
       try {
         const snap = await get(ref(db, 'users'));
@@ -178,20 +460,18 @@ const MasterPanel: React.FC = () => {
 
         if (hasLegacy) {
           setLegacyDataExists(true);
-
-          // Auto-register the legacy organization under slug 'default' if it doesn't exist
           const defaultOrgRef = ref(db, 'organisations/default');
           const defaultSnap = await get(defaultOrgRef);
           if (!defaultSnap.exists()) {
             await set(defaultOrgRef, {
               name: settingsSnap.val()?.appName || 'Legacy Esports App',
-              subExpiry: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1 year expiry
+              subExpiry: Date.now() + 365 * 24 * 60 * 60 * 1000,
               subPrice: 0,
               subClosed: false,
               showSubMessage: false,
               subMessage: 'Legacy account auto-registered.',
               createdAt: Date.now(),
-              initCode: Math.floor(100000000000 + Math.random() * 900000000000).toString()
+              initCode: Math.floor(100000000000 + Math.random() * 900000000000).toString(),
             });
           }
         }
@@ -201,8 +481,7 @@ const MasterPanel: React.FC = () => {
     };
     checkLegacyData();
 
-    // Fetch global support settings
-    get(ref(db, 'organisations/supportSettings')).then(snap => {
+    get(ref(db, 'organisations/supportSettings')).then((snap) => {
       if (snap.exists()) {
         const val = snap.val();
         setSupportWhatsapp(val.whatsapp || '');
@@ -212,9 +491,7 @@ const MasterPanel: React.FC = () => {
       }
     });
 
-    // Listen to active chat slugs
-    const supportChatsRef = ref(db, 'supportChats');
-    const unsubChats = onValue(supportChatsRef, (snap) => {
+    const unsubChats = onValue(ref(db, 'supportChats'), (snap) => {
       if (snap.exists()) {
         setActiveChatSlugs(Object.keys(snap.val()));
       } else {
@@ -222,15 +499,17 @@ const MasterPanel: React.FC = () => {
       }
     });
 
-    const orgsRef = ref(db, 'organisations');
-    const unsubscribe = onValue(orgsRef, (snapshot) => {
+    const unsubOrgs = onValue(ref(db, 'organisations'), (snapshot) => {
       setLoading(true);
       if (snapshot.exists()) {
         const data = snapshot.val();
-        const list = Object.keys(data).map(key => ({
-          slug: key,
-          ...data[key]
-        })) as Organisation[];
+        const list = Object.keys(data)
+          .filter((key) => key !== 'supportSettings' && data[key] && typeof data[key] === 'object')
+          .map((key) => ({
+            slug: key,
+            ...data[key],
+          })) as Organisation[];
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setOrganisations(list);
       } else {
         setOrganisations([]);
@@ -238,9 +517,33 @@ const MasterPanel: React.FC = () => {
       setLoading(false);
     });
 
+    const unsubBroadcasts = onValue(ref(db, 'masterBroadcasts'), (snap) => {
+      if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+        const logs = Object.entries(snap.val())
+          .filter(([, v]) => Boolean(v && typeof v === 'object'))
+          .map(([id, v]: [string, any]) => ({
+            id,
+            audience: v.audience === 'users' ? 'users' : 'admins',
+            title: String(v.title || ''),
+            message: String(v.message || ''),
+            priority: v.priority,
+            orgCount: Number(v.orgCount) || 0,
+            orgSlugs: Array.isArray(v.orgSlugs) ? v.orgSlugs : [],
+            allOrgs: Boolean(v.allOrgs),
+            imageUrl: v.imageUrl,
+            timestamp: Number(v.timestamp) || 0,
+          })) as MasterBroadcastLog[];
+        logs.sort((a, b) => b.timestamp - a.timestamp);
+        setBroadcastLogs(logs);
+      } else {
+        setBroadcastLogs([]);
+      }
+    });
+
     return () => {
-      unsubscribe();
+      unsubOrgs();
       unsubChats();
+      unsubBroadcasts();
     };
   }, [isAuthorized]);
 
@@ -248,9 +551,8 @@ const MasterPanel: React.FC = () => {
   useEffect(() => {
     if (!isAuthorized) return;
     setMasterLibLoading(true);
-    const libRef = ref(db, 'masterLibrary');
     const unsubscribe = onValue(
-      libRef,
+      ref(db, 'masterLibrary'),
       (snap) => {
         const collected: MasterLibraryItem[] = [];
         if (snap.exists()) {
@@ -260,9 +562,7 @@ const MasterPanel: React.FC = () => {
             if (bucket && typeof bucket === 'object') {
               Object.entries(bucket).forEach(([id, raw]: [string, any]) => {
                 const resolvedUrl =
-                  typeof raw === 'string'
-                    ? raw
-                    : (raw?.imageUrl || raw?.url || '');
+                  typeof raw === 'string' ? raw : raw?.imageUrl || raw?.url || '';
                 if (!resolvedUrl) return;
                 collected.push({
                   id,
@@ -288,11 +588,300 @@ const MasterPanel: React.FC = () => {
     return () => unsubscribe();
   }, [isAuthorized]);
 
+  // Selected support chat messages
+  useEffect(() => {
+    if (!selectedChatOrg || !isAuthorized) return;
+    const unsubscribe = onValue(ref(db, `supportChats/${selectedChatOrg}/messages`), (snap) => {
+      if (snap.exists()) {
+        const msgs = Object.values(snap.val()) as any[];
+        msgs.sort((a, b) => a.timestamp - b.timestamp);
+        setChatMessages(msgs);
+      } else {
+        setChatMessages([]);
+      }
+    });
+    return () => unsubscribe();
+  }, [selectedChatOrg, isAuthorized]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    try {
+      if (!email.trim() || !password) {
+        setLoginError('Please enter email and password.');
+        return;
+      }
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const adminSnap = await get(ref(db, 'adminConfig'));
+      if (adminSnap.exists() && adminSnap.val().adminUid === cred.user.uid) {
+        setIsAuthorized(true);
+      } else {
+        setLoginError('You are not registered as the master admin.');
+      }
+    } catch (err: any) {
+      setLoginError(err?.message || 'Login failed.');
+    }
+  };
+
+  const handleLogout = () => {
+    if (confirm('Sign out of Master Host Console?')) {
+      auth.signOut();
+      setIsAuthorized(false);
+    }
+  };
+
+  const resolveTargetSlugs = (mode: 'all' | 'selected', selected: string[]): string[] => {
+    if (mode === 'all') return organisations.map((o) => o.slug);
+    return selected.filter((s) => organisations.some((o) => o.slug === s));
+  };
+
+  // Create or edit organisation
+  const handleCreateOrUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    setFormSuccess('');
+
+    const trimmedSlug = slug.trim().toLowerCase();
+    const trimmedName = name.trim();
+
+    if (!trimmedName || !trimmedSlug || !subExpiryDate) {
+      setFormError('Name, Slug and Expiry Date are required.');
+      return;
+    }
+
+    if (!/^[a-z0-9-]+$/.test(trimmedSlug)) {
+      setFormError('Slug must contain only lowercase letters, numbers, and dashes.');
+      return;
+    }
+
+    if (trimmedSlug === 'master' || trimmedSlug === 'admin' || trimmedSlug === 'supportsettings') {
+      setFormError('Slug cannot use reserved keywords (master, admin, supportSettings).');
+      return;
+    }
+
+    const expiryTimestamp = new Date(subExpiryDate).getTime();
+
+    try {
+      const targetRef = ref(db, `organisations/${trimmedSlug}`);
+
+      if (!editingSlug) {
+        const checkSnap = await get(targetRef);
+        if (checkSnap.exists()) {
+          setFormError(`An organisation with slug "${trimmedSlug}" already exists.`);
+          return;
+        }
+
+        const defaultPolicies: any = {
+          policyPrivacy: 'Privacy Policy details will be updated here.',
+          policyTerms: 'Terms and Conditions details will be updated here.',
+          policyRefund: 'Refund Policy & details will be updated here.',
+          policyFairPlay: 'Fair Play Policy details will be updated here.',
+        };
+
+        try {
+          const defaultSettingsSnap = await get(ref(db, 'orgs/default/settings'));
+          const fallbackSnap = !defaultSettingsSnap.exists() ? await get(ref(db, 'settings')) : null;
+          const val = defaultSettingsSnap.exists()
+            ? defaultSettingsSnap.val()
+            : fallbackSnap?.exists()
+              ? fallbackSnap.val()
+              : null;
+          if (val) {
+            if (val.policyPrivacy) defaultPolicies.policyPrivacy = val.policyPrivacy;
+            if (val.policyTerms) defaultPolicies.policyTerms = val.policyTerms;
+            if (val.policyRefund) defaultPolicies.policyRefund = val.policyRefund;
+            if (val.policyFairPlay) defaultPolicies.policyFairPlay = val.policyFairPlay;
+          }
+        } catch (fetchErr) {
+          console.error('Error fetching default policies:', fetchErr);
+        }
+
+        await set(ref(db, `orgs/${trimmedSlug}/settings`), {
+          appName: trimmedName,
+          ...defaultPolicies,
+        });
+
+        try {
+          const defaultGamesSnap = await get(ref(db, 'orgs/default/games'));
+          if (defaultGamesSnap.exists()) {
+            const rawGames = defaultGamesSnap.val();
+            const sanitizedGames: Record<string, any> = {};
+            Object.entries(rawGames).forEach(([gameId, gameVal]: [string, any]) => {
+              if (gameVal && typeof gameVal === 'object') {
+                sanitizedGames[gameId] = {
+                  name: gameVal.name || '',
+                  imageUrl: gameVal.imageUrl || '',
+                  ...(gameVal.createdAt ? { createdAt: gameVal.createdAt } : {}),
+                  ...(gameVal.updatedAt ? { updatedAt: gameVal.updatedAt } : {}),
+                };
+              }
+            });
+            await set(ref(db, `orgs/${trimmedSlug}/games`), sanitizedGames);
+          }
+        } catch (gamesErr) {
+          console.error('Error copying default games list:', gamesErr);
+        }
+      }
+
+      const existingOrg = organisations.find((x) => x.slug === trimmedSlug || x.slug === editingSlug);
+      const orgPayload: Record<string, any> = {
+        name: trimmedName,
+        subExpiry: expiryTimestamp,
+        subPrice: Number(subPrice) || 0,
+        subClosed,
+        showSubMessage,
+        subMessage: subMessage.trim() || 'Subscription status updated.',
+        createdAt: editingSlug ? existingOrg?.createdAt || Date.now() : Date.now(),
+        initCode:
+          existingOrg?.initCode ||
+          Math.floor(100000000000 + Math.random() * 900000000000).toString(),
+        unlockedTabsWhenExpired: unlockedTabs,
+      };
+
+      // Update preserves nested masterMaintenance / masterMarquee / masterMessages on edit
+      await update(targetRef, orgPayload);
+      setFormSuccess(
+        editingSlug ? 'Organisation updated successfully!' : 'Organisation created successfully!'
+      );
+
+      resetOrgForm();
+    } catch (err: any) {
+      setFormError(err?.message || 'Database write error.');
+    }
+  };
+
+  const resetOrgForm = () => {
+    setName('');
+    setSlug('');
+    setSubExpiryDate('');
+    setSubPrice(0);
+    setSubClosed(false);
+    setShowSubMessage(false);
+    setSubMessage('');
+    setEditingSlug(null);
+    setUnlockedTabs(DEFAULT_UNLOCKED_TABS);
+  };
+
+  const handleEditSelect = (org: Organisation) => {
+    setEditingSlug(org.slug);
+    setName(org.name);
+    setSlug(org.slug);
+    setSubPrice(org.subPrice);
+    setSubClosed(org.subClosed);
+    setShowSubMessage(org.showSubMessage);
+    setSubMessage(org.subMessage || '');
+    setUnlockedTabs(org.unlockedTabsWhenExpired || DEFAULT_UNLOCKED_TABS);
+
+    const d = new Date(org.subExpiry);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    setSubExpiryDate(`${yyyy}-${mm}-${dd}`);
+    setFormError('');
+    setFormSuccess('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteOrg = async (slugToDelete: string) => {
+    if (
+      !confirm(
+        `Delete "${slugToDelete}"? Tenant data remains in database, but subscription and portal access route will be removed.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await remove(ref(db, `organisations/${slugToDelete}`));
+      if (editingSlug === slugToDelete) resetOrgForm();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to delete.');
+    }
+  };
+
+  const handleMigrateLegacy = async (targetSlug: string) => {
+    if (
+      !confirm(
+        `Copy all root-level legacy data into "orgs/${targetSlug}/"? This overwrites any existing data in that organisation.`
+      )
+    ) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const keys = [
+        'users',
+        'settings',
+        'tournaments',
+        'games',
+        'chats',
+        'withdrawals',
+        'deposits',
+        'promotions',
+        'reports',
+        'earningZoneConfig',
+        'adminConfig',
+        'coupons',
+        'transactions',
+      ];
+
+      const updates: Record<string, any> = {};
+      for (const key of keys) {
+        const snap = await get(ref(db, key));
+        if (snap.exists()) {
+          updates[`orgs/${targetSlug}/${key}`] = snap.val();
+        }
+      }
+
+      if (Object.keys(updates).length === 0) {
+        alert('No legacy root-level data was found to migrate.');
+        setLoading(false);
+        return;
+      }
+
+      await update(ref(db), updates);
+      alert(`Legacy data successfully copied to "${targetSlug}"!`);
+
+      if (confirm('Clear original root-level legacy data to avoid clashes?')) {
+        const clears: Record<string, null> = {};
+        for (const key of keys) {
+          clears[key] = null;
+        }
+        await update(ref(db), clears);
+        setLegacyDataExists(false);
+      }
+    } catch (err: any) {
+      alert('Migration failed: ' + err?.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveSupportSettings = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setSupportFeedback(null);
+    try {
+      await set(ref(db, 'organisations/supportSettings'), {
+        whatsapp: supportWhatsapp.trim(),
+        mobile: supportMobile.trim(),
+        email: supportEmail.trim(),
+        instagram: supportInstagram.trim(),
+      });
+      setSupportFeedback({ status: 'success', text: 'Global support contacts saved!' });
+    } catch (err: any) {
+      setSupportFeedback({ status: 'danger', text: err?.message || 'Failed to save support contacts.' });
+    }
+  };
+
+  // Master Library Actions
   const handleAddMasterBanner = async (e: React.FormEvent) => {
     e.preventDefault();
     setMasterLibFeedback(null);
     if (!newBannerUrl.trim() && !newBannerFile) {
-      setMasterLibFeedback({ type: 'danger', text: 'Please provide an image URL or upload an image file.' });
+      setMasterLibFeedback({
+        status: 'danger',
+        text: 'Please provide an image URL or upload an image file.',
+      });
       return;
     }
 
@@ -329,11 +918,11 @@ const MasterPanel: React.FC = () => {
       setNewBannerFile(null);
       if (masterBannerFileRef.current) masterBannerFileRef.current.value = '';
       setMasterLibFeedback({
-        type: 'success',
+        status: 'success',
         text: `${categoryMeta.label.slice(0, -1)} added to all organisations (locked from admin deletion).`,
       });
     } catch (err: any) {
-      setMasterLibFeedback({ type: 'danger', text: err?.message || 'Failed to add banner.' });
+      setMasterLibFeedback({ status: 'danger', text: err?.message || 'Failed to add banner.' });
     } finally {
       setMasterLibSaving(false);
     }
@@ -358,46 +947,16 @@ const MasterPanel: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (!selectedChatOrg || !isAuthorized) return;
-    const messagesRef = ref(db, `supportChats/${selectedChatOrg}/messages`);
-    const unsubscribe = onValue(messagesRef, (snap) => {
-      if (snap.exists()) {
-        const msgs = Object.values(snap.val()) as any[];
-        msgs.sort((a, b) => a.timestamp - b.timestamp);
-        setChatMessages(msgs);
-      } else {
-        setChatMessages([]);
-      }
-    });
-    return () => unsubscribe();
-  }, [selectedChatOrg, isAuthorized]);
-
-  const handleSaveSupportSettings = async () => {
-    try {
-      const supportRef = ref(db, 'organisations/supportSettings');
-      await set(supportRef, {
-        whatsapp: supportWhatsapp.trim(),
-        mobile: supportMobile.trim(),
-        email: supportEmail.trim(),
-        instagram: supportInstagram.trim()
-      });
-      alert('Global support settings saved successfully!');
-    } catch (err) {
-      console.error(err);
-      alert('Failed to save support settings.');
-    }
-  };
-
-  const handleSendReply = async () => {
+  // Support Chat Reply
+  const handleSendReply = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!selectedChatOrg || !replyText.trim()) return;
     try {
-      const messagesRef = ref(db, `supportChats/${selectedChatOrg}/messages`);
-      const newMsgRef = push(messagesRef);
+      const newMsgRef = push(ref(db, `supportChats/${selectedChatOrg}/messages`));
       await set(newMsgRef, {
         sender: 'host',
         message: replyText.trim(),
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
       setReplyText('');
     } catch (err) {
@@ -405,1114 +964,2157 @@ const MasterPanel: React.FC = () => {
     }
   };
 
-  const chatOrgs = activeChatSlugs.map(slug => {
-    const org = organisations.find(o => o.slug === slug);
-    return {
-      slug,
-      name: org ? org.name : slug
-    };
-  });
-
-  const handleLogin = async (e: React.FormEvent) => {
+  // NEW FEATURE 1: Message Broadcast (Admins OR Org Users across all or checkbox-selected orgs)
+  const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoginError('');
+    setBroadcastFeedback(null);
+
+    const targets = resolveTargetSlugs(broadcastTargetMode, broadcastSelectedOrgs);
+    if (targets.length === 0) {
+      setBroadcastFeedback({
+        status: 'danger',
+        text: 'Please select at least one target organisation.',
+      });
+      return;
+    }
+
+    if (!broadcastMessage.trim()) {
+      setBroadcastFeedback({ status: 'danger', text: 'Message content is required.' });
+      return;
+    }
+    if (broadcastAudience === 'users' && !broadcastTitle.trim()) {
+      setBroadcastFeedback({
+        status: 'danger',
+        text: 'Notification title is required when broadcasting to org users.',
+      });
+      return;
+    }
+
+    setBroadcastSending(true);
     try {
-      // 1. Try firebase authentication
-      if (email && password) {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        const adminConfigRef = ref(db, 'adminConfig');
-        const adminSnap = await get(adminConfigRef);
-        if (adminSnap.exists() && adminSnap.val().adminUid === cred.user.uid) {
-          setIsAuthorized(true);
-        } else {
-          setLoginError('You are not registered as the master admin.');
+      const now = Date.now();
+      const titleClean = broadcastTitle.trim() || 'Host Announcement';
+      const msgClean = broadcastMessage.trim();
+      let finalImgUrl = userNotifImageUrl.trim();
+
+      if (broadcastAudience === 'users' && userNotifImageFile) {
+        finalImgUrl = await uploadImageOptimized(userNotifImageFile, { maxDimension: 1440 });
+      }
+
+      const updates: Record<string, any> = {};
+
+      if (broadcastAudience === 'admins') {
+        for (const orgSlug of targets) {
+          const msgKey = push(ref(db, `organisations/${orgSlug}/masterMessages`)).key!;
+          updates[`organisations/${orgSlug}/masterMessages/${msgKey}`] = {
+            title: titleClean,
+            message: msgClean,
+            priority: adminPriority,
+            timestamp: now,
+          };
+
+          if (alsoSendToSupportChat) {
+            const chatKey = push(ref(db, `supportChats/${orgSlug}/messages`)).key!;
+            updates[`supportChats/${orgSlug}/messages/${chatKey}`] = {
+              sender: 'host',
+              message: broadcastTitle.trim() ? `[${titleClean}] ${msgClean}` : msgClean,
+              isBroadcast: true,
+              timestamp: now,
+            };
+          }
         }
       } else {
-        setLoginError('Please enter email and password.');
-      }
-    } catch (err: any) {
-      setLoginError(err.message || 'Login failed.');
-    }
-  };
-
-  const handleLogout = () => {
-    auth.signOut();
-    setIsAuthorized(false);
-  };
-
-  const handleCreateOrUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-    setFormSuccess('');
-
-    const trimmedSlug = slug.trim().toLowerCase();
-    const trimmedName = name.trim();
-
-    if (!trimmedName || !trimmedSlug || !subExpiryDate) {
-      setFormError('Name, Slug and Expiry Date are required.');
-      return;
-    }
-
-    // Slug validation (alphanumeric and dashes)
-    if (!/^[a-z0-9-]+$/.test(trimmedSlug)) {
-      setFormError('Slug must contain only lowercase letters, numbers, and dashes.');
-      return;
-    }
-
-    if (trimmedSlug === 'master' || trimmedSlug === 'admin') {
-      setFormError('Slug cannot be reserved keywords like master or admin.');
-      return;
-    }
-
-    const expiryTimestamp = new Date(subExpiryDate).getTime();
-
-    try {
-      const targetRef = ref(db, `organisations/${trimmedSlug}`);
-      
-      if (!editingSlug) {
-        // Create Mode - check if already exists
-        const checkSnap = await get(targetRef);
-        if (checkSnap.exists()) {
-          setFormError(`An organisation with slug "${trimmedSlug}" already exists.`);
-          return;
-        }
-
-        // Fetch default policies from orgs/default/settings, fallback to root settings
-        let defaultPolicies: any = {
-          policyPrivacy: 'Privacy Policy details will be updated here.',
-          policyTerms: 'Terms and Conditions details will be updated here.',
-          policyRefund: 'Refund Policy & details will be updated here.',
-          policyFairPlay: 'Fair Play Policy details will be updated here.'
-        };
-        try {
-          const defaultSettingsSnap = await get(ref(db, 'orgs/default/settings'));
-          if (defaultSettingsSnap.exists()) {
-            const val = defaultSettingsSnap.val();
-            if (val.policyPrivacy) defaultPolicies.policyPrivacy = val.policyPrivacy;
-            if (val.policyTerms) defaultPolicies.policyTerms = val.policyTerms;
-            if (val.policyRefund) defaultPolicies.policyRefund = val.policyRefund;
-            if (val.policyFairPlay) defaultPolicies.policyFairPlay = val.policyFairPlay;
-          } else {
-            const rootSettingsSnap = await get(ref(db, 'settings'));
-            if (rootSettingsSnap.exists()) {
-              const val = rootSettingsSnap.val();
-              if (val.policyPrivacy) defaultPolicies.policyPrivacy = val.policyPrivacy;
-              if (val.policyTerms) defaultPolicies.policyTerms = val.policyTerms;
-              if (val.policyRefund) defaultPolicies.policyRefund = val.policyRefund;
-              if (val.policyFairPlay) defaultPolicies.policyFairPlay = val.policyFairPlay;
-            }
-          }
-        } catch (fetchErr) {
-          console.error('Error fetching default policies:', fetchErr);
-        }
-
-        // Initialize new organization's settings with these default policies
-        const newSettingsRef = ref(db, `orgs/${trimmedSlug}/settings`);
-        await set(newSettingsRef, {
-          appName: trimmedName,
-          ...defaultPolicies
-        });
-
-        // Copy default organization's games list to the new organization (sanitized to exclude matches/tournaments)
-        try {
-          const defaultGamesSnap = await get(ref(db, 'orgs/default/games'));
-          if (defaultGamesSnap.exists()) {
-            const rawGames = defaultGamesSnap.val();
-            const sanitizedGames: Record<string, any> = {};
-            
-            Object.entries(rawGames).forEach(([gameId, gameVal]: [string, any]) => {
-              if (gameVal && typeof gameVal === 'object') {
-                sanitizedGames[gameId] = {
-                  name: gameVal.name || '',
-                  imageUrl: gameVal.imageUrl || '',
-                  ...(gameVal.createdAt ? { createdAt: gameVal.createdAt } : {}),
-                  ...(gameVal.updatedAt ? { updatedAt: gameVal.updatedAt } : {})
-                };
-              }
-            });
-            
-            await set(ref(db, `orgs/${trimmedSlug}/games`), sanitizedGames);
-          }
-        } catch (gamesErr) {
-          console.error('Error copying default games list:', gamesErr);
+        for (const orgSlug of targets) {
+          const notifKey = push(ref(db, `orgs/${orgSlug}/notifications`)).key!;
+          updates[`orgs/${orgSlug}/notifications/${notifKey}`] = {
+            title: titleClean,
+            message: msgClean,
+            imageUrl: finalImgUrl || null,
+            timestamp: now,
+            sentByMaster: true,
+          };
         }
       }
 
-      const existingOrg = organisations.find(x => x.slug === trimmedSlug || x.slug === editingSlug);
-      const orgData = {
-        name: trimmedName,
-        subExpiry: expiryTimestamp,
-        subPrice: Number(subPrice) || 0,
-        subClosed: subClosed,
-        showSubMessage: showSubMessage,
-        subMessage: subMessage.trim() || 'Subscription status updated.',
-        createdAt: editingSlug ? (existingOrg?.createdAt || Date.now()) : Date.now(),
-        initCode: existingOrg?.initCode || Math.floor(100000000000 + Math.random() * 900000000000).toString(),
-        unlockedTabsWhenExpired: unlockedTabs
+      const logKey = push(ref(db, 'masterBroadcasts')).key!;
+      updates[`masterBroadcasts/${logKey}`] = {
+        audience: broadcastAudience,
+        title: titleClean,
+        message: msgClean,
+        priority: broadcastAudience === 'admins' ? adminPriority : null,
+        orgCount: targets.length,
+        orgSlugs: targets,
+        allOrgs: broadcastTargetMode === 'all',
+        imageUrl: broadcastAudience === 'users' ? finalImgUrl || null : null,
+        timestamp: now,
       };
 
-      await set(targetRef, orgData);
-      setFormSuccess(editingSlug ? 'Organisation updated successfully!' : 'Organisation created successfully!');
-      
-      // Reset Form
-      setName('');
-      setSlug('');
-      setSubExpiryDate('');
-      setSubPrice(0);
-      setSubClosed(false);
-      setShowSubMessage(false);
-      setSubMessage('');
-      setEditingSlug(null);
-      setUnlockedTabs([
-        'withdrawals', 'deposits', 'notifications', 'earningZone', 'users', 'settings'
-      ]);
-    } catch (err: any) {
-      setFormError(err.message || 'Database write error.');
-    }
-  };
-
-  const handleEditSelect = (org: Organisation) => {
-    setEditingSlug(org.slug);
-    setName(org.name);
-    setSlug(org.slug);
-    setSubPrice(org.subPrice);
-    setSubClosed(org.subClosed);
-    setShowSubMessage(org.showSubMessage);
-    setSubMessage(org.subMessage || '');
-    setUnlockedTabs(org.unlockedTabsWhenExpired || [
-      'withdrawals', 'deposits', 'notifications', 'earningZone', 'users', 'settings'
-    ]);
-    
-    // Format date string for HTML input (YYYY-MM-DD)
-    const d = new Date(org.subExpiry);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    setSubExpiryDate(`${yyyy}-${mm}-${dd}`);
-    setFormError('');
-    setFormSuccess('');
-  };
-
-  const handleDelete = async (slugToDelete: string) => {
-    if (!confirm(`Are you sure you want to delete "${slugToDelete}"? All tenant data will remain in database but the subscription and access route will be removed.`)) return;
-    try {
-      await remove(ref(db, `organisations/${slugToDelete}`));
-      if (editingSlug === slugToDelete) {
-        setEditingSlug(null);
-      }
-    } catch (err: any) {
-      alert(err.message || 'Failed to delete.');
-    }
-  };
-
-  const handleMigrateLegacy = async (targetSlug: string) => {
-    if (!confirm(`Are you sure you want to copy all root-level legacy data (users, settings, tournaments, etc.) into "orgs/${targetSlug}/"? This will overwrite any existing data in that organisation.`)) return;
-
-    setLoading(true);
-    try {
-      const keys = [
-        'users',
-        'settings',
-        'tournaments',
-        'games',
-        'chats',
-        'withdrawals',
-        'deposits',
-        'promotions',
-        'reports',
-        'earningZoneConfig',
-        'adminConfig',
-        'coupons',
-        'transactions'
-      ];
-
-      const updates: any = {};
-      for (const key of keys) {
-        const snap = await get(ref(db, key));
-        if (snap.exists()) {
-          updates[`orgs/${targetSlug}/${key}`] = snap.val();
-        }
-      }
-
-      if (Object.keys(updates).length === 0) {
-        alert('No legacy root-level data was found to migrate.');
-        setLoading(false);
-        return;
-      }
-
       await update(ref(db), updates);
-      alert(`Legacy data successfully copied to organisation "${targetSlug}"!`);
-      
-      if (confirm('Do you want to clear/delete the original root-level legacy data to avoid clashes? (Highly recommended)')) {
-        const clears: any = {};
-        for (const key of keys) {
-          clears[key] = null;
-        }
-        await update(ref(db), clears);
-        setLegacyDataExists(false);
-        alert('Original root-level legacy data cleared.');
-      }
+
+      setBroadcastFeedback({
+        status: 'success',
+        text:
+          broadcastAudience === 'admins'
+            ? `Admin broadcast delivered to ${targets.length} organisation(s)!`
+            : `User notification broadcast delivered to ${targets.length} organisation(s)!`,
+      });
+      setBroadcastTitle('');
+      setBroadcastMessage('');
+      setUserNotifImageUrl('');
+      setUserNotifImageFile(null);
+      if (userNotifFileRef.current) userNotifFileRef.current.value = '';
     } catch (err: any) {
-      alert('Migration failed: ' + err.message);
+      setBroadcastFeedback({
+        status: 'danger',
+        text: 'Broadcast failed: ' + (err?.message || 'Unknown error'),
+      });
     } finally {
-      setLoading(false);
+      setBroadcastSending(false);
     }
   };
 
-  // Stats calculation
+  const handleDeleteBroadcastLog = async (logId: string) => {
+    if (!confirm('Remove this broadcast entry from log history?')) return;
+    try {
+      await remove(ref(db, `masterBroadcasts/${logId}`));
+    } catch (err: any) {
+      alert(err?.message || 'Failed to delete log.');
+    }
+  };
+
+  // NEW FEATURE 2: Master Custom Maintenance Mode
+  const handleApplyMaintenance = async (enable: boolean) => {
+    setMaintFeedback(null);
+    const targets = resolveTargetSlugs(maintTargetMode, maintSelectedOrgs);
+    if (targets.length === 0) {
+      setMaintFeedback({
+        status: 'danger',
+        text: 'Select at least one organisation (or switch to All Organisations).',
+      });
+      return;
+    }
+    if (enable && (!maintTitle.trim() || !maintDescription.trim())) {
+      setMaintFeedback({
+        status: 'danger',
+        text: 'Please provide both a custom Title and Maintenance Message.',
+      });
+      return;
+    }
+
+    setMaintSaving(true);
+    try {
+      const updates: Record<string, any> = {};
+      const now = Date.now();
+      for (const orgSlug of targets) {
+        updates[`organisations/${orgSlug}/masterMaintenance`] = enable
+          ? {
+              enabled: true,
+              title: maintTitle.trim(),
+              description: maintDescription.trim(),
+              eta: maintEta.trim() || null,
+              updatedAt: now,
+            }
+          : {
+              enabled: false,
+              title: '',
+              description: '',
+              eta: null,
+              updatedAt: now,
+            };
+      }
+      await update(ref(db), updates);
+      setMaintFeedback({
+        status: 'success',
+        text: enable
+          ? `Custom Maintenance Mode enabled for ${targets.length} organisation(s).`
+          : `Maintenance Mode disabled for ${targets.length} organisation(s).`,
+      });
+    } catch (err: any) {
+      setMaintFeedback({
+        status: 'danger',
+        text: 'Failed to update maintenance mode: ' + (err?.message || 'Unknown error'),
+      });
+    } finally {
+      setMaintSaving(false);
+    }
+  };
+
+  const handleToggleSingleOrgMaintenance = async (org: Organisation, nextEnabled: boolean) => {
+    try {
+      await update(ref(db, `organisations/${org.slug}/masterMaintenance`), {
+        enabled: nextEnabled,
+        title: org.masterMaintenance?.title || maintTitle.trim() || 'Scheduled Maintenance',
+        description:
+          org.masterMaintenance?.description ||
+          maintDescription.trim() ||
+          "We're performing scheduled platform maintenance.",
+        eta: org.masterMaintenance?.eta || maintEta.trim() || null,
+        updatedAt: Date.now(),
+      });
+    } catch (err: any) {
+      alert(err?.message || 'Failed to toggle maintenance.');
+    }
+  };
+
+  // NEW FEATURE 3: Master 1st-Priority Marquee Broadcast
+  const handleApplyMarquee = async (enable: boolean) => {
+    setMarqueeFeedback(null);
+    const targets = resolveTargetSlugs(marqueeTargetMode, marqueeSelectedOrgs);
+    if (targets.length === 0) {
+      setMarqueeFeedback({
+        status: 'danger',
+        text: 'Select at least one organisation (or switch to All Organisations).',
+      });
+      return;
+    }
+    if (enable && !marqueeText.trim()) {
+      setMarqueeFeedback({
+        status: 'danger',
+        text: 'Please enter the 1st-priority marquee broadcast message.',
+      });
+      return;
+    }
+
+    setMarqueeSaving(true);
+    try {
+      const updates: Record<string, any> = {};
+      const now = Date.now();
+      for (const orgSlug of targets) {
+        updates[`organisations/${orgSlug}/masterMarquee`] = enable
+          ? {
+              enabled: true,
+              text: marqueeText.trim(),
+              updatedAt: now,
+            }
+          : {
+              enabled: false,
+              text: '',
+              updatedAt: now,
+            };
+      }
+      await update(ref(db), updates);
+      setMarqueeFeedback({
+        status: 'success',
+        text: enable
+          ? `1st-Priority Marquee published to ${targets.length} organisation(s)!`
+          : `Host Marquee cleared on ${targets.length} organisation(s).`,
+      });
+    } catch (err: any) {
+      setMarqueeFeedback({
+        status: 'danger',
+        text: 'Failed to update marquee: ' + (err?.message || 'Unknown error'),
+      });
+    } finally {
+      setMarqueeSaving(false);
+    }
+  };
+
+  const handleToggleSingleOrgMarquee = async (org: Organisation, nextEnabled: boolean) => {
+    if (nextEnabled && !(org.masterMarquee?.text || marqueeText.trim())) {
+      alert('Enter marquee text in the composer first before enabling.');
+      return;
+    }
+    try {
+      await update(ref(db, `organisations/${org.slug}/masterMarquee`), {
+        enabled: nextEnabled,
+        text: nextEnabled ? org.masterMarquee?.text || marqueeText.trim() : '',
+        updatedAt: Date.now(),
+      });
+    } catch (err: any) {
+      alert(err?.message || 'Failed to update marquee.');
+    }
+  };
+
+  // Derived stats
   const totalOrgs = organisations.length;
-  const activeOrgs = organisations.filter(o => !o.subClosed && o.subExpiry > Date.now()).length;
-  const totalRevenue = organisations.filter(o => !o.subClosed && o.subExpiry > Date.now()).reduce((sum, o) => sum + (o.subPrice || 0), 0);
+  const activeOrgs = organisations.filter((o) => !o.subClosed && o.subExpiry > Date.now()).length;
+  const totalRevenue = organisations
+    .filter((o) => !o.subClosed && o.subExpiry > Date.now())
+    .reduce((sum, o) => sum + (o.subPrice || 0), 0);
+  const maintenanceCount = organisations.filter((o) => Boolean(o.masterMaintenance?.enabled)).length;
+  const marqueeActiveCount = organisations.filter(
+    (o) => Boolean(o.masterMarquee?.enabled && o.masterMarquee?.text?.trim())
+  ).length;
+
+  const chatOrgs = activeChatSlugs
+    .filter((s) => s !== 'supportSettings')
+    .map((orgSlug) => {
+      const org = organisations.find((o) => o.slug === orgSlug);
+      return { slug: orgSlug, name: org ? org.name : orgSlug };
+    });
+
+  const navGroups: Array<{
+    group: string;
+    items: Array<{
+      id: MasterTab;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: number;
+      badgeColor?: 'accent' | 'danger' | 'warning' | 'success';
+    }>;
+  }> = [
+    {
+      group: 'Management',
+      items: [
+        {
+          id: 'organisations',
+          label: 'Organisations',
+          icon: Building2,
+          badge: totalOrgs,
+          badgeColor: 'accent',
+        },
+        {
+          id: 'masterLibrary',
+          label: 'Master Library',
+          icon: Images,
+          badge: masterLibItems.length,
+          badgeColor: 'warning',
+        },
+      ],
+    },
+    {
+      group: 'Communication',
+      items: [
+        {
+          id: 'broadcast',
+          label: 'Message Broadcast',
+          icon: Megaphone,
+        },
+        {
+          id: 'supportChats',
+          label: 'Support Chats',
+          icon: MessageSquare,
+          badge: chatOrgs.length,
+          badgeColor: 'accent',
+        },
+      ],
+    },
+    {
+      group: 'Site Controls',
+      items: [
+        {
+          id: 'maintenance',
+          label: 'Maintenance Mode',
+          icon: Wrench,
+          badge: maintenanceCount,
+          badgeColor: 'danger',
+        },
+        {
+          id: 'marquee',
+          label: 'Marquee Broadcast',
+          icon: Radio,
+          badge: marqueeActiveCount,
+          badgeColor: 'warning',
+        },
+      ],
+    },
+  ];
+
+  const activeNavLabel =
+    navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Master Console';
 
   if (authLoading) {
     return (
-      <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '100vh', background: '#090D1A', color: '#fff' }}>
-        <div className="spinner-border text-warning" role="status"></div>
+      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
+        <Spinner size="lg" color="warning" />
       </div>
     );
   }
 
-  // Not Logged In screen
   if (!isAuthorized) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: 'radial-gradient(circle at top, #1E293B 0%, #0F172A 70%, #090D1A 100%)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '20px', fontFamily: 'system-ui'
-      }}>
-        <div className="card p-4 border border-secondary border-opacity-20 shadow-lg text-white" style={{ background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(10px)', borderRadius: '16px', width: '100%', maxWidth: '400px' }}>
-          <div className="text-center mb-4">
-            <i className="bi bi-shield-fill-check text-warning" style={{ fontSize: '3.5rem' }}></i>
-            <h3 className="fw-bold mt-2">SAAS HOST CONSOLE</h3>
-            <p className="text-secondary small">Access administration master panel</p>
-          </div>
+      <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
+        <Card className="w-full max-w-md shadow-2xl">
+          <Card.Header className="flex flex-col items-center gap-2 pt-6 text-center">
+            <Avatar size="lg" color="warning" variant="soft">
+              <Avatar.Fallback>
+                <ShieldCheck className="size-7" />
+              </Avatar.Fallback>
+            </Avatar>
+            <Card.Title className="text-xl font-bold tracking-tight">
+              SaaS Host Master Console
+            </Card.Title>
+            <Card.Description>
+              Sign in with root administrator credentials to continue.
+            </Card.Description>
+          </Card.Header>
+          <Card.Content>
+            <form onSubmit={handleLogin} className="space-y-4">
+              {loginError && (
+                <Alert status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{loginError}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
 
-          <form onSubmit={handleLogin} className="d-flex flex-column gap-3">
-            {loginError && (
-              <div className="alert alert-danger border-0 py-2 small" role="alert">
-                <i className="bi bi-exclamation-triangle-fill me-2"></i>{loginError}
-              </div>
-            )}
+              <TextField isRequired fullWidth>
+                <Label>Admin Email</Label>
+                <Input
+                  type="email"
+                  variant="secondary"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@esports.com"
+                />
+              </TextField>
 
-            <div className="text-center text-secondary py-2 small">
-              — SIGN IN WITH ADMIN CREDENTIALS —
-            </div>
+              <TextField isRequired fullWidth>
+                <Label>Password</Label>
+                <Input
+                  type="password"
+                  variant="secondary"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+              </TextField>
 
-            <div>
-              <label className="form-label text-secondary small fw-bold">ADMIN EMAIL</label>
-              <input 
-                type="email" 
-                className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                style={{ borderRadius: '8px' }} 
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="admin@esports.com"
-              />
-            </div>
-
-            <div>
-              <label className="form-label text-secondary small fw-bold">PASSWORD</label>
-              <input 
-                type="password" 
-                className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                style={{ borderRadius: '8px' }} 
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
-            </div>
-
-            <button 
-              type="submit" 
-              className="btn btn-warning py-2.5 mt-3 fw-bold shadow"
-              style={{ borderRadius: '8px', color: '#000' }}
-            >
-              Sign In Master Panel
-            </button>
-          </form>
-        </div>
+              <Button type="submit" variant="primary" fullWidth>
+                <ShieldCheck className="size-4" />
+                Sign In Master Panel
+              </Button>
+            </form>
+          </Card.Content>
+        </Card>
       </div>
     );
   }
 
-  return (
-    <div style={{ minHeight: '100vh', background: '#090D1A', color: '#E2E8F0', padding: '24px 16px', fontFamily: 'system-ui' }}>
-      <div className="container-fluid" style={{ maxWidth: '1200px' }}>
-        
-        {/* Header */}
-        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 border-bottom border-secondary border-opacity-10 pb-3 gap-3">
-          <div>
-            <h2 className="fw-extrabold text-white m-0 d-flex align-items-center gap-2">
-              <i className="bi bi-clouds-fill text-warning"></i> SaaS Host Panel
-            </h2>
-            <p className="text-secondary small m-0 mt-1">Configure organizations, master library banners, and platform status</p>
+  const renderSidebarContent = () => (
+    <div className="flex h-full flex-col bg-surface">
+      <div className="flex h-16 shrink-0 items-center justify-between px-4">
+        <div className="flex items-center gap-2.5">
+          <Avatar size="sm" color="warning" variant="soft">
+            <Avatar.Fallback>
+              <ShieldCheck className="size-4" />
+            </Avatar.Fallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-foreground">SaaS Host Console</div>
+            <div className="truncate text-xs text-muted">/master</div>
           </div>
-          <button onClick={handleLogout} className="btn btn-outline-danger btn-sm px-3 rounded-pill">
-            <i className="bi bi-box-arrow-left me-1"></i> Logout Host Console
-          </button>
         </div>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          className="lg:hidden"
+          onPress={() => setMobileMenuOpen(false)}
+          aria-label="Close sidebar"
+        >
+          <X className="size-4" />
+        </Button>
+      </div>
 
-        {/* Navigation Tabs */}
-        <div className="d-flex flex-wrap gap-2 mb-4">
-          <button
-            type="button"
-            onClick={() => setActiveMasterTab('organisations')}
-            className={`btn btn-sm fw-bold px-3 py-2 ${activeMasterTab === 'organisations' ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
-            style={{ borderRadius: '10px' }}
-          >
-            <i className="bi bi-building-fill me-2"></i>Organisations &amp; Support
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMasterTab('masterLibrary')}
-            className={`btn btn-sm fw-bold px-3 py-2 d-inline-flex align-items-center gap-2 ${activeMasterTab === 'masterLibrary' ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
-            style={{ borderRadius: '10px' }}
-          >
-            <i className="bi bi-images"></i>
-            Master Library
-            <span className={`badge ${activeMasterTab === 'masterLibrary' ? 'bg-dark text-warning' : 'bg-warning text-black'}`}>
-              {masterLibItems.length}
-            </span>
-          </button>
+      <Separator />
+
+      <div className="px-3 py-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface-secondary px-3 py-2.5">
+          <Avatar size="sm" color="accent" variant="soft">
+            <Avatar.Fallback>MH</Avatar.Fallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs font-semibold text-foreground">Master Host</div>
+            <div className="flex items-center gap-1.5 text-[11px] text-success">
+              <span className="inline-block size-1.5 rounded-full bg-success" />
+              Root Authorized
+            </div>
+          </div>
         </div>
+      </div>
 
-        {activeMasterTab === 'masterLibrary' ? (
-          <div className="row g-4">
-            {/* Upload / Push Banner Card */}
-            <div className="col-12 col-lg-4">
-              <div className="card p-4 border border-secondary border-opacity-10 text-start" style={{ background: 'rgba(255,255,255,0.015)', borderRadius: '16px' }}>
-                <h4 className="fw-bold text-white mb-1 d-flex align-items-center gap-2">
-                  <i className="bi bi-cloud-arrow-up-fill text-warning"></i>
-                  Add Global Banner
-                </h4>
-                <p className="text-secondary small mb-3">
-                  Banners added here appear across every organisation and cannot be deleted by org admins.
-                </p>
-
-                {masterLibFeedback && (
-                  <div className={`alert alert-${masterLibFeedback.type} border-0 py-2 small`} role="alert">
-                    {masterLibFeedback.text}
-                  </div>
-                )}
-
-                <form onSubmit={handleAddMasterBanner} className="d-flex flex-column gap-3">
-                  <div>
-                    <label className="form-label text-secondary small fw-bold">BANNER CATEGORY</label>
-                    <select
-                      className="form-select bg-dark border-secondary border-opacity-25 text-white"
-                      style={{ borderRadius: '8px' }}
-                      value={newBannerCategory}
-                      onChange={(e) => setNewBannerCategory(e.target.value as MasterLibraryCategory)}
-                    >
-                      {MASTER_LIBRARY_CATEGORIES.map((c) => (
-                        <option key={c.key} value={c.key}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-secondary d-block mt-1" style={{ fontSize: '0.7rem' }}>
-                      {MASTER_LIBRARY_CATEGORIES.find((c) => c.key === newBannerCategory)?.hint}
-                    </span>
-                  </div>
-
-                  <div>
-                    <label className="form-label text-secondary small fw-bold">TITLE / LABEL (OPTIONAL)</label>
-                    <input
-                      type="text"
-                      className="form-control bg-dark border-secondary border-opacity-25 text-white"
-                      style={{ borderRadius: '8px' }}
-                      value={newBannerLabel}
-                      onChange={(e) => setNewBannerLabel(e.target.value)}
-                      placeholder="e.g. Bermuda Clash Season Banner"
-                    />
-                  </div>
-
-                  {newBannerCategory === 'promotions' && (
-                    <div>
-                      <label className="form-label text-secondary small fw-bold">REDIRECT LINK (OPTIONAL)</label>
-                      <input
-                        type="url"
-                        className="form-control bg-dark border-secondary border-opacity-25 text-white"
-                        style={{ borderRadius: '8px' }}
-                        value={newBannerLink}
-                        onChange={(e) => setNewBannerLink(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="form-label text-secondary small fw-bold">IMAGE URL</label>
-                    <input
-                      type="url"
-                      className="form-control bg-dark border-secondary border-opacity-25 text-white"
-                      style={{ borderRadius: '8px' }}
-                      value={newBannerUrl}
-                      onChange={(e) => setNewBannerUrl(e.target.value)}
-                      placeholder="https://..."
-                    />
-                  </div>
-
-                  <div>
-                    <label className="form-label text-secondary small fw-bold">OR UPLOAD IMAGE FILE</label>
-                    <input
-                      ref={masterBannerFileRef}
-                      type="file"
-                      accept="image/*"
-                      className="form-control bg-dark border-secondary border-opacity-25 text-white"
-                      style={{ borderRadius: '8px' }}
-                      onChange={(e) => setNewBannerFile(e.target.files?.[0] || null)}
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={masterLibSaving}
-                    className="btn btn-warning fw-bold py-2 mt-1"
-                    style={{ borderRadius: '8px', color: '#000' }}
+      <nav className="flex-1 overflow-y-auto px-3 pb-4">
+        <div className="flex flex-col gap-4">
+          {navGroups.map((grp) => (
+            <div key={grp.group} className="flex flex-col gap-1">
+              <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                {grp.group}
+              </div>
+              {grp.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <Button
+                    key={item.id}
+                    variant={isActive ? 'secondary' : 'ghost'}
+                    fullWidth
+                    className={`justify-between px-3 ${
+                      isActive ? 'font-semibold text-foreground' : 'text-muted hover:text-foreground'
+                    }`}
+                    onPress={() => {
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
                   >
-                    {masterLibSaving ? 'Uploading & Syncing...' : 'Add to All Organisations'}
-                  </button>
-                </form>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Icon className="size-4 shrink-0" />
+                      <span className="truncate text-sm">{item.label}</span>
+                    </span>
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <Chip size="sm" variant="soft" color={item.badgeColor || 'accent'}>
+                        {item.badge}
+                      </Chip>
+                    )}
+                  </Button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </nav>
+
+      <Separator />
+
+      <div className="p-3">
+        <Button variant="danger-soft" fullWidth onPress={handleLogout} className="justify-start gap-2.5">
+          <LogOut className="size-4" />
+          Sign Out Host
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen w-full bg-background text-foreground">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden w-68 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 h-full w-72 max-w-[85vw] shadow-2xl">
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Shell */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button
+              isIconOnly
+              size="sm"
+              variant="secondary"
+              className="lg:hidden"
+              onPress={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu className="size-4" />
+            </Button>
+            <div className="min-w-0">
+              <div className="truncate text-base font-semibold text-foreground">
+                {activeNavLabel}
               </div>
             </div>
+          </div>
 
-            {/* Master Library Gallery */}
-            <div className="col-12 col-lg-8">
-              <div className="card p-4 border border-secondary border-opacity-10 text-start h-100" style={{ background: 'rgba(255,255,255,0.015)', borderRadius: '16px' }}>
-                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                  <div>
-                    <h4 className="fw-bold text-white m-0">Shared Master Banners</h4>
-                    <span className="text-secondary small">Synced live to every organisation · Protected from org admin deletion</span>
-                  </div>
-                  <div className="d-flex flex-wrap gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setMasterLibFilter('all')}
-                      className={`btn btn-xs py-1 px-2.5 fw-semibold ${masterLibFilter === 'all' ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
-                      style={{ fontSize: '0.72rem', borderRadius: '6px' }}
-                    >
-                      All ({masterLibItems.length})
-                    </button>
-                    {MASTER_LIBRARY_CATEGORIES.map((c) => {
-                      const count = masterLibItems.filter((i) => i.category === c.key).length;
-                      return (
-                        <button
-                          key={c.key}
-                          type="button"
-                          onClick={() => setMasterLibFilter(c.key)}
-                          className={`btn btn-xs py-1 px-2.5 fw-semibold ${masterLibFilter === c.key ? 'btn-warning text-black' : 'btn-outline-secondary text-white'}`}
-                          style={{ fontSize: '0.72rem', borderRadius: '6px' }}
-                        >
-                          {c.label} ({count})
-                        </button>
-                      );
-                    })}
-                  </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {maintenanceCount > 0 && (
+              <Button
+                size="sm"
+                variant="danger-soft"
+                className="gap-1.5"
+                onPress={() => setActiveTab('maintenance')}
+              >
+                <Wrench className="size-3.5" />
+                <span className="hidden sm:inline">{maintenanceCount} in Maintenance</span>
+              </Button>
+            )}
+            {marqueeActiveCount > 0 && (
+              <Button
+                size="sm"
+                variant="tertiary"
+                className="gap-1.5"
+                onPress={() => setActiveTab('marquee')}
+              >
+                <Radio className="size-3.5 text-warning" />
+                <span className="hidden sm:inline">{marqueeActiveCount} Marquee Live</span>
+              </Button>
+            )}
+          </div>
+        </header>
+
+        <Separator />
+
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6">
+          {/* ─────────────── TAB 1: ORGANISATIONS ─────────────── */}
+          {activeTab === 'organisations' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  Organisations &amp; Host Config
+                </h1>
+                <p className="text-sm text-muted">
+                  Manage tenant portals, subscription plans, initialization codes, and global support info.
+                </p>
+              </div>
+
+              {/* KPI Stats Grid */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  {
+                    label: 'Total Organisations',
+                    value: String(totalOrgs),
+                    icon: Building2,
+                    tint: 'text-accent bg-accent/15',
+                  },
+                  {
+                    label: 'Active Plans',
+                    value: String(activeOrgs),
+                    icon: CheckCircle2,
+                    tint: 'text-success bg-success/15',
+                  },
+                  {
+                    label: 'SaaS Revenue',
+                    value: `₹${totalRevenue.toFixed(0)}`,
+                    icon: Coins,
+                    tint: 'text-warning bg-warning/15',
+                  },
+                  {
+                    label: 'Under Maintenance',
+                    value: String(maintenanceCount),
+                    icon: Wrench,
+                    tint: 'text-danger bg-danger/15',
+                  },
+                ].map((stat) => {
+                  const Icon = stat.icon;
+                  return (
+                    <Card key={stat.label}>
+                      <Card.Content className="flex flex-row items-center justify-between gap-3 p-4">
+                        <div>
+                          <div className="text-xs font-medium uppercase tracking-wider text-muted">
+                            {stat.label}
+                          </div>
+                          <div className="mt-1 text-2xl font-bold text-foreground">{stat.value}</div>
+                        </div>
+                        <div className={`flex size-11 items-center justify-center rounded-2xl ${stat.tint}`}>
+                          <Icon className="size-5" />
+                        </div>
+                      </Card.Content>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                {/* Left Column: Builder Form + Global Support Contacts */}
+                <div className="space-y-6 lg:col-span-5">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        {editingSlug ? (
+                          <Pencil className="size-4 text-warning" />
+                        ) : (
+                          <PlusCircle className="size-4 text-warning" />
+                        )}
+                        {editingSlug ? 'Edit Organisation' : 'Register New Organisation'}
+                      </Card.Title>
+                      <Card.Description>
+                        {editingSlug
+                          ? `Updating /${editingSlug}`
+                          : 'Provision a new multi-tenant portal endpoint.'}
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content>
+                      <form onSubmit={handleCreateOrUpdate} className="space-y-4">
+                        {formError && (
+                          <Alert status="danger">
+                            <Alert.Indicator />
+                            <Alert.Content>
+                              <Alert.Description>{formError}</Alert.Description>
+                            </Alert.Content>
+                          </Alert>
+                        )}
+                        {formSuccess && (
+                          <Alert status="success">
+                            <Alert.Indicator />
+                            <Alert.Content>
+                              <Alert.Description>{formSuccess}</Alert.Description>
+                            </Alert.Content>
+                          </Alert>
+                        )}
+
+                        <TextField isRequired fullWidth>
+                          <Label>Organisation Name</Label>
+                          <Input
+                            variant="secondary"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="e.g. Matrix Gaming Esports"
+                          />
+                        </TextField>
+
+                        <div className="space-y-1">
+                          <TextField isRequired fullWidth>
+                            <Label>URL Endpoint Slug</Label>
+                            <Input
+                              variant="secondary"
+                              value={slug}
+                              onChange={(e) => setSlug(e.target.value)}
+                              placeholder="e.g. matrix-gaming"
+                              disabled={Boolean(editingSlug)}
+                            />
+                          </TextField>
+                          <p className="text-[11px] text-muted">
+                            Player: <span className="text-warning">/{slug || 'slug'}</span> · Admin:{' '}
+                            <span className="text-warning">/{slug || 'slug'}/admin</span>
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <TextField fullWidth>
+                            <Label>Price (₹)</Label>
+                            <Input
+                              type="number"
+                              variant="secondary"
+                              value={String(subPrice)}
+                              onChange={(e) => setSubPrice(Number(e.target.value) || 0)}
+                              placeholder="99"
+                            />
+                          </TextField>
+                          <TextField isRequired fullWidth>
+                            <Label>Expiry Date</Label>
+                            <Input
+                              type="date"
+                              variant="secondary"
+                              value={subExpiryDate}
+                              onChange={(e) => setSubExpiryDate(e.target.value)}
+                            />
+                          </TextField>
+                        </div>
+
+                        <Card variant="secondary">
+                          <Card.Content className="space-y-3 p-3.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <div className="text-sm font-medium text-foreground">
+                                  Close Subscription
+                                </div>
+                                <div className="text-xs text-muted">Suspend org access immediately</div>
+                              </div>
+                              <Switch
+                                isSelected={subClosed}
+                                onChange={setSubClosed}
+                                aria-label="Close subscription"
+                              >
+                                <Switch.Content>
+                                  <Switch.Control>
+                                    <Switch.Thumb />
+                                  </Switch.Control>
+                                </Switch.Content>
+                              </Switch>
+                            </div>
+
+                            <Separator />
+
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <div className="text-sm font-medium text-foreground">
+                                  Show Notice Message
+                                </div>
+                                <div className="text-xs text-muted">
+                                  Display banner note to tenant admin
+                                </div>
+                              </div>
+                              <Switch
+                                isSelected={showSubMessage}
+                                onChange={setShowSubMessage}
+                                aria-label="Show notice message"
+                              >
+                                <Switch.Content>
+                                  <Switch.Control>
+                                    <Switch.Thumb />
+                                  </Switch.Control>
+                                </Switch.Content>
+                              </Switch>
+                            </div>
+                          </Card.Content>
+                        </Card>
+
+                        <TextField fullWidth>
+                          <Label>Notice Message Content</Label>
+                          <TextArea
+                            variant="secondary"
+                            rows={2}
+                            value={subMessage}
+                            onChange={(e) => setSubMessage(e.target.value)}
+                            placeholder="e.g. Your subscription is expiring soon."
+                          />
+                        </TextField>
+
+                        <div className="space-y-2">
+                          <Label>Unlocked Menus on Expiry</Label>
+                          <div className="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto rounded-2xl bg-surface-secondary p-3">
+                            {ADMIN_TABS_LIST.map((tab) => {
+                              const isChecked = unlockedTabs.includes(tab.id);
+                              return (
+                                <Checkbox
+                                  key={tab.id}
+                                  variant="secondary"
+                                  isSelected={isChecked}
+                                  onChange={(checked) => {
+                                    if (checked) {
+                                      setUnlockedTabs([...unlockedTabs, tab.id]);
+                                    } else {
+                                      setUnlockedTabs(unlockedTabs.filter((x) => x !== tab.id));
+                                    }
+                                  }}
+                                >
+                                  <Checkbox.Content className="gap-2">
+                                    <Checkbox.Control>
+                                      <Checkbox.Indicator />
+                                    </Checkbox.Control>
+                                    <Label className="text-xs font-normal text-foreground/90">
+                                      {tab.label}
+                                    </Label>
+                                  </Checkbox.Content>
+                                </Checkbox>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2">
+                          {editingSlug && (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              className="flex-1"
+                              onPress={() => {
+                                resetOrgForm();
+                                setFormError('');
+                                setFormSuccess('');
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          )}
+                          <Button type="submit" variant="primary" className="flex-1">
+                            {editingSlug ? 'Save Changes' : 'Register Organisation'}
+                          </Button>
+                        </div>
+                      </form>
+                    </Card.Content>
+                  </Card>
+
+                  {/* Global Support Settings Card */}
+                  <Card>
+                    <Card.Header>
+                      <Card.Title>Global Host Support Contacts</Card.Title>
+                      <Card.Description>
+                        Displayed on subscription suspended &amp; admin renewal screens (
+                        <code>organisations/supportSettings</code>).
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content>
+                      <form onSubmit={handleSaveSupportSettings} className="space-y-3.5">
+                        {supportFeedback && (
+                          <Alert status={supportFeedback.status}>
+                            <Alert.Indicator />
+                            <Alert.Content>
+                              <Alert.Description>{supportFeedback.text}</Alert.Description>
+                            </Alert.Content>
+                          </Alert>
+                        )}
+                        <TextField fullWidth>
+                          <Label>WhatsApp Number</Label>
+                          <Input
+                            variant="secondary"
+                            value={supportWhatsapp}
+                            onChange={(e) => setSupportWhatsapp(e.target.value)}
+                            placeholder="+91 9876543210"
+                          />
+                        </TextField>
+                        <TextField fullWidth>
+                          <Label>Mobile Number</Label>
+                          <Input
+                            variant="secondary"
+                            value={supportMobile}
+                            onChange={(e) => setSupportMobile(e.target.value)}
+                            placeholder="+91 98765 43210"
+                          />
+                        </TextField>
+                        <TextField fullWidth>
+                          <Label>Email Address</Label>
+                          <Input
+                            type="email"
+                            variant="secondary"
+                            value={supportEmail}
+                            onChange={(e) => setSupportEmail(e.target.value)}
+                            placeholder="support@esportsapp.com"
+                          />
+                        </TextField>
+                        <TextField fullWidth>
+                          <Label>Instagram Username</Label>
+                          <Input
+                            variant="secondary"
+                            value={supportInstagram}
+                            onChange={(e) => setSupportInstagram(e.target.value)}
+                            placeholder="esports_support"
+                          />
+                        </TextField>
+                        <Button type="submit" variant="primary" fullWidth>
+                          Save Support Settings
+                        </Button>
+                      </form>
+                    </Card.Content>
+                  </Card>
                 </div>
 
-                {masterLibLoading ? (
-                  <div className="text-center py-5">
-                    <div className="spinner-border text-warning" role="status"></div>
-                  </div>
-                ) : (
-                  (() => {
-                    const filtered = masterLibItems.filter(
-                      (item) => masterLibFilter === 'all' || item.category === masterLibFilter
-                    );
-                    if (filtered.length === 0) {
-                      return (
-                        <div className="text-center py-5 text-secondary">
-                          <i className="bi bi-images fs-1 d-block mb-2 opacity-50"></i>
-                          <p className="m-0">No master banners added yet in this category.</p>
+                {/* Right Column: Registered Organisations */}
+                <div className="lg:col-span-7">
+                  <Card>
+                    <Card.Header className="flex flex-row items-center justify-between gap-2">
+                      <div>
+                        <Card.Title>Registered Organisations</Card.Title>
+                        <Card.Description>Active and suspended tenant portals.</Card.Description>
+                      </div>
+                      <Chip size="sm" variant="soft" color="accent">
+                        {organisations.length} Total
+                      </Chip>
+                    </Card.Header>
+                    <Card.Content className="space-y-3">
+                      {legacyDataExists && (
+                        <Alert status="warning">
+                          <Alert.Indicator />
+                          <Alert.Content>
+                            <Alert.Title>Legacy Root-Level Data Detected</Alert.Title>
+                            <Alert.Description>
+                              Migrate legacy root data into an organisation using its Migrate button
+                              below.
+                            </Alert.Description>
+                          </Alert.Content>
+                        </Alert>
+                      )}
+
+                      {loading ? (
+                        <div className="flex justify-center py-12">
+                          <Spinner size="lg" />
                         </div>
-                      );
-                    }
-                    return (
-                      <div className="row g-3">
-                        {filtered.map((item) => {
-                          const catInfo = MASTER_LIBRARY_CATEGORIES.find((c) => c.key === item.category);
-                          return (
-                            <div key={`${item.category}-${item.id}`} className="col-12 col-sm-6 col-md-4">
-                              <div
-                                className="overflow-hidden border border-secondary border-opacity-15 h-100 d-flex flex-column"
-                                style={{ background: 'rgba(15, 23, 42, 0.75)', borderRadius: '12px' }}
-                              >
-                                <div className="position-relative" style={{ aspectRatio: '16 / 9', background: '#0F172A' }}>
-                                  <img
-                                    src={item.url}
-                                    alt={item.label || catInfo?.label || 'Master Banner'}
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                                  />
-                                  <span
-                                    className="badge bg-warning text-black fw-bold position-absolute"
-                                    style={{ top: '8px', left: '8px', fontSize: '0.62rem' }}
-                                  >
-                                    {catInfo?.label}
-                                  </span>
-                                  <span
-                                    className="badge bg-dark bg-opacity-75 text-light position-absolute"
-                                    style={{ top: '8px', right: '8px', fontSize: '0.6rem' }}
-                                  >
-                                    <i className="bi bi-lock-fill me-1 text-warning"></i>Locked
-                                  </span>
+                      ) : organisations.length === 0 ? (
+                        <div className="py-12 text-center text-sm text-muted">
+                          No organisations registered yet. Use the form on the left to add one.
+                        </div>
+                      ) : (
+                        <div className="flex max-h-[820px] flex-col gap-3 overflow-y-auto pr-1">
+                          {organisations.map((org) => {
+                            const daysLeft = Math.ceil(
+                              (org.subExpiry - Date.now()) / (1000 * 60 * 60 * 24)
+                            );
+                            const isExpired = daysLeft <= 0;
+                            const isClosed = org.subClosed;
+                            const statusColor = isClosed
+                              ? 'danger'
+                              : isExpired
+                                ? 'warning'
+                                : 'success';
+                            const statusLabel = isClosed
+                              ? 'Closed'
+                              : isExpired
+                                ? 'Expired'
+                                : 'Active';
+
+                            return (
+                              <Card key={org.slug} variant="secondary">
+                                <Card.Content className="space-y-3 p-4">
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                      <div className="text-base font-semibold text-foreground">
+                                        {org.name}
+                                      </div>
+                                      <div className="text-xs text-muted">
+                                        Slug: <span className="text-warning">/{org.slug}</span>
+                                      </div>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {org.masterMaintenance?.enabled && (
+                                        <Chip size="sm" variant="soft" color="danger">
+                                          Maintenance ON
+                                        </Chip>
+                                      )}
+                                      {org.masterMarquee?.enabled && org.masterMarquee?.text && (
+                                        <Chip size="sm" variant="soft" color="warning">
+                                          Marquee Live
+                                        </Chip>
+                                      )}
+                                      <Chip size="sm" variant="soft" color={statusColor}>
+                                        {statusLabel}
+                                      </Chip>
+                                    </div>
+                                  </div>
+
+                                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface p-2.5 text-xs">
+                                    <div>
+                                      <span className="block text-[10px] uppercase text-muted">
+                                        Price
+                                      </span>
+                                      <strong className="text-foreground">₹{org.subPrice || 0}</strong>
+                                    </div>
+                                    <div>
+                                      <span className="block text-[10px] uppercase text-muted">
+                                        Expiry
+                                      </span>
+                                      <strong className="text-foreground">
+                                        {new Date(org.subExpiry).toLocaleDateString()}
+                                      </strong>
+                                    </div>
+                                    <div>
+                                      <span className="block text-[10px] uppercase text-muted">
+                                        Remaining
+                                      </span>
+                                      <strong
+                                        className={
+                                          daysLeft <= 3 || isClosed
+                                            ? 'text-danger'
+                                            : daysLeft <= 7
+                                              ? 'text-warning'
+                                              : 'text-success'
+                                        }
+                                      >
+                                        {isClosed
+                                          ? 'Suspended'
+                                          : isExpired
+                                            ? 'Expired'
+                                            : `${daysLeft}d left`}
+                                      </strong>
+                                    </div>
+                                  </div>
+
+                                  {org.showSubMessage && org.subMessage && (
+                                    <div className="rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning">
+                                      Notice: {org.subMessage}
+                                    </div>
+                                  )}
+
+                                  <div className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2">
+                                    <div>
+                                      <span className="block text-[10px] uppercase text-muted">
+                                        Initialization Code
+                                      </span>
+                                      <strong className="font-mono text-xs text-warning">
+                                        {org.initCode || 'N/A'}
+                                      </strong>
+                                    </div>
+                                    {org.initCode && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onPress={() => {
+                                          navigator.clipboard.writeText(org.initCode || '');
+                                          alert('Setup code copied!');
+                                        }}
+                                      >
+                                        <Clipboard className="size-3.5" />
+                                        Copy
+                                      </Button>
+                                    )}
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <div className="flex flex-wrap gap-1.5">
+                                      <a
+                                        href={`/${org.slug}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="no-underline"
+                                      >
+                                        <Button size="sm" variant="secondary">
+                                          User Panel <ExternalLink className="size-3" />
+                                        </Button>
+                                      </a>
+                                      <a
+                                        href={`/${org.slug}/admin`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="no-underline"
+                                      >
+                                        <Button size="sm" variant="tertiary">
+                                          Admin Panel <ExternalLink className="size-3" />
+                                        </Button>
+                                      </a>
+                                      {legacyDataExists && (
+                                        <Button
+                                          size="sm"
+                                          variant="danger-soft"
+                                          onPress={() => handleMigrateLegacy(org.slug)}
+                                        >
+                                          <DatabaseBackup className="size-3.5" />
+                                          Migrate Legacy
+                                        </Button>
+                                      )}
+                                    </div>
+                                    <div className="flex gap-1.5">
+                                      <Button
+                                        size="sm"
+                                        variant="primary"
+                                        onPress={() => handleEditSelect(org)}
+                                      >
+                                        <Pencil className="size-3.5" />
+                                        Edit
+                                      </Button>
+                                      <Button
+                                        isIconOnly
+                                        size="sm"
+                                        variant="danger-soft"
+                                        aria-label={`Delete ${org.name}`}
+                                        onPress={() => handleDeleteOrg(org.slug)}
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </Card.Content>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB 2: MESSAGE BROADCAST ─────────────── */}
+          {activeTab === 'broadcast' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                    Message Broadcast
+                  </h1>
+                  <p className="text-sm text-muted">
+                    Send announcements directly to Organisation Admins or broadcast alerts to Org
+                    Users across all or checkbox-selected organisations.
+                  </p>
+                </div>
+
+                <Tabs
+                  selectedKey={broadcastAudience}
+                  onSelectionChange={(k) => {
+                    setBroadcastAudience(String(k) as 'admins' | 'users');
+                    setBroadcastFeedback(null);
+                  }}
+                >
+                  <Tabs.ListContainer>
+                    <Tabs.List aria-label="Broadcast audience">
+                      <Tabs.Tab id="admins">
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <ShieldCheck className="size-4" />
+                          Org Admins
+                        </span>
+                        <Tabs.Indicator />
+                      </Tabs.Tab>
+                      <Tabs.Tab id="users">
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <Users className="size-4" />
+                          Org Users
+                        </span>
+                        <Tabs.Indicator />
+                      </Tabs.Tab>
+                    </Tabs.List>
+                  </Tabs.ListContainer>
+                </Tabs>
+              </div>
+
+              {broadcastFeedback && (
+                <Alert status={broadcastFeedback.status}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{broadcastFeedback.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        {broadcastAudience === 'admins' ? (
+                          <Megaphone className="size-4 text-warning" />
+                        ) : (
+                          <Bell className="size-4 text-accent" />
+                        )}
+                        {broadcastAudience === 'admins'
+                          ? 'Broadcast Message to Admins'
+                          : 'Broadcast Notification to Org Users'}
+                      </Card.Title>
+                      <Card.Description>
+                        {broadcastAudience === 'admins'
+                          ? 'Appears in targeted admin portals under Host Notices (and optionally Support Chat).'
+                          : 'Appears inside targeted players’ Notification feed with a Platform Broadcast badge.'}
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content>
+                      <form onSubmit={handleSendBroadcast} className="space-y-4">
+                        <OrgTargetSelector
+                          organisations={organisations}
+                          mode={broadcastTargetMode}
+                          onModeChange={setBroadcastTargetMode}
+                          selectedSlugs={broadcastSelectedOrgs}
+                          onSelectedChange={setBroadcastSelectedOrgs}
+                          label={
+                            broadcastAudience === 'admins'
+                              ? 'Target Admin Organisations'
+                              : 'Target Player Organisations'
+                          }
+                        />
+
+                        {broadcastAudience === 'admins' && (
+                          <div className="space-y-1.5">
+                            <Label>Notice Priority</Label>
+                            <Tabs
+                              selectedKey={adminPriority}
+                              onSelectionChange={(k) =>
+                                setAdminPriority(String(k) as 'info' | 'important' | 'urgent')
+                              }
+                            >
+                              <Tabs.ListContainer>
+                                <Tabs.List aria-label="Admin broadcast priority">
+                                  <Tabs.Tab id="info">
+                                    <span>Info</span>
+                                    <Tabs.Indicator />
+                                  </Tabs.Tab>
+                                  <Tabs.Tab id="important">
+                                    <span>Important</span>
+                                    <Tabs.Indicator />
+                                  </Tabs.Tab>
+                                  <Tabs.Tab id="urgent">
+                                    <span>Urgent</span>
+                                    <Tabs.Indicator />
+                                  </Tabs.Tab>
+                                </Tabs.List>
+                              </Tabs.ListContainer>
+                            </Tabs>
+                          </div>
+                        )}
+
+                        <TextField isRequired={broadcastAudience === 'users'} fullWidth>
+                          <Label>
+                            {broadcastAudience === 'admins'
+                              ? 'Notice Title (Optional)'
+                              : 'Notification Title'}
+                          </Label>
+                          <Input
+                            variant="secondary"
+                            value={broadcastTitle}
+                            onChange={(e) => setBroadcastTitle(e.target.value)}
+                            placeholder={
+                              broadcastAudience === 'admins'
+                                ? 'e.g. Server Upgrade Notice'
+                                : 'e.g. Weekend Mega Cup Live!'
+                            }
+                          />
+                        </TextField>
+
+                        <TextField isRequired fullWidth>
+                          <Label>Message Details</Label>
+                          <TextArea
+                            variant="secondary"
+                            rows={4}
+                            value={broadcastMessage}
+                            onChange={(e) => setBroadcastMessage(e.target.value)}
+                            placeholder="Write your broadcast message here..."
+                          />
+                        </TextField>
+
+                        {broadcastAudience === 'admins' ? (
+                          <Card variant="secondary">
+                            <Card.Content className="flex flex-row items-center justify-between gap-3 p-3.5">
+                              <div>
+                                <div className="text-sm font-medium text-foreground">
+                                  Also Post in Host Support Chat
                                 </div>
-                                <div className="p-2 d-flex flex-column gap-1 flex-grow-1 justify-content-between">
-                                  <div>
+                                <div className="text-xs text-muted">
+                                  Lights up unread badge on each admin’s Support button
+                                </div>
+                              </div>
+                              <Switch
+                                isSelected={alsoSendToSupportChat}
+                                onChange={setAlsoSendToSupportChat}
+                                aria-label="Also post in host support chat"
+                              >
+                                <Switch.Content>
+                                  <Switch.Control>
+                                    <Switch.Thumb />
+                                  </Switch.Control>
+                                </Switch.Content>
+                              </Switch>
+                            </Card.Content>
+                          </Card>
+                        ) : (
+                          <>
+                            <TextField fullWidth>
+                              <Label>Banner Image URL (Optional)</Label>
+                              <Input
+                                variant="secondary"
+                                value={userNotifImageUrl}
+                                onChange={(e) => setUserNotifImageUrl(e.target.value)}
+                                placeholder="https://..."
+                              />
+                            </TextField>
+
+                            <div className="space-y-1.5">
+                              <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                                <Upload className="size-3.5 text-muted" />
+                                Or Upload Banner File
+                              </label>
+                              <input
+                                ref={userNotifFileRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => setUserNotifImageFile(e.target.files?.[0] || null)}
+                                className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          fullWidth
+                          isDisabled={broadcastSending}
+                        >
+                          {broadcastSending ? <Spinner size="sm" color="current" /> : <Send className="size-4" />}
+                          {broadcastSending
+                            ? 'Sending Broadcast...'
+                            : broadcastAudience === 'admins'
+                              ? 'Send Message to Admins'
+                              : 'Send Broadcast to Org Users'}
+                        </Button>
+                      </form>
+                    </Card.Content>
+                  </Card>
+                </div>
+
+                {/* Broadcast History */}
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <History className="size-4 text-accent" />
+                        Broadcast History Logs
+                      </Card.Title>
+                      <Card.Description>
+                        Recent messages delivered to admins and org users.
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content>
+                      {broadcastLogs.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                          <History className="size-7" />
+                          <p className="text-sm">No master broadcasts sent yet.</p>
+                        </div>
+                      ) : (
+                        <Table variant="secondary">
+                          <Table.ScrollContainer className="max-h-[520px]">
+                            <Table.Content aria-label="Master broadcast history">
+                              <Table.Header>
+                                <Table.Column>Target</Table.Column>
+                                <Table.Column isRowHeader>Title &amp; Message</Table.Column>
+                                <Table.Column>Orgs</Table.Column>
+                                <Table.Column className="text-right">Action</Table.Column>
+                              </Table.Header>
+                              <Table.Body>
+                                {broadcastLogs.map((log) => (
+                                  <Table.Row key={log.id}>
+                                    <Table.Cell>
+                                      <Chip
+                                        size="sm"
+                                        variant="soft"
+                                        color={log.audience === 'admins' ? 'warning' : 'accent'}
+                                      >
+                                        {log.audience === 'admins' ? 'Admins' : 'Users'}
+                                      </Chip>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <div className="max-w-[220px]">
+                                        <div className="truncate text-xs font-semibold text-foreground">
+                                          {log.title}
+                                        </div>
+                                        <div
+                                          className="truncate text-[11px] text-muted"
+                                          title={log.message}
+                                        >
+                                          {log.message}
+                                        </div>
+                                      </div>
+                                    </Table.Cell>
+                                    <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                                      {log.allOrgs ? `All (${log.orgCount})` : `${log.orgCount} orgs`}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-right">
+                                      <Button
+                                        isIconOnly
+                                        size="sm"
+                                        variant="danger-soft"
+                                        aria-label="Delete broadcast log"
+                                        onPress={() => handleDeleteBroadcastLog(log.id)}
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    </Table.Cell>
+                                  </Table.Row>
+                                ))}
+                              </Table.Body>
+                            </Table.Content>
+                          </Table.ScrollContainer>
+                        </Table>
+                      )}
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB 3: CUSTOM MAINTENANCE MODE ─────────────── */}
+          {activeTab === 'maintenance' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  Host Custom Maintenance Mode
+                </h1>
+                <p className="text-sm text-muted">
+                  Enable a custom maintenance lock screen for selected or all organisations’ users.
+                  Org admins cannot override this setting.
+                </p>
+              </div>
+
+              {maintFeedback && (
+                <Alert status={maintFeedback.status}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{maintFeedback.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <Wrench className="size-4 text-warning" />
+                        Configure Custom Maintenance Lock
+                      </Card.Title>
+                      <Card.Description>
+                        Shown full-screen to players on targeted organisations while active.
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content className="space-y-4">
+                      <OrgTargetSelector
+                        organisations={organisations}
+                        mode={maintTargetMode}
+                        onModeChange={setMaintTargetMode}
+                        selectedSlugs={maintSelectedOrgs}
+                        onSelectedChange={setMaintSelectedOrgs}
+                        label="Apply To Organisations"
+                      />
+
+                      <TextField isRequired fullWidth>
+                        <Label>Custom Maintenance Title</Label>
+                        <Input
+                          variant="secondary"
+                          value={maintTitle}
+                          onChange={(e) => setMaintTitle(e.target.value)}
+                          placeholder="e.g. Scheduled Server Maintenance"
+                        />
+                      </TextField>
+
+                      <TextField isRequired fullWidth>
+                        <Label>Custom Maintenance Message</Label>
+                        <TextArea
+                          variant="secondary"
+                          rows={4}
+                          value={maintDescription}
+                          onChange={(e) => setMaintDescription(e.target.value)}
+                          placeholder="Explain why the platform is under maintenance..."
+                        />
+                      </TextField>
+
+                      <TextField fullWidth>
+                        <Label>Estimated Return / ETA Pill (Optional)</Label>
+                        <Input
+                          variant="secondary"
+                          value={maintEta}
+                          onChange={(e) => setMaintEta(e.target.value)}
+                          placeholder="e.g. Expected back online at 6:00 PM IST"
+                        />
+                      </TextField>
+
+                      <div className="flex flex-wrap gap-2.5 pt-1">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          className="flex-1"
+                          isDisabled={maintSaving}
+                          onPress={() => handleApplyMaintenance(true)}
+                        >
+                          {maintSaving ? (
+                            <Spinner size="sm" color="current" />
+                          ) : (
+                            <Wrench className="size-4" />
+                          )}
+                          Enable Custom Maintenance
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="flex-1"
+                          isDisabled={maintSaving}
+                          onPress={() => handleApplyMaintenance(false)}
+                        >
+                          Turn Off Maintenance
+                        </Button>
+                      </div>
+                    </Card.Content>
+                  </Card>
+                </div>
+
+                {/* Live Org Maintenance Status */}
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header className="flex flex-row items-center justify-between gap-2">
+                      <div>
+                        <Card.Title>Organisation Maintenance Status</Card.Title>
+                        <Card.Description>
+                          Quick toggle or inspect custom maintenance per organisation.
+                        </Card.Description>
+                      </div>
+                      <Chip
+                        size="sm"
+                        variant="soft"
+                        color={maintenanceCount > 0 ? 'danger' : 'success'}
+                      >
+                        {maintenanceCount} Active
+                      </Chip>
+                    </Card.Header>
+                    <Card.Content className="space-y-2.5">
+                      {organisations.length === 0 ? (
+                        <p className="py-8 text-center text-sm text-muted">No organisations yet.</p>
+                      ) : (
+                        <div className="flex max-h-[540px] flex-col gap-2.5 overflow-y-auto pr-1">
+                          {organisations.map((org) => {
+                            const isEnabled = Boolean(org.masterMaintenance?.enabled);
+                            return (
+                              <Card key={org.slug} variant="secondary">
+                                <Card.Content className="space-y-2 p-3.5">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <span className="truncate text-sm font-semibold text-foreground">
+                                          {org.name}
+                                        </span>
+                                        <Chip
+                                          size="sm"
+                                          variant="soft"
+                                          color={isEnabled ? 'danger' : 'success'}
+                                        >
+                                          {isEnabled ? 'Maintenance LIVE' : 'Online'}
+                                        </Chip>
+                                      </div>
+                                      <span className="text-xs text-muted">/{org.slug}</span>
+                                    </div>
+                                    <Switch
+                                      isSelected={isEnabled}
+                                      onChange={(checked) =>
+                                        handleToggleSingleOrgMaintenance(org, checked)
+                                      }
+                                      aria-label={`Toggle maintenance for ${org.name}`}
+                                    >
+                                      <Switch.Content>
+                                        <Switch.Control>
+                                          <Switch.Thumb />
+                                        </Switch.Control>
+                                      </Switch.Content>
+                                    </Switch>
+                                  </div>
+
+                                  {isEnabled && org.masterMaintenance && (
+                                    <div className="rounded-xl bg-danger/10 p-2.5 text-xs">
+                                      <div className="font-semibold text-danger-soft-foreground">
+                                        {org.masterMaintenance.title || 'Scheduled Maintenance'}
+                                      </div>
+                                      <div className="mt-0.5 text-muted">
+                                        {org.masterMaintenance.description}
+                                      </div>
+                                      {org.masterMaintenance.eta && (
+                                        <div className="mt-1 text-[11px] font-medium text-warning">
+                                          ETA: {org.masterMaintenance.eta}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </Card.Content>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB 4: 1ST PRIORITY MARQUEE BROADCAST ─────────────── */}
+          {activeTab === 'marquee' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  1st-Priority Marquee Broadcast
+                </h1>
+                <p className="text-sm text-muted">
+                  Publish high-priority scrolling marquee text to selected or all organisations. Always
+                  renders first before any org admin announcement.
+                </p>
+              </div>
+
+              {marqueeFeedback && (
+                <Alert status={marqueeFeedback.status}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{marqueeFeedback.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <Sparkles className="size-4 text-warning" />
+                        Compose Priority Marquee
+                      </Card.Title>
+                      <Card.Description>
+                        Appears flush above the Home promotional banner with 1st priority ordering.
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content className="space-y-4">
+                      <OrgTargetSelector
+                        organisations={organisations}
+                        mode={marqueeTargetMode}
+                        onModeChange={setMarqueeTargetMode}
+                        selectedSlugs={marqueeSelectedOrgs}
+                        onSelectedChange={setMarqueeSelectedOrgs}
+                        label="Target Organisations"
+                      />
+
+                      <TextField isRequired fullWidth>
+                        <Label>Priority Marquee Text</Label>
+                        <TextArea
+                          variant="secondary"
+                          rows={3}
+                          value={marqueeText}
+                          onChange={(e) => setMarqueeText(e.target.value)}
+                          placeholder="e.g. Grand Tournament Series registrations close tonight at 9 PM!"
+                        />
+                      </TextField>
+
+                      {/* Visual Preview */}
+                      <div className="space-y-1.5">
+                        <span className="text-xs font-medium text-muted">Player Home Strip Preview</span>
+                        <div className="flex items-center gap-2 overflow-hidden bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-3 py-2 text-xs font-bold text-slate-950">
+                          <Megaphone className="size-3.5 shrink-0" />
+                          <span className="truncate">
+                            {marqueeText.trim() || 'Your 1st-priority host broadcast text appears here first'}
+                          </span>
+                          <span className="shrink-0 font-normal opacity-75">
+                            • Org Announcement
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2.5 pt-1">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          className="flex-1"
+                          isDisabled={marqueeSaving}
+                          onPress={() => handleApplyMarquee(true)}
+                        >
+                          {marqueeSaving ? (
+                            <Spinner size="sm" color="current" />
+                          ) : (
+                            <Radio className="size-4" />
+                          )}
+                          Publish 1st Priority Marquee
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="flex-1"
+                          isDisabled={marqueeSaving}
+                          onPress={() => handleApplyMarquee(false)}
+                        >
+                          Clear Marquee
+                        </Button>
+                      </div>
+                    </Card.Content>
+                  </Card>
+                </div>
+
+                {/* Live Org Marquee Status */}
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header className="flex flex-row items-center justify-between gap-2">
+                      <div>
+                        <Card.Title>Organisation Marquee Status</Card.Title>
+                        <Card.Description>
+                          Inspect or toggle 1st-priority host marquees per organisation.
+                        </Card.Description>
+                      </div>
+                      <Chip
+                        size="sm"
+                        variant="soft"
+                        color={marqueeActiveCount > 0 ? 'warning' : 'default'}
+                      >
+                        {marqueeActiveCount} Live
+                      </Chip>
+                    </Card.Header>
+                    <Card.Content className="space-y-2.5">
+                      {organisations.length === 0 ? (
+                        <p className="py-8 text-center text-sm text-muted">No organisations yet.</p>
+                      ) : (
+                        <div className="flex max-h-[540px] flex-col gap-2.5 overflow-y-auto pr-1">
+                          {organisations.map((org) => {
+                            const isLive = Boolean(
+                              org.masterMarquee?.enabled && org.masterMarquee?.text?.trim()
+                            );
+                            return (
+                              <Card key={org.slug} variant="secondary">
+                                <Card.Content className="space-y-2 p-3.5">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <span className="truncate text-sm font-semibold text-foreground">
+                                          {org.name}
+                                        </span>
+                                        <Chip
+                                          size="sm"
+                                          variant="soft"
+                                          color={isLive ? 'warning' : 'default'}
+                                        >
+                                          {isLive ? '1st Priority Live' : 'Inactive'}
+                                        </Chip>
+                                      </div>
+                                      <span className="text-xs text-muted">/{org.slug}</span>
+                                    </div>
+                                    <Switch
+                                      isSelected={isLive}
+                                      onChange={(checked) =>
+                                        handleToggleSingleOrgMarquee(org, checked)
+                                      }
+                                      aria-label={`Toggle marquee for ${org.name}`}
+                                    >
+                                      <Switch.Content>
+                                        <Switch.Control>
+                                          <Switch.Thumb />
+                                        </Switch.Control>
+                                      </Switch.Content>
+                                    </Switch>
+                                  </div>
+
+                                  {isLive && org.masterMarquee?.text && (
+                                    <div className="rounded-xl bg-warning/10 p-2.5 text-xs text-warning">
+                                      {org.masterMarquee.text}
+                                    </div>
+                                  )}
+                                </Card.Content>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB 5: MASTER LIBRARY ─────────────── */}
+          {activeTab === 'masterLibrary' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  Shared Master Library
+                </h1>
+                <p className="text-sm text-muted">
+                  Push global promotional, profile, match, and shared banners to every organisation
+                  (locked from org admin deletion).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-4">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <CloudUpload className="size-4 text-warning" />
+                        Add Global Banner
+                      </Card.Title>
+                    </Card.Header>
+                    <Card.Content>
+                      <form onSubmit={handleAddMasterBanner} className="space-y-4">
+                        {masterLibFeedback && (
+                          <Alert status={masterLibFeedback.status}>
+                            <Alert.Indicator />
+                            <Alert.Content>
+                              <Alert.Description>{masterLibFeedback.text}</Alert.Description>
+                            </Alert.Content>
+                          </Alert>
+                        )}
+
+                        <div className="space-y-1.5">
+                          <Label>Banner Category</Label>
+                          <Select
+                            variant="secondary"
+                            aria-label="Banner category"
+                            selectedKey={newBannerCategory}
+                            onSelectionChange={(k) =>
+                              setNewBannerCategory(String(k) as MasterLibraryCategory)
+                            }
+                          >
+                            <Select.Trigger>
+                              <Select.Value />
+                              <Select.Indicator />
+                            </Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                {MASTER_LIBRARY_CATEGORIES.map((c) => (
+                                  <ListBox.Item key={c.key} id={c.key} textValue={c.label}>
+                                    {c.label}
+                                  </ListBox.Item>
+                                ))}
+                              </ListBox>
+                            </Select.Popover>
+                          </Select>
+                          <p className="text-[11px] text-muted">
+                            {MASTER_LIBRARY_CATEGORIES.find((c) => c.key === newBannerCategory)?.hint}
+                          </p>
+                        </div>
+
+                        <TextField fullWidth>
+                          <Label>Title / Label (Optional)</Label>
+                          <Input
+                            variant="secondary"
+                            value={newBannerLabel}
+                            onChange={(e) => setNewBannerLabel(e.target.value)}
+                            placeholder="e.g. Bermuda Clash Banner"
+                          />
+                        </TextField>
+
+                        {newBannerCategory === 'promotions' && (
+                          <TextField fullWidth>
+                            <Label>Redirect Link (Optional)</Label>
+                            <Input
+                              type="url"
+                              variant="secondary"
+                              value={newBannerLink}
+                              onChange={(e) => setNewBannerLink(e.target.value)}
+                              placeholder="https://..."
+                            />
+                          </TextField>
+                        )}
+
+                        <TextField fullWidth>
+                          <Label>Image URL</Label>
+                          <Input
+                            type="url"
+                            variant="secondary"
+                            value={newBannerUrl}
+                            onChange={(e) => setNewBannerUrl(e.target.value)}
+                            placeholder="https://..."
+                          />
+                        </TextField>
+
+                        <div className="space-y-1.5">
+                          <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                            <Upload className="size-3.5 text-muted" />
+                            Or Upload Image File
+                          </label>
+                          <input
+                            ref={masterBannerFileRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => setNewBannerFile(e.target.files?.[0] || null)}
+                            className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-default/80"
+                          />
+                        </div>
+
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          fullWidth
+                          isDisabled={masterLibSaving}
+                        >
+                          {masterLibSaving ? <Spinner size="sm" color="current" /> : <CloudUpload className="size-4" />}
+                          {masterLibSaving ? 'Uploading & Syncing...' : 'Add to All Organisations'}
+                        </Button>
+                      </form>
+                    </Card.Content>
+                  </Card>
+                </div>
+
+                <div className="lg:col-span-8">
+                  <Card>
+                    <Card.Header className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <Card.Title>Shared Master Banners</Card.Title>
+                        <Card.Description>
+                          Synced live across all organisations · Protected from org deletion.
+                        </Card.Description>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          size="sm"
+                          variant={masterLibFilter === 'all' ? 'primary' : 'secondary'}
+                          onPress={() => setMasterLibFilter('all')}
+                        >
+                          All ({masterLibItems.length})
+                        </Button>
+                        {MASTER_LIBRARY_CATEGORIES.map((c) => {
+                          const count = masterLibItems.filter((i) => i.category === c.key).length;
+                          return (
+                            <Button
+                              key={c.key}
+                              size="sm"
+                              variant={masterLibFilter === c.key ? 'primary' : 'secondary'}
+                              onPress={() => setMasterLibFilter(c.key)}
+                            >
+                              {c.label} ({count})
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </Card.Header>
+                    <Card.Content>
+                      {masterLibLoading ? (
+                        <div className="flex justify-center py-12">
+                          <Spinner size="lg" />
+                        </div>
+                      ) : (() => {
+                        const filtered = masterLibItems.filter(
+                          (item) => masterLibFilter === 'all' || item.category === masterLibFilter
+                        );
+                        if (filtered.length === 0) {
+                          return (
+                            <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                              <Images className="size-8 opacity-60" />
+                              <p className="text-sm">No master banners added in this category yet.</p>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                            {filtered.map((item) => {
+                              const catInfo = MASTER_LIBRARY_CATEGORIES.find(
+                                (c) => c.key === item.category
+                              );
+                              return (
+                                <Card
+                                  key={`${item.category}-${item.id}`}
+                                  variant="secondary"
+                                  className="overflow-hidden p-0"
+                                >
+                                  <div className="relative aspect-video bg-black/40">
+                                    <img
+                                      src={item.url}
+                                      alt={item.label || catInfo?.label || 'Master Banner'}
+                                      className="size-full object-cover"
+                                    />
+                                    <div className="absolute top-2 left-2">
+                                      <Chip size="sm" variant="primary" color="warning">
+                                        {catInfo?.label}
+                                      </Chip>
+                                    </div>
+                                    <div className="absolute top-2 right-2">
+                                      <Chip size="sm" variant="soft" color="default">
+                                        <Lock className="mr-1 size-3 text-warning" />
+                                        Locked
+                                      </Chip>
+                                    </div>
+                                  </div>
+                                  <Card.Content className="space-y-2 p-3">
                                     {item.label && (
-                                      <div className="text-white fw-semibold text-truncate" style={{ fontSize: '0.78rem' }}>
+                                      <div className="truncate text-xs font-semibold text-foreground">
                                         {item.label}
                                       </div>
                                     )}
                                     {item.link && (
-                                      <div className="text-info text-truncate" style={{ fontSize: '0.68rem' }}>
-                                        <i className="bi bi-link-45deg me-1"></i>{item.link}
+                                      <div className="truncate text-[11px] text-accent">
+                                        {item.link}
                                       </div>
                                     )}
-                                  </div>
-                                  <div className="d-flex justify-content-end gap-1 pt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyMasterUrl(item)}
-                                      className="btn btn-outline-secondary btn-xs py-1 px-2 text-white"
-                                      style={{ fontSize: '0.68rem', borderRadius: '6px' }}
-                                    >
-                                      {copiedMasterId === `${item.category}-${item.id}` ? 'Copied' : 'Copy URL'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteMasterBanner(item)}
-                                      className="btn btn-outline-danger btn-xs py-1 px-2"
-                                      style={{ fontSize: '0.68rem', borderRadius: '6px' }}
-                                    >
-                                      <i className="bi bi-trash3-fill"></i>
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
+                                    <div className="flex justify-end gap-1.5 pt-1">
+                                      <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onPress={() => handleCopyMasterUrl(item)}
+                                      >
+                                        <Copy className="size-3" />
+                                        {copiedMasterId === `${item.category}-${item.id}`
+                                          ? 'Copied'
+                                          : 'Copy URL'}
+                                      </Button>
+                                      <Button
+                                        isIconOnly
+                                        size="sm"
+                                        variant="danger-soft"
+                                        aria-label="Delete banner"
+                                        onPress={() => handleDeleteMasterBanner(item)}
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    </div>
+                                  </Card.Content>
+                                </Card>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB 6: SUPPORT CHATS INBOX ─────────────── */}
+          {activeTab === 'supportChats' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  Host Support Chats Inbox
+                </h1>
+                <p className="text-sm text-muted">
+                  Direct live messaging threads with tenant administrators.
+                </p>
+              </div>
+
+              <Card>
+                <Card.Content className="p-0">
+                  <div className="grid grid-cols-1 md:grid-cols-12">
+                    {/* Conversations list */}
+                    <div className="border-b border-separator p-4 md:col-span-4 md:border-r md:border-b-0">
+                      <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
+                        Active Threads ({chatOrgs.length})
                       </div>
-                    );
-                  })()
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-        <>
-
-        {/* Stats Grid */}
-        <div className="row g-3 mb-4">
-          {[
-            { label: 'Total Organisations', value: totalOrgs, icon: 'bi-building-fill', color: '#38BDF8' },
-            { label: 'Active Subscriptions', value: activeOrgs, icon: 'bi-check-circle-fill', color: '#4ADE80' },
-            { label: 'Monthly SaaS Revenue', value: `₹${totalRevenue.toFixed(2)}`, icon: 'bi-wallet2', color: '#FACC15' }
-          ].map((stat, i) => (
-            <div key={i} className="col-12 col-md-4">
-              <div className="card border-0 p-3 d-flex flex-row align-items-center justify-content-between" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '12px' }}>
-                <div>
-                  <span className="text-secondary small fw-semibold uppercase tracking-wider">{stat.label}</span>
-                  <h3 className="fw-bold mt-1 text-white m-0">{stat.value}</h3>
-                </div>
-                <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: `${stat.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <i className={`bi ${stat.icon}`} style={{ color: stat.color, fontSize: '1.4rem' }}></i>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Main Work Area */}
-        <div className="row g-4">
-          
-          {/* Creator/Editor Form */}
-          <div className="col-12 col-lg-5">
-            <div className="card p-4 border border-secondary border-opacity-10" style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '16px' }}>
-              <h4 className="fw-bold text-white mb-3">
-                {editingSlug ? (
-                  <>
-                    <i className="bi bi-pencil-square text-warning me-2"></i>Edit Organisation
-                  </>
-                ) : (
-                  <>
-                    <i className="bi bi-plus-circle-fill text-warning me-2"></i>Register New Organisation
-                  </>
-                )}
-              </h4>
-
-              <form onSubmit={handleCreateOrUpdate} className="d-flex flex-column gap-3">
-                {formError && (
-                  <div className="alert alert-danger border-0 py-2 small m-0" role="alert">
-                    <i className="bi bi-exclamation-triangle-fill me-2"></i>{formError}
-                  </div>
-                )}
-                {formSuccess && (
-                  <div className="alert alert-success border-0 py-2 small m-0" role="alert">
-                    <i className="bi bi-check-circle-fill me-2"></i>{formSuccess}
-                  </div>
-                )}
-
-                <div>
-                  <label className="form-label text-secondary small fw-bold">ORGANISATION NAME</label>
-                  <input 
-                    type="text" 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    style={{ borderRadius: '8px' }} 
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    placeholder="e.g. Matrix Gaming Esports"
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label text-secondary small fw-bold">URL ENDPOINT SLUG</label>
-                  <input 
-                    type="text" 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    style={{ borderRadius: '8px' }} 
-                    value={slug}
-                    onChange={e => setSlug(e.target.value)}
-                    placeholder="e.g. matrix-gaming"
-                    disabled={!!editingSlug}
-                  />
-                  <span className="text-secondary" style={{ fontSize: '0.65rem' }}>
-                    User link: <span className="text-warning">/{slug || 'slug'}</span> | Admin link: <span className="text-warning">/{slug || 'slug'}/admin</span>
-                  </span>
-                </div>
-
-                <div className="row g-2">
-                  <div className="col-6">
-                    <label className="form-label text-secondary small fw-bold">SUBSCRIPTION PRICE (₹)</label>
-                    <input 
-                      type="number" 
-                      className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                      style={{ borderRadius: '8px' }} 
-                      value={subPrice}
-                      onChange={e => setSubPrice(Number(e.target.value) || 0)}
-                      placeholder="99"
-                    />
-                  </div>
-                  <div className="col-6">
-                    <label className="form-label text-secondary small fw-bold">EXPIRY DATE</label>
-                    <input 
-                      type="date" 
-                      className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                      style={{ borderRadius: '8px' }} 
-                      value={subExpiryDate}
-                      onChange={e => setSubExpiryDate(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="form-check form-switch p-0 mt-2 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-10 pb-2">
-                  <div>
-                    <label className="form-check-label text-white fw-bold small d-block">CLOSE SUBSCRIPTION</label>
-                    <span className="text-secondary" style={{ fontSize: '0.7rem' }}>Suspend account immediately</span>
-                  </div>
-                  <input 
-                    className="form-check-input ms-0" 
-                    type="checkbox" 
-                    checked={subClosed}
-                    onChange={e => setSubClosed(e.target.checked)}
-                    style={{ transform: 'scale(1.2)', cursor: 'pointer' }}
-                  />
-                </div>
-
-                <div className="form-check form-switch p-0 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-10 pb-2">
-                  <div>
-                    <label className="form-check-label text-white fw-bold small d-block">SHOW NOTICE MESSAGE</label>
-                    <span className="text-secondary" style={{ fontSize: '0.7rem' }}>Display a message to tenant admins</span>
-                  </div>
-                  <input 
-                    className="form-check-input ms-0" 
-                    type="checkbox" 
-                    checked={showSubMessage}
-                    onChange={e => setShowSubMessage(e.target.checked)}
-                    style={{ transform: 'scale(1.2)', cursor: 'pointer' }}
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label text-secondary small fw-bold">NOTICE MESSAGE CONTENT</label>
-                  <textarea 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    rows={2}
-                    style={{ borderRadius: '8px' }} 
-                    value={subMessage}
-                    onChange={e => setSubMessage(e.target.value)}
-                    placeholder="e.g. Your subscription is expiring soon. Contact Matrix Support."
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label text-secondary small fw-bold">UNLOCKED MENUS ON EXPIRY</label>
-                  <div className="row g-2 p-2 bg-dark bg-opacity-25 border border-secondary border-opacity-10 text-start" style={{ maxHeight: '180px', overflowY: 'auto', borderRadius: '8px' }}>
-                    {adminTabsList.map(tab => {
-                      const isChecked = unlockedTabs.includes(tab.id);
-                      return (
-                        <div key={tab.id} className="col-6">
-                          <div className="form-check text-start">
-                            <input 
-                              className="form-check-input" 
-                              type="checkbox" 
-                              id={`tab-check-${tab.id}`}
-                              checked={isChecked}
-                              onChange={() => {
-                                if (isChecked) {
-                                  setUnlockedTabs(unlockedTabs.filter(x => x !== tab.id));
-                                } else {
-                                  setUnlockedTabs([...unlockedTabs, tab.id]);
-                                }
-                              }}
-                              style={{ cursor: 'pointer' }}
-                            />
-                            <label className="form-check-label text-secondary small" htmlFor={`tab-check-${tab.id}`} style={{ cursor: 'pointer', userSelect: 'none', fontSize: '0.72rem' }}>
-                              {tab.label}
-                            </label>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="d-flex gap-2 mt-2">
-                  {editingSlug && (
-                    <button 
-                      type="button" 
-                      className="btn btn-outline-secondary w-50"
-                      onClick={() => {
-                        setEditingSlug(null);
-                        setName('');
-                        setSlug('');
-                        setSubExpiryDate('');
-                        setSubPrice(0);
-                        setSubClosed(false);
-                        setShowSubMessage(false);
-                        setSubMessage('');
-                        setFormError('');
-                        setFormSuccess('');
-                        setUnlockedTabs([
-                          'withdrawals', 'deposits', 'notifications', 'earningZone', 'users', 'settings'
-                        ]);
-                      }}
-                      style={{ borderRadius: '8px' }}
-                    >
-                      Cancel
-                    </button>
-                  )}
-                  <button 
-                    type="submit" 
-                    className="btn btn-warning flex-grow-1 fw-bold"
-                    style={{ borderRadius: '8px', color: '#000' }}
-                  >
-                    {editingSlug ? 'Save Changes' : 'Register Account'}
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {/* Global Support Settings */}
-            <div className="card p-4 border border-secondary border-opacity-10 mt-4 text-start" style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '16px' }}>
-              <h4 className="fw-bold text-white mb-3">
-                <i className="bi bi-telephone-fill text-warning me-2"></i>Global Support Settings
-              </h4>
-              <div className="d-flex flex-column gap-3">
-                <div>
-                  <label className="form-label text-secondary small fw-bold">WHATSAPP NUMBER</label>
-                  <input 
-                    type="text" 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    value={supportWhatsapp} 
-                    onChange={e => setSupportWhatsapp(e.target.value)} 
-                    placeholder="e.g. +91 9876543210" 
-                  />
-                </div>
-                <div>
-                  <label className="form-label text-secondary small fw-bold">MOBILE NUMBER</label>
-                  <input 
-                    type="text" 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    value={supportMobile} 
-                    onChange={e => setSupportMobile(e.target.value)} 
-                    placeholder="e.g. +91 98765 43210" 
-                  />
-                </div>
-                <div>
-                  <label className="form-label text-secondary small fw-bold">EMAIL ID</label>
-                  <input 
-                    type="email" 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    value={supportEmail} 
-                    onChange={e => setSupportEmail(e.target.value)} 
-                    placeholder="e.g. support@esportsapp.com" 
-                  />
-                </div>
-                <div>
-                  <label className="form-label text-secondary small fw-bold">INSTAGRAM USERNAME</label>
-                  <input 
-                    type="text" 
-                    className="form-control bg-dark border-secondary border-opacity-25 text-white" 
-                    value={supportInstagram} 
-                    onChange={e => setSupportInstagram(e.target.value)} 
-                    placeholder="e.g. esports_support" 
-                  />
-                </div>
-                <button onClick={handleSaveSupportSettings} className="btn btn-warning w-100 fw-bold mt-2" style={{ color: '#000', borderRadius: '8px' }}>
-                  Save Support Settings
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* List of Organisations */}
-          <div className="col-12 col-lg-7">
-            <div className="card p-4 border border-secondary border-opacity-10 h-100" style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '16px' }}>
-              <h4 className="fw-bold text-white mb-3 d-flex justify-content-between align-items-center">
-                <span>Registered Organisations</span>
-                <span className="badge bg-secondary fs-6">{organisations.length} Total</span>
-              </h4>
-
-              {loading ? (
-                <div className="text-center py-5">
-                  <div className="spinner-border text-warning" role="status"></div>
-                </div>
-              ) : organisations.length > 0 ? (
-                <div className="d-flex flex-column gap-3 overflow-y-auto" style={{ maxHeight: '600px' }}>
-                  {legacyDataExists && (
-                    <div className="p-3 bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-3 text-warning text-start mb-2" style={{ fontSize: '0.85rem' }}>
-                      <h5 className="fw-bold mb-1"><i className="bi bi-exclamation-triangle-fill"></i> Legacy Root-Level Data Detected</h5>
-                      <p className="m-0 text-secondary" style={{ fontSize: '0.78rem' }}>
-                        You have database data stored at the root level from your previous single-tenant version. 
-                        You can migrate all of it directly to one of the organizations below by clicking its <strong>Migrate Legacy Data</strong> button.
-                      </p>
-                    </div>
-                  )}
-                  {organisations.map(org => {
-                    const daysLeft = Math.ceil((org.subExpiry - Date.now()) / (1000 * 60 * 60 * 24));
-                    const isExpired = daysLeft <= 0;
-                    const isClosed = org.subClosed;
-                    
-                    let statusLabel = 'Active';
-                    let statusColor = '#4ADE80';
-                    if (isClosed) {
-                      statusLabel = 'Closed';
-                      statusColor = '#EF4444';
-                    } else if (isExpired) {
-                      statusLabel = 'Expired';
-                      statusColor = '#F59E0B';
-                    }
-
-                    return (
-                      <div 
-                        key={org.slug} 
-                        className="p-3 border border-secondary border-opacity-10 d-flex flex-column gap-2"
-                        style={{ background: 'rgba(255,255,255,0.015)', borderRadius: '12px' }}
-                      >
-                        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                          <div>
-                            <strong className="text-white fs-5">{org.name}</strong>
-                            <span className="text-secondary small d-block mt-0.5">
-                              Slug: <span className="text-warning">/{org.slug}</span>
-                            </span>
-                          </div>
-
-                          <span 
-                            className="badge py-1.5 px-3 rounded-pill text-black small fw-bold" 
-                            style={{ backgroundColor: statusColor }}
-                          >
-                            {statusLabel}
-                          </span>
-                        </div>
-
-                        <div className="row g-2 text-secondary small py-1 border-top border-bottom border-secondary border-opacity-10 mt-1">
-                          <div className="col-6 col-md-3">
-                            <span className="d-block text-secondary" style={{ fontSize: '0.65rem' }}>PRICE (INR)</span>
-                            <strong className="text-white">₹{org.subPrice || 0}</strong>
-                          </div>
-                          <div className="col-6 col-md-4">
-                            <span className="d-block text-secondary" style={{ fontSize: '0.65rem' }}>EXPIRATION DATE</span>
-                            <strong className="text-white">{new Date(org.subExpiry).toLocaleDateString()}</strong>
-                          </div>
-                          <div className="col-12 col-md-5">
-                            <span className="d-block text-secondary" style={{ fontSize: '0.65rem' }}>TIME REMAINING</span>
-                            <strong className={daysLeft <= 3 ? 'text-danger' : daysLeft <= 7 ? 'text-warning' : 'text-success'}>
-                              {isClosed ? 'Suspended' : isExpired ? 'Expired' : `${daysLeft} days remaining`}
-                            </strong>
-                          </div>
-                        </div>
-
-                        {org.showSubMessage && org.subMessage && (
-                          <div className="p-2 bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-3 text-warning text-start" style={{ fontSize: '0.72rem' }}>
-                            <i className="bi bi-info-circle-fill me-1"></i> Admin Notification: "{org.subMessage}"
-                          </div>
-                        )}
-
-                        <div className="mt-1 p-2 bg-black bg-opacity-30 rounded-3 border border-secondary border-opacity-10 d-flex align-items-center justify-content-between">
-                          <div className="text-start">
-                            <span className="text-secondary small d-block" style={{ fontSize: '0.62rem' }}>INITIALIZATION CODE</span>
-                            <strong className="text-warning font-monospace" style={{ fontSize: '0.85rem' }}>{org.initCode || 'N/A'}</strong>
-                          </div>
-                          {org.initCode && (
-                            <button 
-                              className="btn btn-sm btn-outline-warning py-0.5 px-2 border-0 bg-transparent text-secondary hover-text-white"
-                              style={{ fontSize: '0.7rem' }}
-                              onClick={() => { navigator.clipboard.writeText(org.initCode || ''); alert('Setup code copied!'); }}
-                            >
-                              <i className="bi bi-clipboard"></i> Copy
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
-                          <div className="d-flex gap-1.5">
-                            <a 
-                              href={`/${org.slug}`} 
-                              target="_blank" 
-                              rel="noopener noreferrer" 
-                              className="btn btn-outline-info btn-xs py-1 px-2.5" 
-                              style={{ fontSize: '0.72rem', borderRadius: '6px' }}
-                            >
-                              User Panel <i className="bi bi-box-arrow-up-right" style={{ fontSize: '0.65rem' }}></i>
-                            </a>
-                            <a 
-                              href={`/${org.slug}/admin`} 
-                              target="_blank" 
-                              rel="noopener noreferrer" 
-                              className="btn btn-outline-warning btn-xs py-1 px-2.5 ms-2" 
-                              style={{ fontSize: '0.72rem', borderRadius: '6px' }}
-                            >
-                              Admin Panel <i className="bi bi-box-arrow-up-right" style={{ fontSize: '0.65rem' }}></i>
-                            </a>
-                            {legacyDataExists && (
-                              <button 
-                                onClick={() => handleMigrateLegacy(org.slug)}
-                                className="btn btn-outline-danger btn-xs py-1 px-2.5 ms-2 fw-bold"
-                                style={{ fontSize: '0.72rem', borderRadius: '6px' }}
+                      <div className="flex max-h-[460px] flex-col gap-2 overflow-y-auto">
+                        {chatOrgs.length === 0 ? (
+                          <p className="py-8 text-center text-xs text-muted">
+                            No active support chats yet.
+                          </p>
+                        ) : (
+                          chatOrgs.map((org) => {
+                            const selected = selectedChatOrg === org.slug;
+                            return (
+                              <Button
+                                key={org.slug}
+                                variant={selected ? 'secondary' : 'ghost'}
+                                fullWidth
+                                className="h-auto flex-col items-start gap-0.5 px-3 py-2.5 text-left"
+                                onPress={() => setSelectedChatOrg(org.slug)}
                               >
-                                <i className="bi bi-database-fill-up"></i> Migrate Legacy Data
-                              </button>
+                                <span className="truncate text-sm font-semibold text-foreground">
+                                  {org.name}
+                                </span>
+                                <span className="truncate text-xs text-muted">/{org.slug}</span>
+                              </Button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Active Thread Window */}
+                    <div className="flex flex-col p-4 md:col-span-8">
+                      {selectedChatOrg ? (
+                        <div className="flex h-full flex-col gap-3">
+                          <div className="flex items-center justify-between border-b border-separator pb-2.5">
+                            <div className="text-sm font-semibold text-warning">
+                              Chatting with{' '}
+                              {organisations.find((o) => o.slug === selectedChatOrg)?.name ||
+                                selectedChatOrg}
+                            </div>
+                            <Chip size="sm" variant="soft">
+                              /{selectedChatOrg}
+                            </Chip>
+                          </div>
+
+                          <div className="flex h-80 flex-col gap-2 overflow-y-auto rounded-2xl bg-surface-secondary p-3.5">
+                            {chatMessages.length === 0 ? (
+                              <p className="my-auto text-center text-xs text-muted">
+                                Start the conversation...
+                              </p>
+                            ) : (
+                              chatMessages.map((msg, i) => (
+                                <div
+                                  key={i}
+                                  className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm ${
+                                    msg.sender === 'host'
+                                      ? 'self-end bg-accent text-accent-foreground'
+                                      : 'self-start bg-default text-foreground'
+                                  }`}
+                                >
+                                  <p className="m-0 whitespace-pre-wrap">{msg.message}</p>
+                                  <span className="mt-1 block text-right text-[10px] opacity-70">
+                                    {msg.timestamp
+                                      ? new Date(msg.timestamp).toLocaleTimeString([], {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                        })
+                                      : ''}
+                                  </span>
+                                </div>
+                              ))
                             )}
                           </div>
 
-                          <div className="d-flex gap-2">
-                            <button 
-                              onClick={() => handleEditSelect(org)} 
-                              className="btn btn-warning py-1 px-2.5 text-black" 
-                              style={{ fontSize: '0.72rem', borderRadius: '6px', fontWeight: 'bold' }}
-                            >
-                              <i className="bi bi-pencil-square"></i> Edit
-                            </button>
-                            <button 
-                              onClick={() => handleDelete(org.slug)} 
-                              className="btn btn-danger py-1 px-2.5" 
-                              style={{ fontSize: '0.72rem', borderRadius: '6px' }}
-                            >
-                              <i className="bi bi-trash3-fill"></i> Delete
-                            </button>
-                          </div>
+                          <form onSubmit={handleSendReply} className="flex items-center gap-2">
+                            <div className="flex-1">
+                              <Input
+                                variant="secondary"
+                                placeholder="Type a message..."
+                                value={replyText}
+                                onChange={(e) => setReplyText(e.target.value)}
+                              />
+                            </div>
+                            <Button type="submit" variant="primary">
+                              <Send className="size-4" />
+                              Send
+                            </Button>
+                          </form>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-5 text-secondary">
-                  <i className="bi bi-emoji-neutral-fill text-muted mb-2" style={{ fontSize: '2.5rem' }}></i>
-                  <p className="m-0">No organisations registered yet.</p>
-                  <p className="small text-muted">Use the builder form on the left to add your first tenant.</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-        </div>
-
-        {/* Support Chats Inbox */}
-        <div className="card p-4 border border-secondary border-opacity-10 mt-4 text-start" style={{ background: 'rgba(255,255,255,0.01)', borderRadius: '16px' }}>
-          <h4 className="fw-bold text-white mb-3">
-            <i className="bi bi-chat-dots-fill text-warning me-2"></i>Support Chats Inbox
-          </h4>
-          <div className="row g-3">
-            {/* Active Chats List */}
-            <div className="col-12 col-md-4 border-end border-secondary border-opacity-10 pe-3">
-              <div className="d-flex flex-column gap-2" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                {chatOrgs.length === 0 ? (
-                  <p className="text-secondary small text-center py-3">No active chats.</p>
-                ) : (
-                  chatOrgs.map(org => (
-                    <div 
-                      key={org.slug} 
-                      onClick={() => setSelectedChatOrg(org.slug)}
-                      className="p-3 rounded transition-all cursor-pointer border"
-                      style={{
-                        background: selectedChatOrg === org.slug ? 'rgba(250,204,21,0.08)' : 'rgba(255,255,255,0.02)',
-                        borderColor: selectedChatOrg === org.slug ? '#FACC15' : 'rgba(255,255,255,0.05)',
-                        borderRadius: '8px'
-                      }}
-                    >
-                      <strong className="text-white d-block small">{org.name}</strong>
-                      <span className="text-secondary" style={{ fontSize: '0.72rem' }}>/{org.slug}</span>
+                      ) : (
+                        <div className="flex min-h-[360px] items-center justify-center text-sm text-muted">
+                          Select an organisation thread to view messages.
+                        </div>
+                      )}
                     </div>
-                  ))
-                )}
-              </div>
+                  </div>
+                </Card.Content>
+              </Card>
             </div>
-            {/* Chat Window */}
-            <div className="col-12 col-md-8 ps-md-3 d-flex flex-column">
-              {selectedChatOrg ? (
-                <div className="d-flex flex-column h-100">
-                  <div className="border-bottom border-secondary border-opacity-10 pb-2 mb-2">
-                    <h6 className="text-warning m-0">Chatting with {organisations.find(o => o.slug === selectedChatOrg)?.name || selectedChatOrg}</h6>
-                  </div>
-                  {/* Message display */}
-                  <div className="p-3 bg-dark bg-opacity-50 rounded mb-2 d-flex flex-column gap-2" style={{ height: '280px', overflowY: 'auto' }}>
-                    {chatMessages.length === 0 ? (
-                      <p className="text-secondary small text-center my-auto">Start the conversation...</p>
-                    ) : (
-                      chatMessages.map((msg, i) => (
-                        <div 
-                          key={i} 
-                          className={`p-2 rounded ${msg.sender === 'host' ? 'align-self-end text-end bg-warning text-dark' : 'align-self-start bg-secondary text-white'}`}
-                          style={{ maxWidth: '80%', fontSize: '0.85rem', borderRadius: '8px' }}
-                        >
-                          <p className="m-0 text-start">{msg.message}</p>
-                          <span className="small opacity-50 d-block mt-1 text-end" style={{ fontSize: '0.65rem' }}>
-                            {msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  {/* Message Input */}
-                  <div className="d-flex gap-2">
-                    <input 
-                      type="text" 
-                      className="form-control bg-dark border-secondary text-white py-2" 
-                      placeholder="Type message..." 
-                      value={replyText}
-                      onChange={e => setReplyText(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleSendReply()}
-                      style={{ borderRadius: '8px' }}
-                    />
-                    <button onClick={handleSendReply} className="btn btn-warning text-dark fw-bold px-4" style={{ borderRadius: '8px' }}>
-                      Send
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="d-flex align-items-center justify-content-center text-secondary small flex-grow-1" style={{ minHeight: '300px' }}>
-                  Select an organization chat to view messages
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        </>
-        )}
+          )}
+        </main>
       </div>
     </div>
   );

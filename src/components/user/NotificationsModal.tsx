@@ -13,6 +13,7 @@ interface NotificationItem {
   message: string;
   timestamp: number;
   imageUrl?: string;
+  sentByMaster?: boolean;
 }
 
 const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
@@ -338,7 +339,8 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
                               letterSpacing: '0.02em',
                             }}
                           >
-                            <i className="bi bi-megaphone-fill me-1"></i>Official Announcement
+                            <i className="bi bi-megaphone-fill me-1"></i>
+                            {notif.sentByMaster ? 'Platform Broadcast' : 'Official Announcement'}
                           </span>
                         </div>
                       )}

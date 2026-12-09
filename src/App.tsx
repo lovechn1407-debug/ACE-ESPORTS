@@ -40,8 +40,19 @@ const Marquee = 'marquee' as any;
 
 // App Layout for Players
 const PlayerApp: React.FC = () => {
+  const { org } = useParams<{ org: string }>();
   const { currentUser, loading, isAdmin, userProfile } = useAuth();
   const { settings, loading: settingsLoading } = useSettings();
+  const [masterMaintenance, setMasterMaintenance] = useState<{
+    enabled?: boolean;
+    title?: string;
+    description?: string;
+    eta?: string;
+  } | null>(null);
+  const [masterMarquee, setMasterMarquee] = useState<{
+    enabled?: boolean;
+    text?: string;
+  } | null>(null);
 
   // Selected navigation view: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'
   const [activeView, setActiveView] = useState<'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'>('home');
@@ -190,6 +201,22 @@ const PlayerApp: React.FC = () => {
     }
   }, [settings]);
 
+  useEffect(() => {
+    const targetOrg = org || 'default';
+    const orgNodeRef = ref(db, `organisations/${targetOrg}`);
+    const unsubscribe = onValue(orgNodeRef, (snap) => {
+      if (snap.exists()) {
+        const val = snap.val();
+        setMasterMaintenance(val?.masterMaintenance || null);
+        setMasterMarquee(val?.masterMarquee || null);
+      } else {
+        setMasterMaintenance(null);
+        setMasterMarquee(null);
+      }
+    });
+    return () => unsubscribe();
+  }, [org]);
+
   if (loading || settingsLoading) {
     return <Loader fullPage />;
   }
@@ -253,6 +280,109 @@ const PlayerApp: React.FC = () => {
           >
             <i className="bi bi-download"></i> Update Now
           </a>
+        </div>
+      </div>
+    );
+  }
+
+  // Master Custom Maintenance Lock (Org users blocked; Master admin/verified org admin bypasses for debugging)
+  if (masterMaintenance?.enabled && (!currentUser || !isAdmin)) {
+    const customTitle = masterMaintenance.title?.trim() || 'Scheduled Maintenance';
+    const customDesc =
+      masterMaintenance.description?.trim() ||
+      "We're performing platform upgrades to serve you better. Please hang tight — we'll be back shortly!";
+    const customEta = masterMaintenance.eta?.trim();
+
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background:
+            'radial-gradient(ellipse 80% 45% at 50% 0%, rgba(250, 204, 21, 0.1) 0%, transparent 65%), #090E1A',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px',
+          fontFamily: 'inherit',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '420px',
+            textAlign: 'center',
+            background: 'linear-gradient(180deg, rgba(19, 27, 46, 0.92) 0%, rgba(11, 17, 32, 0.96) 100%)',
+            borderRadius: '20px',
+            padding: '32px 24px',
+            boxShadow: '0 24px 56px rgba(0, 0, 0, 0.6)',
+          }}
+        >
+          <div style={{ position: 'relative', display: 'inline-block', marginBottom: '22px' }}>
+            <div
+              style={{
+                width: '84px',
+                height: '84px',
+                borderRadius: '22px',
+                background: 'rgba(250, 204, 21, 0.12)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto',
+                boxShadow: '0 0 36px rgba(250, 204, 21, 0.16)',
+              }}
+            >
+              <i className="bi bi-wrench-adjustable-circle-fill" style={{ fontSize: '2.4rem', color: '#FACC15' }}></i>
+            </div>
+          </div>
+
+          <h1
+            style={{
+              fontSize: '1.45rem',
+              fontWeight: 800,
+              color: '#F8FAFC',
+              marginBottom: '10px',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {customTitle}
+          </h1>
+
+          <p
+            style={{
+              color: '#CBD5E1',
+              fontSize: '0.88rem',
+              lineHeight: 1.65,
+              marginBottom: customEta ? '16px' : '24px',
+              whiteSpace: 'pre-wrap',
+            }}
+          >
+            {customDesc}
+          </p>
+
+          {customEta && (
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '999px',
+                background: 'rgba(250, 204, 21, 0.14)',
+                color: '#FDE047',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                marginBottom: '22px',
+              }}
+            >
+              <i className="bi bi-clock-history"></i>
+              <span>{customEta}</span>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#64748B', fontSize: '0.76rem' }}>
+            <div className="spinner-border spinner-border-sm text-warning" role="status" style={{ width: '13px', height: '13px', borderWidth: '2px' }}></div>
+            <span>Will resume automatically once maintenance finishes...</span>
+          </div>
         </div>
       </div>
     );
@@ -561,9 +691,12 @@ const PlayerApp: React.FC = () => {
 
   return (
     <div className="app-container d-flex flex-column" style={{ minHeight: '100vh' }}>
-      {settings.maintenanceMode && isAdmin && (
+      {(settings.maintenanceMode || masterMaintenance?.enabled) && isAdmin && (
         <div style={{ background: '#dc2626', color: '#ffffff', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 'bold', textAlign: 'center', zIndex: 1060 }}>
-          <i className="bi bi-shield-fill-exclamation me-1"></i> Maintenance Mode is LIVE (Normal users are currently blocked)
+          <i className="bi bi-shield-fill-exclamation me-1"></i>{' '}
+          {masterMaintenance?.enabled
+            ? 'Master Custom Maintenance Mode is LIVE (Org users are currently blocked)'
+            : 'Maintenance Mode is LIVE (Normal users are currently blocked)'}
         </div>
       )}
       <Header 
@@ -679,29 +812,41 @@ const PlayerApp: React.FC = () => {
         style={activeView === 'home' ? { paddingTop: 0 } : isBlocked ? { paddingTop: '12px' } : undefined}
       >
         {/* Flush Global Announcement Marquee Sticking Directly Above Promo Banner */}
-        {settings.announcementText && activeView === 'home' && (
-          <div
-            role="alert"
-            style={{
-              margin: '0 -15px',
-              width: 'calc(100% + 30px)',
-              background: 'linear-gradient(90deg, #FACC15 0%, #FBBF24 50%, #F59E0B 100%)',
-              color: '#0F172A',
-              padding: '7px 14px',
-              fontSize: '0.78rem',
-              borderRadius: 0,
-              border: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <i className="bi bi-megaphone-fill text-dark shrink-0 animate-pulse"></i>
-            <Marquee className="text-dark fw-semibold m-0" scrollamount="4">
-              {settings.announcementText}
-            </Marquee>
-          </div>
-        )}
+        {(() => {
+          const masterText = masterMarquee?.enabled ? masterMarquee.text?.trim() || '' : '';
+          const orgText = settings.announcementText?.trim() || '';
+          if (activeView !== 'home' || (!masterText && !orgText)) return null;
+          return (
+            <div
+              role="alert"
+              style={{
+                margin: '0 -15px',
+                width: 'calc(100% + 30px)',
+                background: 'linear-gradient(90deg, #FACC15 0%, #FBBF24 50%, #F59E0B 100%)',
+                color: '#0F172A',
+                padding: '7px 14px',
+                fontSize: '0.78rem',
+                borderRadius: 0,
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <i className="bi bi-megaphone-fill text-dark shrink-0 animate-pulse"></i>
+              <Marquee className="text-dark fw-semibold m-0" scrollamount="4">
+                {masterText ? (
+                  <>
+                    <strong style={{ fontWeight: 800 }}>{masterText}</strong>
+                    {orgText ? `   \u2022   ${orgText}` : ''}
+                  </>
+                ) : (
+                  orgText
+                )}
+              </Marquee>
+            </div>
+          );
+        })()}
 
         {activeView === 'home' && (
           <Home 
@@ -1304,7 +1449,8 @@ const TenantGuard: React.FC<TenantGuardProps> = ({ children, isAdminView }) => {
   }, []);
 
   useEffect(() => {
-    if (!org) {
+    if (!org || org === 'supportSettings') {
+      setOrgDetails(null);
       setLoading(false);
       return;
     }
