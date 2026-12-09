@@ -34,7 +34,6 @@ import {
   ListChecks,
   Lock,
   LogOut,
-  Megaphone,
   Menu,
   MessageSquare,
   Palette,
@@ -736,15 +735,16 @@ const AdminLayoutInner: React.FC = () => {
               </Button>
             )}
 
-            {/* Master Broadcasts / Notices */}
+            {/* Admin Panel Notification Bell Icon (Host / Master Notifications) */}
             <Button
               size="sm"
               variant="secondary"
-              className="gap-1.5"
+              isIconOnly={masterUnreadCount === 0}
+              className="relative gap-1.5"
               onPress={masterMsgsModal.open}
+              aria-label="Admin notifications"
             >
-              <Megaphone className="size-3.5 text-warning" />
-              <span className="hidden sm:inline">Notices</span>
+              <Bell className="size-4 text-warning" />
               {masterUnreadCount > 0 && (
                 <Chip size="sm" variant="primary" color="danger">
                   {masterUnreadCount}
@@ -831,7 +831,7 @@ const AdminLayoutInner: React.FC = () => {
         </main>
       </div>
 
-      {/* Host Support Chat Modal */}
+      {/* Master Admin Notifications Modal */}
       <Modal isOpen={showMasterMsgsModal} onOpenChange={(open) => !open && masterMsgsModal.close()}>
         <Modal.Backdrop>
           <Modal.Container size="md" scroll="inside">
@@ -839,14 +839,14 @@ const AdminLayoutInner: React.FC = () => {
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading className="flex items-center gap-2">
-                  <Megaphone className="size-4 text-warning" />
-                  Host Broadcasts &amp; Notices
+                  <Bell className="size-4 text-warning" />
+                  Notifications
                 </Modal.Heading>
               </Modal.Header>
               <Modal.Body className="flex flex-col gap-3">
                 {masterMessages.length === 0 ? (
                   <p className="py-8 text-center text-xs text-muted">
-                    No broadcast notices from host administrator yet.
+                    No notifications from host administrator yet.
                   </p>
                 ) : (
                   masterMessages.map((m) => (
@@ -855,7 +855,7 @@ const AdminLayoutInner: React.FC = () => {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold text-foreground">
-                              {m.title || 'Host Announcement'}
+                              {m.title || 'Host Notification'}
                             </span>
                             {m.priority && (
                               <Chip
@@ -880,6 +880,10 @@ const AdminLayoutInner: React.FC = () => {
                         <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground/90">
                           {m.message}
                         </p>
+                        <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted">
+                          <Lock className="size-3 text-warning" />
+                          <span>Sent by Master Host</span>
+                        </div>
                       </Card.Content>
                     </Card>
                   ))

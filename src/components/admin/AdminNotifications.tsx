@@ -15,7 +15,7 @@ import {
   TextArea,
   TextField,
 } from '@heroui/react';
-import { Bell, Globe, History, Send, Trash2, Upload, UserCheck, X } from 'lucide-react';
+import { Bell, Globe, History, Lock, Send, Trash2, Upload, UserCheck, X } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 
@@ -203,6 +203,14 @@ const AdminNotifications: React.FC = () => {
 
   const handleDeleteBroadcast = async (id: string) => {
     if (!canSendGlobal) return;
+    const target = history.find((item) => item.id === id);
+    if (target?.sentByMaster) {
+      setFeedback({
+        status: 'danger',
+        text: 'Notifications sent by Master Host are locked and cannot be deleted by admins.',
+      });
+      return;
+    }
     if (!confirm('Remove this broadcast notification from history?')) return;
     try {
       await remove(ref(db, `notifications/${id}`));
@@ -559,7 +567,12 @@ const AdminNotifications: React.FC = () => {
                             </Table.Cell>
                             {canSendGlobal && (
                               <Table.Cell className="text-right">
-                                {!h.sentByMaster && (
+                                {h.sentByMaster ? (
+                                  <Chip size="sm" variant="soft" color="default">
+                                    <Lock size={11} className="mr-1 text-warning" />
+                                    Locked
+                                  </Chip>
+                                ) : (
                                   <Button
                                     isIconOnly
                                     size="sm"
