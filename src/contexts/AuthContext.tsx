@@ -49,7 +49,9 @@ interface AuthContextProps {
   currentUser: User | null;
   userProfile: UserProfile | null;
   isAdmin: boolean;
+  emailVerified: boolean;
   loading: boolean;
+  refreshUser: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -58,13 +60,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [emailVerified, setEmailVerified] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+
+  const refreshUser = async (): Promise<boolean> => {
+    if (!auth.currentUser) {
+      setEmailVerified(false);
+      return false;
+    }
+    try {
+      await auth.currentUser.reload();
+      const verified = Boolean(auth.currentUser.emailVerified);
+      setCurrentUser(auth.currentUser);
+      setEmailVerified(verified);
+      return verified;
+    } catch (err) {
+      console.error('Failed to reload Firebase user:', err);
+      return Boolean(auth.currentUser?.emailVerified);
+    }
+  };
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      setEmailVerified(Boolean(user?.emailVerified));
 
       if (unsubscribeProfile) {
         unsubscribeProfile();
@@ -165,6 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setUserProfile(null);
         setIsAdmin(false);
+        setEmailVerified(false);
       }
       setLoading(false);
     });
@@ -176,7 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ currentUser, userProfile, isAdmin, loading }}>
+    <AuthContext.Provider value={{ currentUser, userProfile, isAdmin, emailVerified, loading, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

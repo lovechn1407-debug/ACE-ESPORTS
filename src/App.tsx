@@ -44,7 +44,7 @@ const Marquee = 'marquee' as any;
 // App Layout for Players
 const PlayerApp: React.FC = () => {
   const { org } = useParams<{ org: string }>();
-  const { currentUser, loading, isAdmin, userProfile } = useAuth();
+  const { currentUser, loading, isAdmin, userProfile, emailVerified } = useAuth();
   const { settings, loading: settingsLoading } = useSettings();
   const [masterMaintenance, setMasterMaintenance] = useState<{
     enabled?: boolean;
@@ -318,6 +318,19 @@ const PlayerApp: React.FC = () => {
     return (
       <>
         <Auth />
+        <UserDialogModal />
+      </>
+    );
+  }
+
+  // Require email verification before entering portal for Email/Password users
+  const isPasswordUser = Boolean(
+    currentUser.providerData?.some((p) => p?.providerId === 'password')
+  );
+  if (isPasswordUser && !emailVerified) {
+    return (
+      <>
+        <Auth initialVerificationPending />
         <UserDialogModal />
       </>
     );

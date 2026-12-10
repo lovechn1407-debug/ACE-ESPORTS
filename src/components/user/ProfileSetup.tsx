@@ -28,8 +28,8 @@ const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSetupComplete }) => {
   const [avatars, setAvatars] = useState<string[]>([]);
   
   // Creation state
-  const [username, setUsername] = useState('');
-  const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
+  const [username, setUsername] = useState(() => currentUser?.displayName || '');
+  const [selectedAvatar, setSelectedAvatar] = useState<string | null>(() => currentUser?.photoURL || null);
   const [selectedImportOrg, setSelectedImportOrg] = useState<string>('');
 
   const [loading, setLoading] = useState(false);
