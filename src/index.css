@@ -42,6 +42,8 @@
   --link-color: #9CA3AF;
   --link-hover-color: #E5E7EB;
   --placeholder-bg: rgba(100, 116, 139, 0.15);
+  --header-height: clamp(52px, 13.5vw, 60px);
+  --page-pad: clamp(12px, 3.5vw, 15px);
 }
 
 * {
@@ -51,7 +53,7 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: clamp(12.2px, 3.35vw, 15.5px);
   scroll-behavior: smooth;
 }
 
@@ -59,8 +61,8 @@ body {
   font-family: 'Poppins', sans-serif;
   background-color: var(--primary-bg);
   color: var(--text-primary);
-  padding-top: 60px;
-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  padding-top: var(--header-height, 60px);
+  padding-bottom: calc(clamp(82px, 21vw, 92px) + env(safe-area-inset-bottom, 0px));
   min-height: 100vh;
   overflow-x: clip;
   overscroll-behavior-y: contain;
@@ -83,7 +85,7 @@ a:hover {
 
 /* Layout Content Wrapper */
 .main-content {
-  padding: 15px;
+  padding: var(--page-pad, 15px);
   min-height: calc(100vh - 145px);
 }
 
@@ -418,13 +420,13 @@ body.theme-card-glow .tournament-card {
   top: 0;
   left: 0;
   width: 100%;
-  height: 60px;
+  height: var(--header-height, 60px);
   background-color: var(--header-bg, var(--secondary-bg));
   color: var(--header-text, var(--text-primary));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px 0 0;
+  padding: 0 clamp(10px, 3vw, 16px) 0 0;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
   z-index: 1030;
   border-bottom: 1px solid var(--header-border, var(--border-color));
@@ -446,8 +448,8 @@ body.header-style-gradient .app-header {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 42px;
-  width: 290px;
+  left: calc(var(--header-height, 60px) - 18px);
+  width: min(290px, 72vw);
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
@@ -484,14 +486,14 @@ body.header-style-gradient .app-header {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(8px, 2.4vw, 12px);
   height: 100%;
   min-width: 0;
 }
 
 .header-logo {
-  width: 60px;
-  height: 60px;
+  width: var(--header-height, 60px);
+  height: var(--header-height, 60px);
   border-radius: 0;
   background-color: transparent;
   object-fit: cover;
@@ -510,7 +512,7 @@ body.header-style-gradient .app-header {
 }
 
 .header-brand-name {
-  font-size: 0.92rem;
+  font-size: clamp(0.84rem, 3.2vw, 0.94rem);
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--header-text, var(--text-primary));
@@ -521,7 +523,7 @@ body.header-style-gradient .app-header {
 }
 
 .header-user-name {
-  font-size: 0.72rem;
+  font-size: clamp(0.65rem, 2.35vw, 0.72rem);
   color: var(--text-secondary);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
   margin-top: 2px;
@@ -551,18 +553,18 @@ body.header-style-gradient .app-header {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(7px, 2vw, 12px);
   flex-shrink: 0;
 }
 
 .notification-icon {
-  font-size: 1.15rem;
+  font-size: clamp(0.95rem, 3.6vw, 1.15rem);
   color: var(--header-text, var(--text-primary));
   position: relative;
   background: color-mix(in srgb, var(--header-text, #fff) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--header-border, var(--border-color)) 75%, transparent);
-  width: 36px;
-  height: 36px;
+  width: clamp(32px, 8.2vw, 36px);
+  height: clamp(32px, 8.2vw, 36px);
   border-radius: 9px;
   display: flex;
   align-items: center;
@@ -589,14 +591,14 @@ body.header-style-gradient .app-header {
   background-position: center;
   background-repeat: no-repeat;
   color: #0F172A;
-  padding: 7px 16px;
-  min-height: 36px;
+  padding: clamp(5px, 1.4vw, 7px) clamp(10px, 3vw, 16px);
+  min-height: clamp(32px, 8.2vw, 36px);
   border-radius: 7px;
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.86rem;
+  gap: clamp(4px, 1.4vw, 6px);
+  font-size: clamp(0.76rem, 2.8vw, 0.86rem);
   font-weight: 700;
   border: none;
   box-shadow: none;
@@ -655,20 +657,20 @@ body.header-style-gradient .app-header {
 /* --- Bottom Navigation (Lightly Smoked Transparent Liquid Glass + Scroll Circle) --- */
 .bottom-nav {
   position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom, 12px));
-  left: 14px;
-  right: 14px;
+  bottom: max(clamp(10px, 2.8vw, 12px), env(safe-area-inset-bottom, 10px));
+  left: clamp(10px, 3vw, 14px);
+  right: clamp(10px, 3vw, 14px);
   max-width: 440px;
   width: auto;
   margin: 0 auto;
-  height: 64px;
+  height: clamp(54px, 14vw, 64px);
   border-radius: 999px;
   background: transparent;
   display: flex;
   justify-content: space-around;
   align-items: center;
   z-index: 1020;
-  padding: 5px 8px;
+  padding: 4px clamp(4px, 1.5vw, 8px);
   opacity: 1;
   transition:
     transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
@@ -770,7 +772,7 @@ body.footer-style-gradient .bottom-nav {
   text-decoration: none;
   flex: 1 1 0;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px clamp(2px, 1vw, 6px);
   transition:
     color 0.22s ease,
     background 0.22s ease,
@@ -780,20 +782,20 @@ body.footer-style-gradient .bottom-nav {
   background: transparent;
   cursor: pointer;
   font-size: 0.7rem;
-  height: 50px;
+  height: clamp(44px, 11vw, 50px);
   border-radius: 999px;
   margin: 0 2px;
 }
 
 .nav-item i {
-  font-size: 1.18rem;
+  font-size: clamp(1rem, 4vw, 1.18rem);
   margin-bottom: 3px;
   line-height: 1;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-item span {
-  font-size: 0.64rem;
+  font-size: clamp(0.56rem, 2.2vw, 0.64rem);
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1;
@@ -822,7 +824,7 @@ body.footer-style-gradient .bottom-nav {
 
 .nav-item.nav-item-center {
   position: relative;
-  transform: translateY(-11px);
+  transform: translateY(-9px);
   background: linear-gradient(
     145deg,
     color-mix(in srgb, var(--footer-center-bg, var(--accent-color)) 88%, #FFFFFF) 0%,
@@ -831,19 +833,19 @@ body.footer-style-gradient .bottom-nav {
   );
   color: var(--footer-center-text, var(--primary-bg)) !important;
   border-radius: 50%;
-  width: 52px;
-  height: 52px;
+  width: clamp(44px, 11.5vw, 52px);
+  height: clamp(44px, 11.5vw, 52px);
   border: 1.5px solid rgba(255, 255, 255, 0.36);
   box-shadow:
     inset 0 1.5px 3px rgba(255, 255, 255, 0.5),
     0 0 0 3.5px rgba(5, 8, 14, 0.72),
     0 10px 22px rgba(0, 0, 0, 0.58);
-  flex: 0 0 52px;
+  flex: 0 0 clamp(44px, 11.5vw, 52px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  margin: 0 6px;
+  margin: 0 clamp(3px, 1.2vw, 6px);
 }
 
 .nav-item.nav-item-center.active {
@@ -2244,7 +2246,7 @@ button.profile-clean-row:active {
   text-align: center;
   font-size: 0.9rem;
   position: sticky;
-  top: 60px;
+  top: var(--header-height, 60px);
   z-index: 999;
   border-bottom: 1px solid #a51d1d;
 }
@@ -2489,9 +2491,9 @@ button.profile-clean-row:active {
 /* Outer wrapper stretches edge-to-edge touching left/right/top edges */
 .promo-slider-outer {
   position: relative;
-  margin-left: -15px;
-  margin-right: -15px;
-  width: calc(100% + 30px);
+  margin-left: calc(var(--page-pad, 15px) * -1);
+  margin-right: calc(var(--page-pad, 15px) * -1);
+  width: calc(100% + (var(--page-pad, 15px) * 2));
 }
 
 .promo-slider-wrapper {
@@ -2503,10 +2505,10 @@ button.profile-clean-row:active {
 
 /* Skeleton loading pulse */
 .promo-slider-skeleton {
-  height: 190px;
-  margin-left: -15px;
-  margin-right: -15px;
-  width: calc(100% + 30px);
+  height: clamp(148px, 41vw, 195px);
+  margin-left: calc(var(--page-pad, 15px) * -1);
+  margin-right: calc(var(--page-pad, 15px) * -1);
+  width: calc(100% + (var(--page-pad, 15px) * 2));
   border-radius: 0 !important;
   background: linear-gradient(90deg, var(--secondary-bg) 25%, var(--primary-bg) 50%, var(--secondary-bg) 75%);
   background-size: 200% 100%;
@@ -2522,7 +2524,7 @@ button.profile-clean-row:active {
 .promo-slide-inner {
   position: relative;
   width: 100%;
-  height: 190px;
+  height: clamp(148px, 41vw, 195px);
   border-radius: 0 !important;
   overflow: hidden;
 }
@@ -2530,7 +2532,7 @@ button.profile-clean-row:active {
 /* Slide image */
 .promo-slide-img {
   width: 100%;
-  height: 190px;
+  height: 100%;
   object-fit: cover;
   display: block;
   transition: transform 0.6s ease;
@@ -3700,11 +3702,11 @@ button.profile-clean-row:active {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: clamp(7px, 2vw, 10px);
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.62) 0%, rgba(15, 23, 42, 0.88) 100%);
   border: none !important;
   border-radius: 0;
-  padding: 13px 11px;
+  padding: clamp(10px, 2.6vw, 13px) clamp(8px, 2.4vw, 11px);
   cursor: pointer;
   overflow: hidden;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
@@ -3743,17 +3745,22 @@ button.profile-clean-row:active {
 }
 
 .action-card-header {
-  font-size: 2.2rem;
+  font-size: 2rem;
   line-height: 1;
   margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 46px;
-  height: 46px;
+  width: clamp(34px, 9.2vw, 44px);
+  height: clamp(34px, 9.2vw, 44px);
   border-radius: 0;
   background: transparent !important;
+}
+
+.action-card-header svg {
+  width: 100%;
+  height: 100%;
 }
 
 .action-card-body {
@@ -3762,29 +3769,35 @@ button.profile-clean-row:active {
 }
 
 .action-card-title {
-  font-size: 0.86rem;
+  font-size: clamp(0.75rem, 3.05vw, 0.86rem);
   font-weight: 700;
   margin-bottom: 2px;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .action-card-desc {
-  font-size: 0.67rem;
+  font-size: clamp(0.6rem, 2.3vw, 0.68rem);
   color: var(--text-secondary);
   margin: 0;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .badge-new-neon {
   position: absolute;
-  top: 7px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   background: rgba(168, 85, 247, 0.22);
   color: #c084fc;
   border: none;
-  font-size: 0.56rem;
+  font-size: 0.54rem;
   font-weight: 900;
-  padding: 2px 6px;
+  padding: 1.5px 5px;
   border-radius: 5px;
   letter-spacing: 0.4px;
 }
@@ -3798,7 +3811,7 @@ button.profile-clean-row:active {
 }
 .action-grid-card.border-purple:hover { box-shadow: 0 10px 24px rgba(168, 85, 247, 0.2); }
 .action-grid-card.border-purple .action-card-header { color: #c084fc; }
-.action-grid-card.border-purple .action-card-title { padding-right: 36px; }
+.action-grid-card.border-purple .action-card-title { padding-right: clamp(28px, 7.8vw, 36px); }
 
 .action-grid-card.border-green {
   background:
@@ -3847,7 +3860,7 @@ button.profile-clean-row:active {
 
 .ticket-match-card {
   position: relative;
-  flex: 0 0 310px;
+  flex: 0 0 min(304px, 78vw);
   display: flex;
   flex-direction: column;
   background: linear-gradient(
@@ -4041,7 +4054,8 @@ button.profile-clean-row:active {
 /* Category filter pills */
 .category-filter-pills-row {
   display: flex;
-  gap: 6px;
+  gap: clamp(4px, 1.2vw, 6px);
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -4054,13 +4068,14 @@ button.profile-clean-row:active {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
-  padding: 3px 10px;
-  font-size: 0.72rem;
+  padding: clamp(3px, 0.9vw, 4px) clamp(7px, 2vw, 10px);
+  font-size: clamp(0.64rem, 2.4vw, 0.72rem);
   font-weight: 600;
   border-radius: 20px;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cat-pill:hover {
@@ -4176,8 +4191,8 @@ button.profile-clean-row:active {
 .game-deck-info {
   position: relative;
   z-index: 3;
-  margin-top: -16px;
-  padding: 16px 12px 15px;
+  margin-top: clamp(-16px, -4vw, -12px);
+  padding: clamp(12px, 3vw, 16px) clamp(9px, 2.4vw, 12px) clamp(11px, 2.8vw, 15px);
   background: transparent;
   border-top: none;
   overflow: hidden;
@@ -4185,11 +4200,14 @@ button.profile-clean-row:active {
 
 .game-deck-title {
   display: block;
-  font-size: 0.96rem;
+  font-size: clamp(0.74rem, 2.85vw, 0.92rem);
   font-weight: 700;
   color: #fff;
   margin-bottom: 0;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ============================================

@@ -605,7 +605,7 @@ const PlayerApp: React.FC = () => {
           role="alert"
           style={{
             position: 'sticky',
-            top: '60px',
+            top: 'var(--header-height, 60px)',
             width: '100%',
             background: '#DC2626',
             color: '#FFFFFF',
@@ -674,8 +674,8 @@ const PlayerApp: React.FC = () => {
             <div
               role="alert"
               style={{
-                margin: '0 -15px',
-                width: 'calc(100% + 30px)',
+                margin: '0 calc(var(--page-pad, 15px) * -1)',
+                width: 'calc(100% + (var(--page-pad, 15px) * 2))',
                 background: 'linear-gradient(90deg, #FACC15 0%, #FBBF24 50%, #F59E0B 100%)',
                 color: '#0F172A',
                 padding: '7px 14px',

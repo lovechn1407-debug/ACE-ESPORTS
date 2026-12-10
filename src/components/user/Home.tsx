@@ -250,7 +250,7 @@ const Home: React.FC<HomeProps> = ({
       
       {/* ── Edge-to-Edge Full-Bleed Promotion Swiper Banner ── */}
       {loadingPromos ? (
-        <div className="promo-slider-skeleton mb-4" style={{ height: '150px' }}></div>
+        <div className="promo-slider-skeleton mb-4"></div>
       ) : (
         promotions.length > 0 && (
           <div className="promo-slider-outer mb-4">
@@ -475,8 +475,13 @@ const Home: React.FC<HomeProps> = ({
       )}
 
       {/* ── Games explorer with classification Category Filters ── */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2 className="section-title m-0"><i className="bi bi-grid-fill text-accent me-2"></i>Esport Arenas</h2>
+      <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h2
+          className="section-title m-0"
+          style={{ whiteSpace: 'nowrap', flexShrink: 0, fontSize: 'clamp(0.9rem, 3.6vw, 1.08rem)' }}
+        >
+          <i className="bi bi-grid-fill text-accent me-2"></i>Esport Arenas
+        </h2>
         
         {/* Category Pills Scroller */}
         <div className="category-filter-pills-row">
