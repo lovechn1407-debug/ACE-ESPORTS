@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   GoogleAuthProvider,
@@ -67,8 +67,22 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const formMeasureRef = useRef<HTMLDivElement>(null);
+  const [animatedBodyHeight, setAnimatedBodyHeight] = useState<number | undefined>(undefined);
 
   const isVerificationStep = initialVerificationPending && Boolean(currentUser);
+  const hasMessage = Boolean(message);
+
+  useEffect(() => {
+    const el = formMeasureRef.current;
+    if (!el) return;
+    const syncHeight = () => setAnimatedBodyHeight(el.scrollHeight);
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isLogin, isVerificationStep, hasMessage]);
 
   useEffect(() => {
     if (!org) return;
@@ -536,15 +550,31 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
         }
 
         .auth-segment-track {
+          position: relative;
           display: flex;
-          gap: 4px;
+          gap: 0;
           background: rgba(255, 255, 255, 0.04);
           padding: 4px;
           border-radius: 12px;
           margin-bottom: 18px;
         }
 
+        .auth-segment-slider {
+          position: absolute;
+          top: 4px;
+          left: 4px;
+          width: calc(50% - 4px);
+          height: calc(100% - 8px);
+          border-radius: 9px;
+          background: rgba(250, 204, 21, 0.18);
+          transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+          pointer-events: none;
+          z-index: 0;
+        }
+
         .auth-segment-btn {
+          position: relative;
+          z-index: 1;
           flex: 1;
           border: none;
           border-radius: 9px;
@@ -554,12 +584,32 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
           cursor: pointer;
           background: transparent;
           color: #94A3B8;
-          transition: background 0.18s ease, color 0.18s ease;
+          transition: color 0.22s ease;
         }
 
         .auth-segment-btn.active {
-          background: rgba(250, 204, 21, 0.18);
           color: #FACC15;
+        }
+
+        .auth-height-collapse {
+          overflow: hidden;
+          transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: height;
+        }
+
+        @keyframes authPanelFadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(6px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .auth-panel-swap {
+          animation: authPanelFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .auth-field-label {
@@ -927,8 +977,13 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
             </form>
           ) : (
             <>
-              {/* Segmented Mode Toggle */}
+              {/* Segmented Mode Toggle with gliding pill */}
               <div className="auth-segment-track">
+                <span
+                  className="auth-segment-slider"
+                  aria-hidden="true"
+                  style={{ transform: `translateX(${isLogin ? '0%' : '100%'})` }}
+                />
                 <button
                   type="button"
                   className={`auth-segment-btn ${isLogin ? 'active' : ''}`}
@@ -951,8 +1006,13 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                 </button>
               </div>
 
-              {isLogin ? (
-                <form onSubmit={handleLogin} id="emailLoginForm">
+              <div
+                className="auth-height-collapse"
+                style={{ height: animatedBodyHeight !== undefined ? `${animatedBodyHeight}px` : 'auto' }}
+              >
+                <div ref={formMeasureRef}>
+                  {isLogin ? (
+                    <form key="login-panel" className="auth-panel-swap" onSubmit={handleLogin} id="emailLoginForm">
                   <div style={{ marginBottom: '13px' }}>
                     <label className="auth-field-label">Email Address</label>
                     <div className="auth-input-group">
@@ -1017,7 +1077,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                   </button>
                 </form>
               ) : (
-                <form onSubmit={handleRegister} id="emailSignupForm">
+                <form key="signup-panel" className="auth-panel-swap" onSubmit={handleRegister} id="emailSignupForm">
                   {signupBonus > 0 && (
                     <div
                       style={{
@@ -1123,6 +1183,8 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                   </button>
                 </form>
               )}
+                </div>
+              </div>
 
               <div className="auth-or-divider">or</div>
 
