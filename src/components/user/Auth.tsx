@@ -225,47 +225,119 @@ const Auth: React.FC = () => {
     }
   };
 
+  const logoSrc = orgDetails?.logoUrl || settings?.logoUrl || '';
+  const appTitle = orgDetails?.name || settings?.appName || 'Esports League';
+  const signupBonus = settings.signupBonus ?? 10;
+
   return (
     <div className="auth-page-container">
       <style>{`
         .auth-page-container {
           min-height: 100vh;
           width: 100%;
+          margin-top: calc(var(--header-height, 60px) * -1);
+          margin-bottom: calc(clamp(82px, 21vw, 92px) * -1);
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #0B0F19; /* Solid deep premium dark background */
+          background:
+            radial-gradient(ellipse 85% 45% at 50% 0%, rgba(250, 204, 21, 0.11) 0%, transparent 65%),
+            radial-gradient(circle at 82% 88%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
+            #090E1A;
           position: relative;
-          padding: 2.5rem 1rem;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          padding: 24px 16px;
         }
 
         .auth-glass-card {
-          background: #111827; /* Solid clean slate background */
-          border: 1px solid rgba(255, 255, 255, 0.05); /* Thin elegant border */
-          border-radius: 12px;
+          position: relative;
+          background: linear-gradient(180deg, rgba(19, 27, 46, 0.94) 0%, rgba(11, 17, 32, 0.98) 100%);
+          border: none;
+          border-radius: 20px;
           width: 100%;
-          max-width: 440px;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+          max-width: 400px;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
           overflow: hidden;
           z-index: 10;
         }
 
+        .auth-hero-glow {
+          position: relative;
+          padding: 26px 20px 18px;
+          background: radial-gradient(ellipse 90% 100% at 50% 0%, rgba(250, 204, 21, 0.14) 0%, transparent 72%);
+          text-align: center;
+        }
+
+        .auth-brand-aura {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 14px;
+        }
+
+        .auth-brand-aura-blur {
+          position: absolute;
+          inset: -14px;
+          border-radius: 999px;
+          background: radial-gradient(circle, rgba(250, 204, 21, 0.25) 0%, transparent 70%);
+          filter: blur(14px);
+          pointer-events: none;
+        }
+
         .auth-brand-logo {
-          width: 60px;
-          height: 60px;
-          border-radius: 12px;
+          position: relative;
+          z-index: 1;
+          width: 64px;
+          height: 64px;
+          border-radius: 14px;
           object-fit: cover;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          margin-bottom: 1rem;
+          border: none;
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
         }
 
         .auth-brand-name {
-          font-size: 1.6rem;
-          font-weight: 700;
+          font-size: 1.32rem;
+          font-weight: 800;
           letter-spacing: -0.02em;
-          color: #F9FAFB;
-          margin-bottom: 0.2rem;
+          color: #F8FAFC;
+          margin: 0 0 4px;
+        }
+
+        .auth-segment-track {
+          display: flex;
+          gap: 4px;
+          background: rgba(255, 255, 255, 0.04);
+          padding: 4px;
+          border-radius: 12px;
+          margin-bottom: 18px;
+        }
+
+        .auth-segment-btn {
+          flex: 1;
+          border: none;
+          border-radius: 9px;
+          padding: 8px 10px;
+          font-size: 0.78rem;
+          font-weight: 700;
+          cursor: pointer;
+          background: transparent;
+          color: #94A3B8;
+          transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .auth-segment-btn.active {
+          background: rgba(250, 204, 21, 0.18);
+          color: #FACC15;
+        }
+
+        .auth-field-label {
+          display: block;
+          font-size: 0.68rem;
+          font-weight: 700;
+          color: #94A3B8;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          margin-bottom: 6px;
         }
 
         .auth-input-group {
@@ -276,270 +348,382 @@ const Auth: React.FC = () => {
 
         .auth-input-icon {
           position: absolute;
-          left: 14px;
-          color: #4B5563;
-          font-size: 1rem;
+          left: 13px;
+          color: #64748B;
+          font-size: 0.95rem;
           transition: color 0.2s ease;
           pointer-events: none;
         }
 
         .auth-input-field {
           width: 100%;
-          padding: 11px 16px 11px 42px;
-          background: #1F2937; /* Dark clean input background */
-          border: 1px solid #374151; /* Neutral grey border */
-          border-radius: 8px;
-          color: #F9FAFB;
-          font-size: 0.88rem;
-          transition: all 0.2s ease;
+          padding: 11px 14px 11px 39px;
+          background: rgba(9, 15, 27, 0.85);
+          border: none;
+          border-radius: 11px;
+          color: #F8FAFC;
+          font-size: 0.84rem;
+          transition: box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .auth-input-field::placeholder {
+          color: #475569;
         }
 
         .auth-input-field:focus {
-          border-color: #4F46E5; /* Indigo primary focus accent */
           outline: none;
-          box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+          background: rgba(9, 15, 27, 0.98);
+          box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.5);
         }
 
         .auth-input-field:focus + .auth-input-icon {
-          color: #6366F1;
+          color: #FACC15;
         }
 
         .auth-password-toggle {
           position: absolute;
-          right: 14px;
-          color: #4B5563;
+          right: 12px;
+          color: #64748B;
           cursor: pointer;
-          font-size: 1rem;
-          transition: color 0.2s ease;
+          font-size: 0.95rem;
           background: none;
           border: none;
-          padding: 0;
+          padding: 4px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .auth-password-toggle:hover {
-          color: #9CA3AF;
+          color: #CBD5E1;
         }
 
         .auth-btn-primary {
-          background: #4F46E5; /* Premium Indigo button */
-          color: #FFFFFF;
+          width: 100%;
+          background: linear-gradient(135deg, #FACC15 0%, #F59E0B 100%);
+          color: #0F172A;
           border: none;
-          padding: 12px;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          font-weight: 600;
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          padding: 12px 16px;
+          border-radius: 12px;
+          font-size: 0.88rem;
+          font-weight: 800;
+          letter-spacing: 0.01em;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          transition: filter 0.18s ease, transform 0.15s ease;
         }
 
         .auth-btn-primary:hover:not(:disabled) {
-          background: #4338CA;
+          filter: brightness(1.06);
         }
 
-        .auth-btn-accent {
-          background: #3B82F6; /* Solid Blue button */
-          color: #FFFFFF;
-          border: none;
-          padding: 12px;
-          border-radius: 8px;
-          font-size: 0.9rem;
-          font-weight: 600;
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        .auth-btn-primary:active:not(:disabled) {
+          transform: scale(0.99);
         }
 
-        .auth-btn-accent:hover:not(:disabled) {
-          background: #2563EB;
+        .auth-btn-primary:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
         }
 
         .auth-link {
-          color: #9CA3AF;
+          color: #94A3B8;
           text-decoration: none;
-          font-size: 0.82rem;
-          transition: color 0.2s ease;
-          font-weight: 500;
+          font-size: 0.76rem;
+          font-weight: 600;
+          background: none;
+          border: none;
+          padding: 0;
+          cursor: pointer;
+          transition: color 0.18s ease;
         }
 
         .auth-link:hover {
-          color: #F9FAFB;
+          color: #FACC15;
         }
       `}</style>
 
       <div className="auth-glass-card">
-        <div className="p-4 p-md-5">
-          {/* Brand Header */}
-          <div className="text-center mb-4">
-            {orgDetails?.logoUrl ? (
-              <img src={orgDetails.logoUrl} alt="Logo" className="auth-brand-logo" />
-            ) : settings?.logoUrl ? (
-              <img src={settings.logoUrl} alt="Logo" className="auth-brand-logo" />
+        {/* Hero Header */}
+        <div className="auth-hero-glow">
+          <div className="auth-brand-aura">
+            <div className="auth-brand-aura-blur" aria-hidden="true" />
+            {logoSrc ? (
+              <img src={logoSrc} alt={appTitle} className="auth-brand-logo" />
             ) : (
-              <div className="d-inline-flex align-items-center justify-content-center auth-brand-logo bg-gradient-indigo" style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)' }}>
-                <i className="bi bi-controller text-white fs-2"></i>
+              <div
+                className="auth-brand-logo d-inline-flex align-items-center justify-content-center"
+                style={{ background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(245, 158, 11, 0.12))' }}
+              >
+                <i className="bi bi-controller" style={{ fontSize: '1.85rem', color: '#FACC15' }} />
               </div>
             )}
-            <h1 className="auth-brand-name">{orgDetails?.name || settings?.appName || 'Esports League'}</h1>
-            <p className="text-secondary small m-0">{isLogin ? 'Welcome back, challenger!' : 'Create your tournament account'}</p>
+          </div>
+
+          <div style={{ marginBottom: '6px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                padding: '2px 9px',
+                borderRadius: '999px',
+                background: 'rgba(250, 204, 21, 0.14)',
+                color: '#FACC15',
+                fontSize: '0.62rem',
+                fontWeight: 800,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Player Portal
+            </span>
+          </div>
+
+          <h1 className="auth-brand-name">{appTitle}</h1>
+          <p style={{ fontSize: '0.78rem', color: '#94A3B8', margin: 0 }}>
+            {isLogin ? 'Welcome back, challenger!' : 'Create your account & start competing'}
+          </p>
+        </div>
+
+        {/* Body */}
+        <div style={{ padding: '4px 20px 24px' }}>
+          {/* Segmented Mode Toggle */}
+          <div className="auth-segment-track">
+            <button
+              type="button"
+              className={`auth-segment-btn ${isLogin ? 'active' : ''}`}
+              onClick={() => {
+                setIsLogin(true);
+                setMessage(null);
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className={`auth-segment-btn ${!isLogin ? 'active' : ''}`}
+              onClick={() => {
+                setIsLogin(false);
+                setMessage(null);
+              }}
+            >
+              Create Account
+            </button>
           </div>
 
           {message && (
-            <div className={`alert alert-${message.type === 'danger' ? 'danger' : message.type === 'warning' ? 'warning' : 'success'} py-2.5 px-3 small mb-4 border-0`} role="alert" style={{ fontSize: '0.8rem', borderRadius: '10px', background: message.type === 'danger' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)', color: message.type === 'danger' ? '#F87171' : '#34D399' }}>
-              <i className={`bi bi-${message.type === 'danger' ? 'exclamation-octagon-fill' : 'check-circle-fill'} me-2`}></i>
-              {message.text}
+            <div
+              role="alert"
+              style={{
+                padding: '10px 12px',
+                borderRadius: '11px',
+                border: 'none',
+                marginBottom: '14px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background:
+                  message.type === 'danger'
+                    ? 'rgba(239, 68, 68, 0.14)'
+                    : message.type === 'warning'
+                      ? 'rgba(245, 158, 11, 0.14)'
+                      : 'rgba(16, 185, 129, 0.14)',
+                color:
+                  message.type === 'danger'
+                    ? '#FCA5A5'
+                    : message.type === 'warning'
+                      ? '#FCD34D'
+                      : '#34D399',
+              }}
+            >
+              <i
+                className={`bi bi-${
+                  message.type === 'danger'
+                    ? 'exclamation-octagon-fill'
+                    : message.type === 'warning'
+                      ? 'exclamation-triangle-fill'
+                      : 'check-circle-fill'
+                }`}
+                style={{ flexShrink: 0 }}
+              />
+              <span>{message.text}</span>
             </div>
           )}
 
           {isLogin ? (
             <form onSubmit={handleLogin} id="emailLoginForm">
-              <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Email Address</label>
+              <div style={{ marginBottom: '13px' }}>
+                <label className="auth-field-label">Email Address</label>
                 <div className="auth-input-group">
-                  <input 
-                    type="email" 
-                    className="auth-input-field" 
+                  <input
+                    type="email"
+                    className="auth-input-field"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com" 
-                    required 
+                    placeholder="name@example.com"
+                    required
                   />
-                  <i className="bi bi-envelope auth-input-icon"></i>
-                </div>
-              </div>
-              
-              <div className="mb-4">
-                <div className="d-flex justify-content-between mb-1">
-                  <label className="form-label text-secondary small m-0 fw-semibold">Password</label>
-                </div>
-                <div className="auth-input-group">
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
-                    className="auth-input-field" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password" 
-                    required 
-                  />
-                  <i className="bi bi-lock auth-input-icon"></i>
-                  <button 
-                    type="button" 
-                    className="auth-password-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
-                  </button>
+                  <i className="bi bi-envelope auth-input-icon" />
                 </div>
               </div>
 
-              <div className="d-flex flex-column gap-3">
-                <button type="submit" className="auth-btn-primary w-100" disabled={loading}>
-                  {loading ? (
-                    <span><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading...</span>
-                  ) : 'Sign In'}
-                </button>
-                
-                <div className="d-flex align-items-center justify-content-between mt-1">
-                  <button 
-                    type="button" 
-                    className="btn btn-link p-0 auth-link"
-                    onClick={() => { setIsLogin(false); setMessage(null); }}
-                  >
-                    New player? Sign Up
-                  </button>
-
-                  <a 
-                    href="#" 
+              <div style={{ marginBottom: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label className="auth-field-label" style={{ marginBottom: 0 }}>Password</label>
+                  <button
+                    type="button"
                     className="auth-link"
-                    onClick={(e) => { e.preventDefault(); handleForgotPassword(); }}
+                    style={{ fontSize: '0.7rem', color: '#FACC15' }}
+                    onClick={handleForgotPassword}
                   >
                     Forgot Password?
-                  </a>
+                  </button>
+                </div>
+                <div className="auth-input-group">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="auth-input-field"
+                    style={{ paddingRight: '40px' }}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    required
+                  />
+                  <i className="bi bi-lock auth-input-icon" />
+                  <button
+                    type="button"
+                    className="auth-password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <i className={`bi bi-eye${showPassword ? '-slash' : ''}`} />
+                  </button>
                 </div>
               </div>
+
+              <button type="submit" className="auth-btn-primary" disabled={loading}>
+                {loading ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                    <span>Signing In...</span>
+                  </>
+                ) : (
+                  <>
+                    <i className="bi bi-box-arrow-in-right" />
+                    <span>Sign In</span>
+                  </>
+                )}
+              </button>
             </form>
           ) : (
             <form onSubmit={handleRegister} id="emailSignupForm">
-              <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Player Name</label>
+              {signupBonus > 0 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '7px 12px',
+                    borderRadius: '10px',
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    color: '#34D399',
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                    marginBottom: '14px',
+                  }}
+                >
+                  <i className="bi bi-gift-fill" />
+                  <span>Get ₹{signupBonus} Welcome Bonus on Sign Up</span>
+                </div>
+              )}
+
+              <div style={{ marginBottom: '12px' }}>
+                <label className="auth-field-label">Player Name</label>
                 <div className="auth-input-group">
-                  <input 
-                    type="text" 
-                    className="auth-input-field" 
+                  <input
+                    type="text"
+                    className="auth-input-field"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter public name" 
-                    required 
+                    placeholder="Enter public name"
+                    required
                   />
-                  <i className="bi bi-person auth-input-icon"></i>
+                  <i className="bi bi-person auth-input-icon" />
                 </div>
               </div>
 
-              <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Email Address</label>
+              <div style={{ marginBottom: '12px' }}>
+                <label className="auth-field-label">Email Address</label>
                 <div className="auth-input-group">
-                  <input 
-                    type="email" 
-                    className="auth-input-field" 
+                  <input
+                    type="email"
+                    className="auth-input-field"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com" 
-                    required 
+                    placeholder="name@example.com"
+                    required
                   />
-                  <i className="bi bi-envelope auth-input-icon"></i>
+                  <i className="bi bi-envelope auth-input-icon" />
                 </div>
               </div>
 
-              <div className="mb-3">
-                <label className="form-label text-secondary small fw-semibold">Password (min 6 chars)</label>
+              <div style={{ marginBottom: '12px' }}>
+                <label className="auth-field-label">Password (min 6 chars)</label>
                 <div className="auth-input-group">
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
-                    className="auth-input-field" 
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="auth-input-field"
+                    style={{ paddingRight: '40px' }}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Choose password" 
-                    required 
+                    placeholder="Choose password"
+                    required
                     minLength={6}
                   />
-                  <i className="bi bi-lock auth-input-icon"></i>
-                  <button 
-                    type="button" 
+                  <i className="bi bi-lock auth-input-icon" />
+                  <button
+                    type="button"
                     className="auth-password-toggle"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
+                    <i className={`bi bi-eye${showPassword ? '-slash' : ''}`} />
                   </button>
                 </div>
               </div>
 
-              <div className="mb-4">
-                <label className="form-label text-secondary small fw-semibold">Referral Code (Optional)</label>
+              <div style={{ marginBottom: '18px' }}>
+                <label className="auth-field-label">Referral Code (Optional)</label>
                 <div className="auth-input-group">
-                  <input 
-                    type="text" 
-                    className="auth-input-field" 
+                  <input
+                    type="text"
+                    className="auth-input-field"
                     value={referralCode}
                     onChange={(e) => setReferralCode(e.target.value)}
-                    placeholder="Enter code if referred" 
+                    placeholder="Enter code if referred"
                   />
-                  <i className="bi bi-gift auth-input-icon"></i>
+                  <i className="bi bi-gift auth-input-icon" />
                 </div>
               </div>
 
-              <div className="d-flex flex-column gap-3">
-                <button type="submit" className="auth-btn-accent w-100" disabled={loading}>
-                  {loading ? (
-                    <span><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Creating...</span>
-                  ) : 'Create Account'}
-                </button>
-                
-                <button 
-                  type="button" 
-                  className="btn btn-link p-0 auth-link text-center w-100 mt-1"
-                  onClick={() => { setIsLogin(true); setMessage(null); }}
-                >
-                  Already registered? Login here
-                </button>
-              </div>
+              <button type="submit" className="auth-btn-primary" disabled={loading}>
+                {loading ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                    <span>Creating Account...</span>
+                  </>
+                ) : (
+                  <>
+                    <i className="bi bi-person-plus-fill" />
+                    <span>Create Account</span>
+                  </>
+                )}
+              </button>
             </form>
           )}
         </div>
