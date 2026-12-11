@@ -969,7 +969,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             ) : bannerLibrary.length === 0 ? (
               <div className="text-center text-secondary py-4" style={{ fontSize: '0.85rem' }}>
                 <i className="bi bi-image fs-2 d-block mb-2"></i>
-                No banners in the library yet.<br />Ask the admin to upload some.
+                No banners in the library yet.<br />Upload your own or check back soon.
               </div>
             ) : (
               <div className="banner-picker-grid">

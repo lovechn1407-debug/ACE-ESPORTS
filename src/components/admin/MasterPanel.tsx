@@ -131,7 +131,7 @@ const MASTER_LIBRARY_CATEGORIES: Array<{
   {
     key: 'profileBanners',
     label: 'Profile Banners',
-    hint: 'Available in player profile banner pickers across all organisations.',
+    hint: 'Master-controlled profile card banners visible across all organisations.',
     dbPath: 'masterLibrary/profileBanners',
   },
   {
@@ -554,10 +554,56 @@ const MasterPanel: React.FC = () => {
     };
   }, [isAuthorized]);
 
-  // Subscribe to global Master Library
+  // Subscribe to global Master Library and migrate any legacy profile banners into Master control
   useEffect(() => {
     if (!isAuthorized) return;
     setMasterLibLoading(true);
+
+    const migrateLegacyProfileBanners = async () => {
+      try {
+        const [legacySnap, masterProfSnap] = await Promise.all([
+          get(ref(db, 'uploads/profileBanners')),
+          get(ref(db, 'masterLibrary/profileBanners')),
+        ]);
+        if (!legacySnap.exists()) return;
+
+        const existingUrls = new Set<string>();
+        if (masterProfSnap.exists()) {
+          Object.values(masterProfSnap.val()).forEach((raw: any) => {
+            const url = typeof raw === 'string' ? raw : raw?.url || raw?.imageUrl || '';
+            if (url) existingUrls.add(url);
+          });
+        }
+
+        const updates: Record<string, any> = {};
+        let offset = 0;
+        Object.entries(legacySnap.val()).forEach(([, raw]: [string, any]) => {
+          const url = typeof raw === 'string' ? raw : raw?.url || raw?.imageUrl || '';
+          if (!url || existingUrls.has(url)) return;
+          existingUrls.add(url);
+          const newKey = push(ref(db, 'masterLibrary/profileBanners')).key;
+          if (!newKey) return;
+          updates[newKey] = {
+            url,
+            label: typeof raw === 'object' ? raw?.label || null : null,
+            lockedByMaster: true,
+            createdAt:
+              (typeof raw === 'object' && raw?.createdAt ? Number(raw.createdAt) : Date.now()) +
+              offset++,
+          };
+        });
+
+        if (Object.keys(updates).length > 0) {
+          await update(ref(db, 'masterLibrary/profileBanners'), updates);
+        }
+        await remove(ref(db, 'uploads/profileBanners'));
+      } catch (err) {
+        console.error('Error migrating legacy profile banners to Master Library:', err);
+      }
+    };
+
+    migrateLegacyProfileBanners();
+
     const unsubscribe = onValue(
       ref(db, 'masterLibrary'),
       (snap) => {
