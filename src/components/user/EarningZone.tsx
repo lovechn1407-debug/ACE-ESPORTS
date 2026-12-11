@@ -1460,21 +1460,10 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                             ) : isCompleted ? (
                               <button
                                 type="button"
+                                className="btn btn-xs btn-success py-1 px-3 text-xs fw-bold animate-pulse"
                                 onClick={() => handleClaimMission(m.id, m.rewardAmount, m.rewardType)}
                                 disabled={claimLoadingId === m.id}
-                                className="animate-pulse"
-                                style={{
-                                  border: 'none',
-                                  borderRadius: '999px',
-                                  background: 'linear-gradient(135deg, #FACC15 0%, #F59E0B 100%)',
-                                  color: '#0F172A',
-                                  padding: '5px 14px',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 800,
-                                  cursor: 'pointer',
-                                  flexShrink: 0,
-                                  boxShadow: '0 4px 14px rgba(250, 204, 21, 0.3)',
-                                }}
+                                style={{ flexShrink: 0 }}
                               >
                                 {claimLoadingId === m.id ? 'Claiming...' : 'CLAIM'}
                               </button>
@@ -1632,43 +1621,17 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                         </span>
                       </div>
 
-                      {/* Horizontal scroll strip with screen-edge frosted blur on both sides */}
-                      <div style={{ position: 'relative', width: '100%' }}>
-                        <div
-                          aria-hidden="true"
-                          style={{
-                            position: 'absolute',
-                            top: 0,
-                            bottom: 0,
-                            left: 0,
-                            width: '30px',
-                            background: 'linear-gradient(to right, rgba(10, 15, 28, 0.92) 0%, transparent 100%)',
-                            backdropFilter: 'blur(5px)',
-                            WebkitBackdropFilter: 'blur(5px)',
-                            maskImage: 'linear-gradient(to right, black 25%, transparent 100%)',
-                            WebkitMaskImage: 'linear-gradient(to right, black 25%, transparent 100%)',
-                            pointerEvents: 'none',
-                            zIndex: 8,
-                          }}
-                        />
-                        <div
-                          aria-hidden="true"
-                          style={{
-                            position: 'absolute',
-                            top: 0,
-                            bottom: 0,
-                            right: 0,
-                            width: '30px',
-                            background: 'linear-gradient(to left, rgba(10, 15, 28, 0.92) 0%, transparent 100%)',
-                            backdropFilter: 'blur(5px)',
-                            WebkitBackdropFilter: 'blur(5px)',
-                            maskImage: 'linear-gradient(to left, black 25%, transparent 100%)',
-                            WebkitMaskImage: 'linear-gradient(to left, black 25%, transparent 100%)',
-                            pointerEvents: 'none',
-                            zIndex: 8,
-                          }}
-                        />
-
+                      {/* Horizontal scroll strip with edge fade mask applied only to sliding items */}
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '100%',
+                          maskImage:
+                            'linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 14px, black 34px, black calc(100% - 34px), rgba(0, 0, 0, 0.45) calc(100% - 14px), transparent 100%)',
+                          WebkitMaskImage:
+                            'linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 14px, black 34px, black calc(100% - 34px), rgba(0, 0, 0, 0.45) calc(100% - 14px), transparent 100%)',
+                        }}
+                      >
                         <div
                           className="ez-scroll-strip"
                           style={{
@@ -1820,12 +1783,12 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                           disabled={claimingMilestoneKey === claimKey}
                                           style={{
                                             border: 'none',
-                                            borderRadius: '999px',
-                                            background: `linear-gradient(135deg, ${track.accent}, #FACC15)`,
-                                            color: '#0F172A',
+                                            borderRadius: '4px',
+                                            background: 'var(--accent-color)',
+                                            color: '#0f172a',
                                             fontSize: '0.58rem',
                                             fontWeight: 800,
-                                            padding: '3px 10px',
+                                            padding: '2px 8px',
                                             textTransform: 'uppercase',
                                             cursor: 'pointer',
                                           }}
