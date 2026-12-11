@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { ref, onValue, get, set, update } from 'firebase/database';
@@ -50,9 +50,34 @@ interface AuthContextProps {
   userProfile: UserProfile | null;
   isAdmin: boolean;
   emailVerified: boolean;
+  signupVerificationUid: string | null;
   loading: boolean;
   refreshUser: () => Promise<boolean>;
+  beginSignupVerification: () => void;
+  clearSignupVerification: () => void;
 }
+
+const SIGNUP_VERIFY_STORAGE_KEY = 'signup_verify_pending_uid';
+
+const readPendingSignupUid = (): string | null => {
+  try {
+    return localStorage.getItem(SIGNUP_VERIFY_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const writePendingSignupUid = (uid: string | null) => {
+  try {
+    if (uid) {
+      localStorage.setItem(SIGNUP_VERIFY_STORAGE_KEY, uid);
+    } else {
+      localStorage.removeItem(SIGNUP_VERIFY_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+};
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 
@@ -61,7 +86,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [emailVerified, setEmailVerified] = useState<boolean>(false);
+  const [signupVerificationUid, setSignupVerificationUid] = useState<string | null>(() =>
+    readPendingSignupUid()
+  );
   const [loading, setLoading] = useState<boolean>(true);
+  const signupIntentRef = useRef<boolean>(false);
+
+  const beginSignupVerification = useCallback(() => {
+    signupIntentRef.current = true;
+  }, []);
+
+  const clearSignupVerification = useCallback(() => {
+    signupIntentRef.current = false;
+    writePendingSignupUid(null);
+    setSignupVerificationUid(null);
+  }, []);
 
   const refreshUser = async (): Promise<boolean> => {
     if (!auth.currentUser) {
@@ -73,6 +112,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const verified = Boolean(auth.currentUser.emailVerified);
       setCurrentUser(auth.currentUser);
       setEmailVerified(verified);
+      if (verified) {
+        clearSignupVerification();
+      }
       return verified;
     } catch (err) {
       console.error('Failed to reload Firebase user:', err);
@@ -86,6 +128,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       setEmailVerified(Boolean(user?.emailVerified));
+
+      if (user) {
+        const shouldGateSignup =
+          !user.emailVerified &&
+          (signupIntentRef.current || readPendingSignupUid() === user.uid);
+        signupIntentRef.current = false;
+        if (shouldGateSignup) {
+          writePendingSignupUid(user.uid);
+          setSignupVerificationUid(user.uid);
+        } else {
+          writePendingSignupUid(null);
+          setSignupVerificationUid(null);
+        }
+      } else {
+        signupIntentRef.current = false;
+        writePendingSignupUid(null);
+        setSignupVerificationUid(null);
+      }
 
       if (unsubscribeProfile) {
         unsubscribeProfile();
@@ -198,7 +258,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ currentUser, userProfile, isAdmin, emailVerified, loading, refreshUser }}>
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        userProfile,
+        isAdmin,
+        emailVerified,
+        signupVerificationUid,
+        loading,
+        refreshUser,
+        beginSignupVerification,
+        clearSignupVerification,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

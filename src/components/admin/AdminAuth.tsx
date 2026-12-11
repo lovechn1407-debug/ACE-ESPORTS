@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
+  GoogleAuthProvider,
+  getRedirectResult,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
   createUserWithEmailAndPassword,
-  updateProfile
+  updateProfile,
+  type User
 } from 'firebase/auth';
-import { ref, get, set, serverTimestamp } from 'firebase/database';
+import { ref, get, set, update, serverTimestamp } from 'firebase/database';
 import { auth, db } from '../../firebase';
 import {
   Alert,
@@ -14,11 +19,33 @@ import {
   Card,
   Input,
   Label,
+  Separator,
   Spinner,
   Tabs,
   TextField
 } from '@heroui/react';
 import { Eye, EyeOff, KeyRound, ShieldCheck, UserCog } from 'lucide-react';
+
+const GoogleMark: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.08.73-2.46 1.16-4.23 1.16-3.25 0-6.01-2.19-7-5.15H.98v3.14C3.03 21.2 7.21 24 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5 14c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.24H.98C.35 7.5 0 8.91 0 11.69s.35 4.19.98 5.45L5 14Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.79 0 3.4.62 4.67 1.83l3.5-3.5C18.07 1.19 15.29 0 12 0 7.21 0 3.03 2.8.98 6.86L5 9.99c.99-2.96 3.75-5.24 7-5.24Z"
+    />
+  </svg>
+);
 
 const AdminAuth: React.FC = () => {
   const { org } = useParams<{ org: string }>();
@@ -30,10 +57,78 @@ const AdminAuth: React.FC = () => {
   const [setupKey, setSetupKey] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'danger' | 'warning' } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [orgDetails, setOrgDetails] = useState<any>(null);
   const [loginMode, setLoginMode] = useState<'admin' | 'staff'>('admin');
+  const redirectStorageKey = `admin_google_pending_${org || 'default'}`;
+
+  const finalizeGoogleAdminSetup = async (user: User, codeToConsume: string) => {
+    const codeRef = ref(db, `organisations/${org}/initCode`);
+    const codeSnap = await get(codeRef);
+    if (!codeSnap.exists() || codeSnap.val() !== codeToConsume.trim()) {
+      await auth.signOut();
+      throw new Error('Initialization code expired or invalid.');
+    }
+
+    const existingAdminSnap = await get(ref(db, 'adminConfig/adminUid'));
+    if (existingAdminSnap.exists() && existingAdminSnap.val() !== user.uid) {
+      await auth.signOut();
+      throw new Error('Administrator account has already been initialized for this organisation.');
+    }
+
+    const adminEmail = user.email || '';
+    const adminName = user.displayName?.trim() || 'System Admin';
+
+    await set(ref(db, 'adminConfig'), {
+      adminUid: user.uid,
+      adminEmail,
+      createdAt: serverTimestamp(),
+    });
+
+    const userProfileRef = ref(db, `users/${user.uid}`);
+    const existingProfileSnap = await get(userProfileRef);
+    if (existingProfileSnap.exists()) {
+      await update(userProfileRef, {
+        isAdmin: true,
+        status: 'active',
+        ...(adminEmail ? { email: adminEmail } : {}),
+        ...(user.photoURL ? { photoURL: user.photoURL } : {}),
+      });
+    } else {
+      await set(userProfileRef, {
+        uid: user.uid,
+        displayName: adminName,
+        email: adminEmail,
+        photoURL: user.photoURL || null,
+        isAdmin: true,
+        balance: 0,
+        winningCash: 0,
+        bonusCash: 0,
+        createdAt: serverTimestamp(),
+        status: 'active',
+      });
+    }
+
+    await set(codeRef, 'USED');
+    sessionStorage.removeItem('loggedInStaff');
+    setIsSetup(false);
+  };
+
+  const finalizeGoogleAdminLogin = async (user: User) => {
+    const snap = await get(ref(db, 'adminConfig/adminUid'));
+    const adminUid = snap.val();
+    if (!adminUid) {
+      await auth.signOut();
+      throw new Error('Admin account not set up yet. Refresh page to initialize setup.');
+    }
+    if (user.uid !== adminUid) {
+      await auth.signOut();
+      throw new Error('Unauthorized Access. This Google account is not configured as the system administrator.');
+    }
+    sessionStorage.removeItem('loggedInStaff');
+  };
 
   useEffect(() => {
     const checkAdminConfig = async () => {
@@ -59,6 +154,38 @@ const AdminAuth: React.FC = () => {
         })
         .catch((err) => console.error('Error fetching org settings:', err));
     }
+
+    const rawPending = sessionStorage.getItem(redirectStorageKey);
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (!result?.user) return;
+        let parsed: { mode?: 'setup' | 'login'; setupKey?: string } | null = null;
+        try {
+          parsed = rawPending ? JSON.parse(rawPending) : null;
+        } catch {
+          parsed = null;
+        }
+        sessionStorage.removeItem(redirectStorageKey);
+
+        setGoogleLoading(true);
+        try {
+          if (parsed?.mode === 'setup' && parsed.setupKey) {
+            await finalizeGoogleAdminSetup(result.user, parsed.setupKey);
+          } else {
+            await finalizeGoogleAdminLogin(result.user);
+          }
+        } catch (err: any) {
+          setMsg({ text: err?.message || 'Google authentication failed.', type: 'danger' });
+        } finally {
+          setGoogleLoading(false);
+        }
+      })
+      .catch((err: any) => {
+        sessionStorage.removeItem(redirectStorageKey);
+        if (err?.code && err.code !== 'auth/popup-closed-by-user') {
+          setMsg({ text: err?.message || 'Google authentication failed.', type: 'danger' });
+        }
+      });
   }, [org]);
 
   const handleVerifyCode = async (e: React.FormEvent) => {
@@ -89,6 +216,68 @@ const AdminAuth: React.FC = () => {
       setMsg({ text: err.message || 'Verification failed.', type: 'danger' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleAdminAuth = async (mode: 'setup' | 'login') => {
+    setMsg(null);
+    setGoogleLoading(true);
+    try {
+      if (mode === 'setup') {
+        const codeSnap = await get(ref(db, `organisations/${org}/initCode`));
+        if (!codeSnap.exists() || codeSnap.val() !== setupKey.trim()) {
+          throw new Error('Initialization code expired or invalid.');
+        }
+      } else {
+        const adminUidSnap = await get(ref(db, 'adminConfig/adminUid'));
+        if (!adminUidSnap.val()) {
+          throw new Error('Admin account not set up yet. Refresh page to initialize setup.');
+        }
+      }
+
+      if (auth.currentUser) {
+        await auth.signOut();
+      }
+
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await signInWithPopup(auth, provider);
+
+      if (mode === 'setup') {
+        await finalizeGoogleAdminSetup(cred.user, setupKey);
+      } else {
+        await finalizeGoogleAdminLogin(cred.user);
+      }
+    } catch (err: any) {
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          sessionStorage.setItem(
+            redirectStorageKey,
+            JSON.stringify({ mode, ...(mode === 'setup' ? { setupKey } : {}) })
+          );
+          const provider = new GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirErr: any) {
+          sessionStorage.removeItem(redirectStorageKey);
+          setMsg({ text: redirErr?.message || 'Google redirect failed.', type: 'danger' });
+        }
+      } else if (err?.code === 'auth/popup-closed-by-user') {
+        setMsg({ text: 'Google sign-in popup was closed.', type: 'warning' });
+      } else if (err?.code === 'auth/account-exists-with-different-credential') {
+        setMsg({
+          text: 'An account already exists with this email using a different sign-in method.',
+          type: 'danger',
+        });
+      } else {
+        setMsg({ text: err?.message || 'Google sign-in failed.', type: 'danger' });
+      }
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -346,8 +535,27 @@ const AdminAuth: React.FC = () => {
                     </button>
                   </div>
                 </TextField>
-                <Button type="submit" variant="primary" fullWidth isDisabled={loading}>
+                <Button type="submit" variant="primary" fullWidth isDisabled={loading || googleLoading}>
                   {loading ? <Spinner size="sm" color="current" /> : 'Register Admin Account'}
+                </Button>
+
+                <div className="flex items-center gap-3 py-1">
+                  <Separator className="flex-1" />
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    or
+                  </span>
+                  <Separator className="flex-1" />
+                </div>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  isDisabled={loading || googleLoading}
+                  onPress={() => handleGoogleAdminAuth('setup')}
+                >
+                  {googleLoading ? <Spinner size="sm" color="current" /> : <GoogleMark />}
+                  {googleLoading ? 'Connecting Google...' : 'Create Admin with Google'}
                 </Button>
               </form>
             )
@@ -415,7 +623,7 @@ const AdminAuth: React.FC = () => {
                   </div>
                 </TextField>
 
-                <Button type="submit" variant="primary" fullWidth isDisabled={loading}>
+                <Button type="submit" variant="primary" fullWidth isDisabled={loading || googleLoading}>
                   {loading ? (
                     <Spinner size="sm" color="current" />
                   ) : loginMode === 'staff' ? (
@@ -424,6 +632,29 @@ const AdminAuth: React.FC = () => {
                     'Sign In to Console'
                   )}
                 </Button>
+
+                {loginMode === 'admin' && (
+                  <>
+                    <div className="flex items-center gap-3 py-1">
+                      <Separator className="flex-1" />
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                        or
+                      </span>
+                      <Separator className="flex-1" />
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      fullWidth
+                      isDisabled={loading || googleLoading}
+                      onPress={() => handleGoogleAdminAuth('login')}
+                    >
+                      {googleLoading ? <Spinner size="sm" color="current" /> : <GoogleMark />}
+                      {googleLoading ? 'Connecting Google...' : 'Sign In with Google'}
+                    </Button>
+                  </>
+                )}
               </form>
             </div>
           )}

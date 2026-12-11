@@ -44,7 +44,7 @@ const Marquee = 'marquee' as any;
 // App Layout for Players
 const PlayerApp: React.FC = () => {
   const { org } = useParams<{ org: string }>();
-  const { currentUser, loading, isAdmin, userProfile, emailVerified } = useAuth();
+  const { currentUser, loading, isAdmin, userProfile, emailVerified, signupVerificationUid } = useAuth();
   const { settings, loading: settingsLoading } = useSettings();
   const [masterMaintenance, setMasterMaintenance] = useState<{
     enabled?: boolean;
@@ -323,11 +323,13 @@ const PlayerApp: React.FC = () => {
     );
   }
 
-  // Require email verification before entering portal for Email/Password users
-  const isPasswordUser = Boolean(
-    currentUser.providerData?.some((p) => p?.providerId === 'password')
+  // Require email confirmation strictly for newly created Email/Password accounts (never on regular Sign In)
+  const needsSignupVerification = Boolean(
+    signupVerificationUid === currentUser.uid &&
+      !emailVerified &&
+      currentUser.providerData?.some((p) => p?.providerId === 'password')
   );
-  if (isPasswordUser && !emailVerified) {
+  if (needsSignupVerification) {
     return (
       <>
         <Auth initialVerificationPending />

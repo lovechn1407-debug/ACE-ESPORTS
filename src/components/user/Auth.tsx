@@ -51,7 +51,7 @@ const extractOobCode = (raw: string): string => {
 
 const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
   const { org } = useParams<{ org: string }>();
-  const { currentUser, refreshUser } = useAuth();
+  const { currentUser, refreshUser, beginSignupVerification, clearSignupVerification } = useAuth();
   const { settings } = useSettings();
 
   const [orgDetails, setOrgDetails] = useState<any>(null);
@@ -176,10 +176,8 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
     setLoading(true);
     setMessage(null);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      if (!cred.user.emailVerified) {
-        await triggerVerificationEmail(false);
-      }
+      clearSignupVerification();
+      await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (err: any) {
       console.error(err);
       let errMsg = 'Login failed.';
@@ -223,6 +221,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
     setLoading(true);
     setMessage(null);
     try {
+      beginSignupVerification();
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
 
       await updateProfile(cred.user, { displayName: name.trim() });
@@ -298,6 +297,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
       await sendEmailVerification(cred.user).catch(() => undefined);
       sessionStorage.setItem(`email_verify_sent_${cred.user.uid}`, String(Date.now()));
     } catch (err: any) {
+      clearSignupVerification();
       console.error(err);
       let errMsg = 'Signup failed.';
       switch (err.code) {
@@ -325,6 +325,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
   const handleGoogleSignIn = async () => {
     setMessage(null);
     setGoogleLoading(true);
+    clearSignupVerification();
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
@@ -882,13 +883,12 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
               }}
             >
               <i
-                className={`bi bi-${
-                  message.type === 'danger'
-                    ? 'exclamation-octagon-fill'
-                    : message.type === 'warning'
-                      ? 'exclamation-triangle-fill'
-                      : 'check-circle-fill'
-                }`}
+                className={`bi bi-${message.type === 'danger'
+                  ? 'exclamation-octagon-fill'
+                  : message.type === 'warning'
+                    ? 'exclamation-triangle-fill'
+                    : 'check-circle-fill'
+                  }`}
                 style={{ flexShrink: 0 }}
               />
               <span>{message.text}</span>
@@ -966,6 +966,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                     className="auth-btn-secondary"
                     onClick={() => {
                       setMessage(null);
+                      clearSignupVerification();
                       auth.signOut();
                     }}
                   >
@@ -1013,176 +1014,176 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                 <div ref={formMeasureRef}>
                   {isLogin ? (
                     <form key="login-panel" className="auth-panel-swap" onSubmit={handleLogin} id="emailLoginForm">
-                  <div style={{ marginBottom: '13px' }}>
-                    <label className="auth-field-label">Email Address</label>
-                    <div className="auth-input-group">
-                      <input
-                        type="email"
-                        className="auth-input-field"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@example.com"
-                        required
-                      />
-                      <i className="bi bi-envelope auth-input-icon" />
-                    </div>
-                  </div>
+                      <div style={{ marginBottom: '13px' }}>
+                        <label className="auth-field-label">Email Address</label>
+                        <div className="auth-input-group">
+                          <input
+                            type="email"
+                            className="auth-input-field"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="name@example.com"
+                            required
+                          />
+                          <i className="bi bi-envelope auth-input-icon" />
+                        </div>
+                      </div>
 
-                  <div style={{ marginBottom: '18px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <label className="auth-field-label" style={{ marginBottom: 0 }}>Password</label>
-                      <button
-                        type="button"
-                        className="auth-link"
-                        style={{ fontSize: '0.7rem', color: '#FACC15' }}
-                        onClick={handleForgotPassword}
-                      >
-                        Forgot Password?
-                      </button>
-                    </div>
-                    <div className="auth-input-group">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        className="auth-input-field"
-                        style={{ paddingRight: '40px' }}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter password"
-                        required
-                      />
-                      <i className="bi bi-lock auth-input-icon" />
-                      <button
-                        type="button"
-                        className="auth-password-toggle"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        <i className={`bi bi-eye${showPassword ? '-slash' : ''}`} />
-                      </button>
-                    </div>
-                  </div>
+                      <div style={{ marginBottom: '18px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <label className="auth-field-label" style={{ marginBottom: 0 }}>Password</label>
+                          <button
+                            type="button"
+                            className="auth-link"
+                            style={{ fontSize: '0.7rem', color: '#FACC15' }}
+                            onClick={handleForgotPassword}
+                          >
+                            Forgot Password?
+                          </button>
+                        </div>
+                        <div className="auth-input-group">
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            className="auth-input-field"
+                            style={{ paddingRight: '40px' }}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Enter password"
+                            required
+                          />
+                          <i className="bi bi-lock auth-input-icon" />
+                          <button
+                            type="button"
+                            className="auth-password-toggle"
+                            onClick={() => setShowPassword(!showPassword)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            <i className={`bi bi-eye${showPassword ? '-slash' : ''}`} />
+                          </button>
+                        </div>
+                      </div>
 
-                  <button type="submit" className="auth-btn-primary" disabled={loading || googleLoading}>
-                    {loading ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                        <span>Signing In...</span>
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-box-arrow-in-right" />
-                        <span>Sign In</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <form key="signup-panel" className="auth-panel-swap" onSubmit={handleRegister} id="emailSignupForm">
-                  {signupBonus > 0 && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '10px',
-                        background: 'rgba(16, 185, 129, 0.12)',
-                        color: '#34D399',
-                        fontSize: '0.73rem',
-                        fontWeight: 700,
-                        marginBottom: '14px',
-                      }}
-                    >
-                      <i className="bi bi-gift-fill" />
-                      <span>Get ₹{signupBonus} Welcome Bonus on Sign Up</span>
-                    </div>
+                      <button type="submit" className="auth-btn-primary" disabled={loading || googleLoading}>
+                        {loading ? (
+                          <>
+                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                            <span>Signing In...</span>
+                          </>
+                        ) : (
+                          <>
+                            <i className="bi bi-box-arrow-in-right" />
+                            <span>Sign In</span>
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  ) : (
+                    <form key="signup-panel" className="auth-panel-swap" onSubmit={handleRegister} id="emailSignupForm">
+                      {signupBonus > 0 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                            padding: '7px 12px',
+                            borderRadius: '10px',
+                            background: 'rgba(16, 185, 129, 0.12)',
+                            color: '#34D399',
+                            fontSize: '0.73rem',
+                            fontWeight: 700,
+                            marginBottom: '14px',
+                          }}
+                        >
+                          <i className="bi bi-gift-fill" />
+                          <span>Get ₹{signupBonus} Welcome Bonus on Sign Up</span>
+                        </div>
+                      )}
+
+                      <div style={{ marginBottom: '12px' }}>
+                        <label className="auth-field-label">Player Name</label>
+                        <div className="auth-input-group">
+                          <input
+                            type="text"
+                            className="auth-input-field"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Enter public name"
+                            required
+                          />
+                          <i className="bi bi-person auth-input-icon" />
+                        </div>
+                      </div>
+
+                      <div style={{ marginBottom: '12px' }}>
+                        <label className="auth-field-label">Email Address</label>
+                        <div className="auth-input-group">
+                          <input
+                            type="email"
+                            className="auth-input-field"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="name@example.com"
+                            required
+                          />
+                          <i className="bi bi-envelope auth-input-icon" />
+                        </div>
+                      </div>
+
+                      <div style={{ marginBottom: '12px' }}>
+                        <label className="auth-field-label">Password (min 6 chars)</label>
+                        <div className="auth-input-group">
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            className="auth-input-field"
+                            style={{ paddingRight: '40px' }}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Choose password"
+                            required
+                            minLength={6}
+                          />
+                          <i className="bi bi-lock auth-input-icon" />
+                          <button
+                            type="button"
+                            className="auth-password-toggle"
+                            onClick={() => setShowPassword(!showPassword)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            <i className={`bi bi-eye${showPassword ? '-slash' : ''}`} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ marginBottom: '18px' }}>
+                        <label className="auth-field-label">Referral Code (Optional)</label>
+                        <div className="auth-input-group">
+                          <input
+                            type="text"
+                            className="auth-input-field"
+                            value={referralCode}
+                            onChange={(e) => setReferralCode(e.target.value)}
+                            placeholder="Enter code if referred"
+                          />
+                          <i className="bi bi-gift auth-input-icon" />
+                        </div>
+                      </div>
+
+                      <button type="submit" className="auth-btn-primary" disabled={loading || googleLoading}>
+                        {loading ? (
+                          <>
+                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                            <span>Creating Account...</span>
+                          </>
+                        ) : (
+                          <>
+                            <i className="bi bi-person-plus-fill" />
+                            <span>Create Account</span>
+                          </>
+                        )}
+                      </button>
+                    </form>
                   )}
-
-                  <div style={{ marginBottom: '12px' }}>
-                    <label className="auth-field-label">Player Name</label>
-                    <div className="auth-input-group">
-                      <input
-                        type="text"
-                        className="auth-input-field"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Enter public name"
-                        required
-                      />
-                      <i className="bi bi-person auth-input-icon" />
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '12px' }}>
-                    <label className="auth-field-label">Email Address</label>
-                    <div className="auth-input-group">
-                      <input
-                        type="email"
-                        className="auth-input-field"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@example.com"
-                        required
-                      />
-                      <i className="bi bi-envelope auth-input-icon" />
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '12px' }}>
-                    <label className="auth-field-label">Password (min 6 chars)</label>
-                    <div className="auth-input-group">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        className="auth-input-field"
-                        style={{ paddingRight: '40px' }}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Choose password"
-                        required
-                        minLength={6}
-                      />
-                      <i className="bi bi-lock auth-input-icon" />
-                      <button
-                        type="button"
-                        className="auth-password-toggle"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        <i className={`bi bi-eye${showPassword ? '-slash' : ''}`} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '18px' }}>
-                    <label className="auth-field-label">Referral Code (Optional)</label>
-                    <div className="auth-input-group">
-                      <input
-                        type="text"
-                        className="auth-input-field"
-                        value={referralCode}
-                        onChange={(e) => setReferralCode(e.target.value)}
-                        placeholder="Enter code if referred"
-                      />
-                      <i className="bi bi-gift auth-input-icon" />
-                    </div>
-                  </div>
-
-                  <button type="submit" className="auth-btn-primary" disabled={loading || googleLoading}>
-                    {loading ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                        <span>Creating Account...</span>
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-person-plus-fill" />
-                        <span>Create Account</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
                 </div>
               </div>
 
