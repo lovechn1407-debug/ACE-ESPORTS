@@ -11,6 +11,8 @@ export const SPIN_WHEEL_ASSETS = {
   activeBtn: '/images/lucky_wheel/coinspinbtn.png',
   disabledBtn: '/images/lucky_wheel/spindisabledbtn.png',
   defaultCoin: DEFAULT_COIN_IMAGE_URL,
+  winPopupBg: '/images/lucky_wheel/winpopupbg.png',
+  winImageBg: '/images/lucky_wheel/winimagebg.png',
 } as const;
 
 export function parseResetTime(resetTime?: string): { hours: number; minutes: number; normalized: string } {

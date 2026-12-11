@@ -25,14 +25,14 @@ interface Sector {
 }
 
 const WHEEL_SLOT_COORDS = [
-  { left: 49.8, top: 12.5, tooltipSide: 'bottom' as const, alignX: '-50%' },
-  { left: 77.1, top: 24.1, tooltipSide: 'bottom' as const, alignX: '-75%' },
-  { left: 86.5, top: 49.5, tooltipSide: 'top' as const, alignX: '-82%' },
-  { left: 77.0, top: 74.4, tooltipSide: 'top' as const, alignX: '-75%' },
-  { left: 49.8, top: 85.9, tooltipSide: 'top' as const, alignX: '-50%' },
-  { left: 22.4, top: 74.6, tooltipSide: 'top' as const, alignX: '-25%' },
-  { left: 13.1, top: 49.5, tooltipSide: 'top' as const, alignX: '-18%' },
-  { left: 22.4, top: 24.1, tooltipSide: 'bottom' as const, alignX: '-25%' },
+  { left: 49.8, top: 12.1, tooltipSide: 'bottom' as const, alignX: '-50%' },
+  { left: 75.6, top: 22.8, tooltipSide: 'bottom' as const, alignX: '-75%' },
+  { left: 86.9, top: 49.6, tooltipSide: 'top' as const, alignX: '-82%' },
+  { left: 75.6, top: 74.6, tooltipSide: 'top' as const, alignX: '-75%' },
+  { left: 49.8, top: 85.4, tooltipSide: 'top' as const, alignX: '-50%' },
+  { left: 24.1, top: 74.6, tooltipSide: 'top' as const, alignX: '-25%' },
+  { left: 12.7, top: 49.6, tooltipSide: 'top' as const, alignX: '-18%' },
+  { left: 24.1, top: 22.8, tooltipSide: 'bottom' as const, alignX: '-25%' },
 ] as const;
 
 interface Mission {
@@ -103,8 +103,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
   // Wheel state variables
   const [spinning, setSpinning] = useState(false);
   const [spinError, setSpinError] = useState<string | null>(null);
-  const [rewardMsg, setRewardMsg] = useState<string | null>(null);
   const [wonSector, setWonSector] = useState<Sector | null>(null);
+  const [winPopupOpen, setWinPopupOpen] = useState(false);
   const [activeHighlightIdx, setActiveHighlightIdx] = useState<number | null>(null);
   const [resultSlotIdx, setResultSlotIdx] = useState<number | null>(null);
   const [tappedSlotIdx, setTappedSlotIdx] = useState<number | null>(null);
@@ -336,7 +336,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
   const handleSpin = async (method: 'ad' | 'coin') => {
     if (spinning || !currentUser || wheelSlots.length === 0) return;
     setSpinError(null);
-    setRewardMsg(null);
+    setWinPopupOpen(false);
     setWonSector(null);
     setResultSlotIdx(null);
     setTappedSlotIdx(null);
@@ -498,7 +498,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         };
 
         setWonSector(winItem);
-        setRewardMsg(`Congratulations! You won ₹${winItem.value} Coins!`);
+        setWinPopupOpen(true);
       } else {
         const claimRef = push(ref(db, 'earningZoneClaims'));
         await set(claimRef, {
@@ -513,7 +513,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         });
 
         setWonSector(winItem);
-        setRewardMsg(`Won "${winItem.label}"! Check "My Vouchers" tab.`);
+        setWinPopupOpen(true);
       }
 
       const logRef = push(ref(db, 'earningZoneHistory'));
@@ -712,407 +712,396 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
   };
 
   return (
-    <section className="section py-3 text-start position-relative">
-
-
-      {/* Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '4px',
-        background: 'rgba(255, 255, 255, 0.04)',
-        borderRadius: '11px',
-        padding: '4px',
-        marginBottom: '16px',
-      }}>
-        {['wheel', 'missions', 'vouchers'].map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setActiveTab(tab as any)}
+    <>
+      {/* Main Screen Full-Bleed Background for Lucky Spin (no custom container box) */}
+      {activeTab === 'wheel' && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            top: 'var(--header-height, 60px)',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: '#120822',
+            overflow: 'hidden',
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        >
+          {/* Layer 0: mainbg rotated 90 degrees across entire screen */}
+          <div
             style={{
-              flex: 1,
-              background: activeTab === tab ? 'rgba(250, 204, 21, 0.16)' : 'transparent',
-              border: 'none',
-              borderRadius: '8px',
-              color: activeTab === tab ? '#FACC15' : '#94A3B8',
-              padding: '9px 0',
-              fontSize: '0.78rem',
-              fontWeight: activeTab === tab ? 700 : 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              position: 'relative',
+              width: '100%',
+              height: '100%',
+              containerType: 'size',
             }}
           >
-            {tab === 'wheel' && 'Lucky Spin'}
-            {tab === 'missions' && 'Daily Missions'}
-            {tab === 'vouchers' && 'My Vouchers'}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
-      ) : (
-        <>
-          {/* TAB 1: Lucky Spin Wheel */}
-          {activeTab === 'wheel' && (
-            <div
-              onClick={() => {
-                if (tappedSlotIdx !== null) setTappedSlotIdx(null);
-              }}
+            <img
+              src={SPIN_WHEEL_ASSETS.mainBg}
+              alt=""
               style={{
-                position: 'relative',
-                overflow: 'hidden',
-                borderRadius: '18px',
-                background: '#120822',
-                boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
-                minHeight: '530px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                padding: '16px 12px 18px',
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                width: '100cqh',
+                height: '100cqw',
+                maxWidth: 'none',
+                objectFit: 'fill',
+                transform: 'translate(-50%, -50%) rotate(90deg)',
+                display: 'block',
+              }}
+            />
+          </div>
+
+          {/* Layer 1: spinbgbottom anchored at bottom ahead of mainbg */}
+          <img
+            src={SPIN_WHEEL_ASSETS.bottomBg}
+            alt=""
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              width: '100%',
+              height: 'auto',
+              maxHeight: '52%',
+              objectFit: 'cover',
+              objectPosition: 'bottom center',
+              display: 'block',
+              zIndex: 1,
+            }}
+          />
+        </div>
+      )}
+
+      <section
+        className={`section text-start position-relative ${activeTab === 'wheel' ? 'pt-2 pb-1' : 'py-3'}`}
+        style={{ zIndex: 2 }}
+      >
+        {/* Tabs */}
+        <div
+          style={{
+            display: 'flex',
+            gap: '4px',
+            background: activeTab === 'wheel' ? 'rgba(10, 6, 24, 0.6)' : 'rgba(255, 255, 255, 0.04)',
+            backdropFilter: activeTab === 'wheel' ? 'blur(10px)' : undefined,
+            borderRadius: '11px',
+            padding: '4px',
+            marginBottom: activeTab === 'wheel' ? '10px' : '16px',
+          }}
+        >
+          {['wheel', 'missions', 'vouchers'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab as any)}
+              style={{
+                flex: 1,
+                background: activeTab === tab ? 'rgba(250, 204, 21, 0.16)' : 'transparent',
+                border: 'none',
+                borderRadius: '8px',
+                color: activeTab === tab ? '#FACC15' : '#94A3B8',
+                padding: '9px 0',
+                fontSize: '0.78rem',
+                fontWeight: activeTab === tab ? 700 : 500,
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
               }}
             >
-              <style>{`
-                @keyframes luckyResultPop {
-                  0% { transform: translate(-50%, -50%) scale(0.86); filter: brightness(1.4); }
-                  60% { transform: translate(-50%, -50%) scale(1.06); filter: brightness(1.15); }
-                  100% { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
-                }
-                @keyframes luckyTooltipIn {
-                  0% { opacity: 0; transform: translateY(4px) scale(0.95); }
-                  100% { opacity: 1; transform: translateY(0) scale(1); }
-                }
-              `}</style>
+              {tab === 'wheel' && 'Lucky Spin'}
+              {tab === 'missions' && 'Daily Missions'}
+              {tab === 'vouchers' && 'My Vouchers'}
+            </button>
+          ))}
+        </div>
 
-              {/* Layer 0: mainbg rotated 90 degrees */}
+        {loading ? (
+          <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
+        ) : (
+          <>
+            {/* TAB 1: Lucky Spin Wheel directly over main screen bg */}
+            {activeTab === 'wheel' && (
               <div
-                aria-hidden="true"
+                onClick={() => {
+                  if (tappedSlotIdx !== null) setTappedSlotIdx(null);
+                }}
                 style={{
-                  position: 'absolute',
-                  inset: 0,
-                  overflow: 'hidden',
-                  pointerEvents: 'none',
-                  zIndex: 0,
+                  position: 'relative',
+                  minHeight: 'calc(100dvh - var(--header-height, 60px) - 165px)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  padding: '2px 0 8px',
                 }}
               >
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    height: '100%',
-                    containerType: 'size',
-                  }}
-                >
-                  <img
-                    src={SPIN_WHEEL_ASSETS.mainBg}
-                    alt=""
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      width: '100cqh',
-                      height: '100cqw',
-                      maxWidth: 'none',
-                      objectFit: 'fill',
-                      transform: 'translate(-50%, -50%) rotate(90deg)',
-                      display: 'block',
-                    }}
-                  />
-                </div>
-              </div>
+                <style>{`
+                  @keyframes luckyResultPop {
+                    0% { transform: scale(0.86); filter: brightness(1.4); }
+                    60% { transform: scale(1.06); filter: brightness(1.15); }
+                    100% { transform: scale(1); filter: brightness(1); }
+                  }
+                  @keyframes luckyTooltipIn {
+                    0% { opacity: 0; transform: translateY(4px) scale(0.95); }
+                    100% { opacity: 1; transform: translateY(0) scale(1); }
+                  }
+                  @keyframes luckyWinPopupIn {
+                    0% { opacity: 0; transform: scale(0.9); }
+                    100% { opacity: 1; transform: scale(1); }
+                  }
+                `}</style>
 
-              {/* Layer 1: spinbgbottom anchored at bottom ahead of mainbg */}
-              <img
-                src={SPIN_WHEEL_ASSETS.bottomBg}
-                alt=""
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  width: '100%',
-                  height: 'auto',
-                  maxHeight: '54%',
-                  objectFit: 'cover',
-                  objectPosition: 'bottom center',
-                  pointerEvents: 'none',
-                  zIndex: 1,
-                }}
-              />
-
-              {!config.wheelEnabled ? (
-                <div
-                  className="py-5 text-center text-white"
-                  style={{ position: 'relative', zIndex: 4, margin: 'auto 0' }}
-                >
-                  <i className="bi bi-slash-circle fs-1 d-block mb-2 text-warning"></i>
-                  <div className="fw-semibold">Lucky Wheel is currently disabled by administration.</div>
-                </div>
-              ) : (
-                <>
-                  {/* Top Title + Subtle Spins Counter */}
+                {!config.wheelEnabled ? (
                   <div
-                    className="d-flex flex-column align-items-center"
-                    style={{ position: 'relative', zIndex: 4 }}
+                    className="py-5 text-center text-white"
+                    style={{ position: 'relative', zIndex: 4, margin: 'auto 0' }}
                   >
-                    <img
-                      src={SPIN_WHEEL_ASSETS.title}
-                      alt="Lucky Wheel"
-                      style={{
-                        width: 'min(70%, 245px)',
-                        height: 'auto',
-                        objectFit: 'contain',
-                        filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55))',
-                      }}
-                    />
+                    <i className="bi bi-slash-circle fs-1 d-block mb-2 text-warning"></i>
+                    <div className="fw-semibold">Lucky Wheel is currently disabled by administration.</div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Top Title + Subtle Spins Counter */}
+                    <div
+                      className="d-flex flex-column align-items-center"
+                      style={{ position: 'relative', zIndex: 4 }}
+                    >
+                      <img
+                        src={SPIN_WHEEL_ASSETS.title}
+                        alt="Lucky Wheel"
+                        style={{
+                          width: 'min(68%, 240px)',
+                          height: 'auto',
+                          objectFit: 'contain',
+                          filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55))',
+                        }}
+                      />
+                      <div
+                        style={{
+                          marginTop: '5px',
+                          padding: '3px 12px',
+                          borderRadius: '999px',
+                          background: 'rgba(10, 6, 24, 0.65)',
+                          color: '#E2E8F0',
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          letterSpacing: '0.02em',
+                        }}
+                      >
+                        Spins Today: <span style={{ color: '#FACC15' }}>{spinsToday} / {config.dailySpinLimit}</span>
+                      </div>
+                    </div>
+
+                    {/* Center 8-Box Lucky Wheel Structure */}
                     <div
                       style={{
-                        marginTop: '6px',
-                        padding: '3px 12px',
-                        borderRadius: '999px',
-                        background: 'rgba(10, 6, 24, 0.65)',
-                        color: '#E2E8F0',
-                        fontSize: '0.7rem',
-                        fontWeight: 600,
-                        letterSpacing: '0.02em',
+                        position: 'relative',
+                        width: 'min(100%, 318px)',
+                        aspectRatio: '1 / 1',
+                        margin: '8px auto',
+                        zIndex: 3,
                       }}
                     >
-                      Spins Today: <span style={{ color: '#FACC15' }}>{spinsToday} / {config.dailySpinLimit}</span>
-                    </div>
-                  </div>
+                      <img
+                        src={SPIN_WHEEL_ASSETS.structure}
+                        alt="Lucky Wheel Structure"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'contain',
+                          display: 'block',
+                          userSelect: 'none',
+                          pointerEvents: 'none',
+                        }}
+                      />
 
-                  {/* Center 8-Box Lucky Wheel Structure */}
-                  <div
-                    style={{
-                      position: 'relative',
-                      width: 'min(100%, 312px)',
-                      aspectRatio: '1 / 1',
-                      margin: '10px auto',
-                      zIndex: 3,
-                    }}
-                  >
-                    <img
-                      src={SPIN_WHEEL_ASSETS.structure}
-                      alt="Lucky Wheel Structure"
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        display: 'block',
-                        userSelect: 'none',
-                        pointerEvents: 'none',
-                      }}
-                    />
+                      {WHEEL_SLOT_COORDS.map((coord, slotIdx) => {
+                        const sector = wheelSlots[slotIdx];
+                        if (!sector) return null;
 
-                    {WHEEL_SLOT_COORDS.map((coord, slotIdx) => {
-                      const sector = wheelSlots[slotIdx];
-                      if (!sector) return null;
+                        const isHighlighted = activeHighlightIdx === slotIdx;
+                        const isFinalWinner = resultSlotIdx === slotIdx;
+                        const isTapped = tappedSlotIdx === slotIdx;
+                        const itemImage =
+                          sector.imageUrl ||
+                          (sector.type === 'coin' ? SPIN_WHEEL_ASSETS.defaultCoin : '');
 
-                      const isHighlighted = activeHighlightIdx === slotIdx;
-                      const isFinalWinner = resultSlotIdx === slotIdx;
-                      const isTapped = tappedSlotIdx === slotIdx;
-                      const itemImage =
-                        sector.imageUrl ||
-                        (sector.type === 'coin' ? SPIN_WHEEL_ASSETS.defaultCoin : '');
-
-                      return (
-                        <div
-                          key={sector.id}
-                          style={{
-                            position: 'absolute',
-                            left: `${coord.left}%`,
-                            top: `${coord.top}%`,
-                            width: '27%',
-                            height: '27%',
-                            transform: 'translate(-50%, -50%)',
-                            zIndex: isTapped ? 20 : isFinalWinner ? 8 : isHighlighted ? 6 : 4,
-                          }}
-                        >
-                          {/* Active stepping highlight or finalized result frame */}
-                          {isFinalWinner && (
-                            <img
-                              src={SPIN_WHEEL_ASSETS.result}
-                              alt=""
-                              aria-hidden="true"
-                              style={{
-                                position: 'absolute',
-                                top: '50%',
-                                left: '50%',
-                                width: '102%',
-                                height: '102%',
-                                objectFit: 'contain',
-                                pointerEvents: 'none',
-                                zIndex: 1,
-                                animation: 'luckyResultPop 0.38s ease-out forwards',
-                              }}
-                            />
-                          )}
-                          {!isFinalWinner && isHighlighted && (
-                            <img
-                              src={SPIN_WHEEL_ASSETS.highlight}
-                              alt=""
-                              aria-hidden="true"
-                              style={{
-                                position: 'absolute',
-                                top: '50%',
-                                left: '50%',
-                                width: '100%',
-                                height: '100%',
-                                transform: 'translate(-50%, -50%)',
-                                objectFit: 'contain',
-                                pointerEvents: 'none',
-                                zIndex: 1,
-                              }}
-                            />
-                          )}
-
-                          {/* Interactive clickable item box */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setTappedSlotIdx((prev) => (prev === slotIdx ? null : slotIdx));
-                            }}
-                            aria-label={sector.label}
+                        return (
+                          <div
+                            key={sector.id}
                             style={{
-                              position: 'relative',
-                              zIndex: 2,
-                              width: '100%',
-                              height: '100%',
-                              padding: '15% 13%',
-                              background: 'transparent',
-                              border: 'none',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '1px',
+                              position: 'absolute',
+                              left: `${coord.left}%`,
+                              top: `${coord.top}%`,
+                              width: '26.6%',
+                              height: '26.6%',
+                              transform: 'translate(-50%, -50%)',
+                              zIndex: isTapped ? 20 : isFinalWinner ? 8 : isHighlighted ? 6 : 4,
                             }}
                           >
-                            {sector.type === 'coin' ? (
-                              <>
-                                {itemImage && (
+                            {/* Finalized winning box overlay or active stepping highlight */}
+                            {isFinalWinner && (
+                              <img
+                                src={SPIN_WHEEL_ASSETS.result}
+                                alt=""
+                                aria-hidden="true"
+                                style={{
+                                  position: 'absolute',
+                                  inset: 0,
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'contain',
+                                  pointerEvents: 'none',
+                                  zIndex: 1,
+                                  animation: 'luckyResultPop 0.38s ease-out forwards',
+                                }}
+                              />
+                            )}
+                            {!isFinalWinner && isHighlighted && (
+                              <img
+                                src={SPIN_WHEEL_ASSETS.highlight}
+                                alt=""
+                                aria-hidden="true"
+                                style={{
+                                  position: 'absolute',
+                                  inset: 0,
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'contain',
+                                  pointerEvents: 'none',
+                                  zIndex: 1,
+                                }}
+                              />
+                            )}
+
+                            {/* Centered interactive item slot inside octagon face */}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTappedSlotIdx((prev) => (prev === slotIdx ? null : slotIdx));
+                              }}
+                              aria-label={sector.label}
+                              style={{
+                                position: 'absolute',
+                                inset: '14%',
+                                width: '72%',
+                                height: '72%',
+                                margin: 0,
+                                padding: 0,
+                                background: 'transparent',
+                                border: 'none',
+                                outline: 'none',
+                                lineHeight: 1,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '2px',
+                                zIndex: 2,
+                              }}
+                            >
+                              {sector.type === 'coin' ? (
+                                <>
+                                  {itemImage && (
+                                    <img
+                                      src={itemImage}
+                                      alt={sector.label}
+                                      style={{
+                                        width: '58%',
+                                        height: '58%',
+                                        objectFit: 'contain',
+                                        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.65))',
+                                        pointerEvents: 'none',
+                                        display: 'block',
+                                      }}
+                                    />
+                                  )}
+                                  <span
+                                    style={{
+                                      fontSize: '0.66rem',
+                                      lineHeight: 1,
+                                      fontWeight: 800,
+                                      color: '#FDE047',
+                                      textShadow: '0 1px 3px rgba(0, 0, 0, 0.95)',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    ₹{sector.value}
+                                  </span>
+                                </>
+                              ) : (
+                                itemImage && (
                                   <img
                                     src={itemImage}
                                     alt={sector.label}
                                     style={{
-                                      width: '62%',
-                                      height: '62%',
+                                      width: '76%',
+                                      height: '76%',
                                       objectFit: 'contain',
-                                      filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.65))',
+                                      filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.7))',
                                       pointerEvents: 'none',
+                                      display: 'block',
                                     }}
                                   />
-                                )}
-                                <span
-                                  style={{
-                                    fontSize: '0.68rem',
-                                    lineHeight: 1.05,
-                                    fontWeight: 800,
-                                    color: '#FDE047',
-                                    textShadow: '0 1px 3px rgba(0, 0, 0, 0.95)',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  ₹{sector.value}
-                                </span>
-                              </>
-                            ) : (
-                              itemImage && (
-                                <img
-                                  src={itemImage}
-                                  alt={sector.label}
-                                  style={{
-                                    width: '78%',
-                                    height: '78%',
-                                    objectFit: 'contain',
-                                    filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.7))',
-                                    pointerEvents: 'none',
-                                  }}
-                                />
-                              )
+                                )
+                              )}
+                            </button>
+
+                            {/* Mini popup box showing item name when tapped */}
+                            {isTapped && (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                style={{
+                                  position: 'absolute',
+                                  left: '50%',
+                                  ...(coord.tooltipSide === 'bottom'
+                                    ? { top: 'calc(100% + 2px)' }
+                                    : { bottom: 'calc(100% + 2px)' }),
+                                  transform: `translateX(${coord.alignX})`,
+                                  background: 'rgba(11, 13, 24, 0.96)',
+                                  color: '#F8FAFC',
+                                  padding: '5px 10px',
+                                  borderRadius: '8px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  whiteSpace: 'nowrap',
+                                  maxWidth: '165px',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  boxShadow: '0 6px 18px rgba(0, 0, 0, 0.65)',
+                                  zIndex: 30,
+                                  animation: 'luckyTooltipIn 0.14s ease-out',
+                                }}
+                              >
+                                {sector.label}
+                              </div>
                             )}
-                          </button>
+                          </div>
+                        );
+                      })}
+                    </div>
 
-                          {/* Mini popup box showing item name when box is tapped */}
-                          {isTapped && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              style={{
-                                position: 'absolute',
-                                left: '50%',
-                                ...(coord.tooltipSide === 'bottom'
-                                  ? { top: 'calc(100% + 2px)' }
-                                  : { bottom: 'calc(100% + 2px)' }),
-                                transform: `translateX(${coord.alignX})`,
-                                background: 'rgba(11, 13, 24, 0.96)',
-                                color: '#F8FAFC',
-                                padding: '5px 10px',
-                                borderRadius: '8px',
-                                fontSize: '0.7rem',
-                                fontWeight: 700,
-                                whiteSpace: 'nowrap',
-                                maxWidth: '165px',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.65)',
-                                zIndex: 30,
-                                animation: 'luckyTooltipIn 0.14s ease-out',
-                              }}
-                            >
-                              {sector.label}
-                            </div>
-                          )}
+                    {/* Error Alert & Bottom 2 Action Buttons */}
+                    <div style={{ position: 'relative', zIndex: 4 }}>
+                      {spinError && (
+                        <div
+                          className="text-center mb-2 mx-auto"
+                          style={{
+                            maxWidth: '320px',
+                            background: 'rgba(220, 38, 38, 0.88)',
+                            color: '#FFFFFF',
+                            borderRadius: '10px',
+                            padding: '6px 10px',
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {spinError}
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Feedback & Bottom 2 Action Buttons */}
-                  <div style={{ position: 'relative', zIndex: 4 }}>
-                    {spinError && (
-                      <div
-                        className="text-center mb-2 mx-auto"
-                        style={{
-                          maxWidth: '320px',
-                          background: 'rgba(220, 38, 38, 0.88)',
-                          color: '#FFFFFF',
-                          borderRadius: '10px',
-                          padding: '6px 10px',
-                          fontSize: '0.74rem',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {spinError}
-                      </div>
-                    )}
-
-                    {rewardMsg && (
-                      <div
-                        className="mb-2 mx-auto d-flex align-items-center justify-content-center gap-2"
-                        style={{
-                          maxWidth: '330px',
-                          background: 'rgba(6, 78, 59, 0.92)',
-                          color: '#ECFDF5',
-                          borderRadius: '10px',
-                          padding: '7px 12px',
-                          fontSize: '0.74rem',
-                          fontWeight: 700,
-                          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45)',
-                        }}
-                      >
-                        {wonSector?.imageUrl && (
-                          <img
-                            src={wonSector.imageUrl}
-                            alt={wonSector.label}
-                            style={{ width: '24px', height: '24px', objectFit: 'contain' }}
-                          />
-                        )}
-                        <span>{rewardMsg}</span>
-                      </div>
-                    )}
+                      )}
 
                     {(() => {
                       const limitFinished = spinsToday >= config.dailySpinLimit;
@@ -1854,6 +1843,159 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         </>
       )}
 
+      {/* Win Result Window Popup */}
+      {winPopupOpen && wonSector && (
+        <div
+          onClick={() => setWinPopupOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10050,
+            background: 'rgba(4, 6, 18, 0.72)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: '380px',
+              minHeight: '108px',
+              backgroundImage: `url(${SPIN_WHEEL_ASSETS.winPopupBg})`,
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: 'center',
+              padding: '16px 34px 16px 24px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              animation: 'luckyWinPopupIn 0.22s ease-out',
+            }}
+          >
+            {/* Left Winning Item with winimagebg */}
+            <div
+              style={{
+                position: 'relative',
+                width: '58px',
+                height: '74px',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <img
+                src={SPIN_WHEEL_ASSETS.winImageBg}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  pointerEvents: 'none',
+                }}
+              />
+              <img
+                src={
+                  wonSector.imageUrl ||
+                  (wonSector.type === 'coin' ? SPIN_WHEEL_ASSETS.defaultCoin : '')
+                }
+                alt={wonSector.label}
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  width: '40px',
+                  height: '40px',
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7))',
+                }}
+              />
+            </div>
+
+            {/* Left-Aligned Congratulations Title & You Won Content */}
+            <div
+              style={{
+                flex: 1,
+                minWidth: 0,
+                textAlign: 'left',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '1rem',
+                  fontWeight: 800,
+                  color: '#FDE047',
+                  lineHeight: 1.2,
+                  textShadow: '0 2px 6px rgba(0, 0, 0, 0.85)',
+                }}
+              >
+                Congratulations!
+              </div>
+              <div
+                style={{
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  color: '#FFFFFF',
+                  marginTop: '4px',
+                  lineHeight: 1.3,
+                  textShadow: '0 1px 4px rgba(0, 0, 0, 0.9)',
+                  wordBreak: 'break-word',
+                }}
+              >
+                You won{' '}
+                {wonSector.type === 'coin'
+                  ? `₹${wonSector.value} Coins`
+                  : wonSector.label}
+              </div>
+              {wonSector.type !== 'coin' && (
+                <div
+                  style={{
+                    fontSize: '0.68rem',
+                    color: '#CBD5E1',
+                    marginTop: '3px',
+                  }}
+                >
+                  Added to My Vouchers
+                </div>
+              )}
+            </div>
+
+            {/* Close button */}
+            <button
+              type="button"
+              onClick={() => setWinPopupOpen(false)}
+              aria-label="Close win popup"
+              style={{
+                position: 'absolute',
+                top: '10px',
+                right: '10px',
+                width: '24px',
+                height: '24px',
+                borderRadius: '50%',
+                border: 'none',
+                background: 'rgba(0, 0, 0, 0.5)',
+                color: '#F8FAFC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                fontSize: '0.8rem',
+              }}
+            >
+              <i className="bi bi-x-lg" style={{ fontSize: '0.68rem' }}></i>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Simulated Advertisement Overlay */}
       {adOverlayOpen && (
         <div style={{
@@ -1919,7 +2061,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           </div>
         </div>
       )}
-    </section>
+      </section>
+    </>
   );
 };
 
