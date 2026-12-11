@@ -1884,95 +1884,192 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
             position: 'fixed',
             inset: 0,
             zIndex: 10050,
-            background: 'rgba(2, 4, 12, 0.86)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
+            background: 'rgba(2, 4, 12, 0.88)',
+            backdropFilter: 'blur(7px)',
+            WebkitBackdropFilter: 'blur(7px)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '16px',
-            padding: '16px',
+            gap: '18px',
+            padding: '16px 0',
+            animation: 'winBackdropFade 0.28s ease-out forwards',
           }}
         >
+          <style>{`
+            @keyframes winBackdropFade {
+              0% { opacity: 0; }
+              100% { opacity: 1; }
+            }
+            @keyframes winTitleDrop {
+              0% { opacity: 0; transform: translateY(-14px) scale(0.9); }
+              100% { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            @keyframes winStripReveal {
+              0% { opacity: 0; transform: scaleX(0.75) scaleY(0.86); filter: brightness(1.35); }
+              65% { opacity: 1; transform: scaleX(1.015) scaleY(1.03); filter: brightness(1.1); }
+              100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+            }
+            @keyframes winOkayUp {
+              0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+              100% { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            @keyframes winParticleTwinkle {
+              0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.75); }
+              50% { opacity: 1; transform: translateY(-4px) scale(1.25); }
+            }
+          `}</style>
+
           {/* Congratulations Title Above Strip */}
           <div
             style={{
-              fontSize: '1.35rem',
+              fontSize: '1.4rem',
               fontWeight: 900,
-              letterSpacing: '0.07em',
+              letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: '#FDE047',
-              textShadow: '0 2px 14px rgba(250, 204, 21, 0.45), 0 2px 6px rgba(0, 0, 0, 0.9)',
+              textShadow: '0 2px 16px rgba(250, 204, 21, 0.5), 0 2px 6px rgba(0, 0, 0, 0.92)',
               textAlign: 'center',
-              animation: 'luckyWinPopupIn 0.22s ease-out',
+              padding: '0 16px',
+              animation: 'winTitleDrop 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards',
             }}
           >
             Congratulations!
           </div>
 
-          {/* Win Strip Banner (winstripbg) */}
+          {/* Full-Width Edge-to-Edge Win Strip Banner (winstripbg) */}
           <div
             style={{
+              position: 'relative',
               width: '100%',
-              maxWidth: '460px',
-              minHeight: '62px',
+              left: 0,
+              right: 0,
+              minHeight: '84px',
               backgroundImage: `url(${SPIN_WHEEL_ASSETS.winStripBg})`,
               backgroundSize: '100% 100%',
               backgroundRepeat: 'no-repeat',
               backgroundPosition: 'center',
-              padding: '10px 22px',
+              borderTop: '2px solid #FACC15',
+              borderBottom: '2px solid #FACC15',
+              boxShadow:
+                '0 0 18px rgba(250, 204, 21, 0.38), 0 12px 34px rgba(139, 92, 246, 0.45)',
+              padding: '12px 16px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-              boxShadow: '0 10px 30px rgba(139, 92, 246, 0.45)',
-              animation: 'luckyWinPopupIn 0.22s ease-out',
+              overflow: 'hidden',
+              animation: 'winStripReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards',
             }}
           >
-            {/* Small Winning Item Image on Left */}
-            <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              <img
-                src={
-                  wonSector.imageUrl ||
-                  (wonSector.type === 'coin' ? SPIN_WHEEL_ASSETS.defaultCoin : '')
-                }
-                alt={wonSector.label}
+            {/* Dotted Golden Particle Effects */}
+            {[
+              { top: '12%', left: '8%', size: 3, delay: '0s', gold: true },
+              { top: '76%', left: '14%', size: 4, delay: '0.35s', gold: false },
+              { top: '22%', left: '26%', size: 3, delay: '0.6s', gold: true },
+              { top: '82%', left: '34%', size: 3, delay: '0.15s', gold: true },
+              { top: '15%', left: '46%', size: 4, delay: '0.8s', gold: false },
+              { top: '74%', left: '54%', size: 3, delay: '0.45s', gold: true },
+              { top: '18%', left: '66%', size: 3, delay: '0.25s', gold: true },
+              { top: '80%', left: '74%', size: 4, delay: '0.7s', gold: false },
+              { top: '14%', left: '84%', size: 3, delay: '0.5s', gold: true },
+              { top: '72%', left: '92%', size: 3, delay: '0.1s', gold: true },
+              { top: '46%', left: '20%', size: 2.5, delay: '0.9s', gold: false },
+              { top: '48%', left: '80%', size: 2.5, delay: '0.4s', gold: true },
+            ].map((p, idx) => (
+              <span
+                key={idx}
+                aria-hidden="true"
                 style={{
-                  width: '40px',
-                  height: '40px',
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75))',
+                  position: 'absolute',
+                  top: p.top,
+                  left: p.left,
+                  width: `${p.size}px`,
+                  height: `${p.size}px`,
+                  borderRadius: '50%',
+                  background: p.gold ? '#FDE047' : '#FFFFFF',
+                  boxShadow: p.gold
+                    ? '0 0 8px #FACC15, 0 0 3px #FFFFFF'
+                    : '0 0 7px #FFFFFF, 0 0 4px #FDE047',
+                  animation: `winParticleTwinkle 1.6s ${p.delay} infinite ease-in-out`,
+                  pointerEvents: 'none',
+                  zIndex: 1,
                 }}
               />
-            </div>
+            ))}
 
-            {/* Winning Text on Right */}
-            <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+            {/* Strip Inner Content Container */}
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 2,
+                width: '100%',
+                maxWidth: '460px',
+                margin: '0 auto',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
+              {/* Slightly Bigger Winning Item Image on Left */}
               <div
                 style={{
-                  fontSize: '0.95rem',
-                  fontWeight: 800,
-                  color: '#FFFFFF',
-                  lineHeight: 1.2,
-                  textShadow: '0 1px 6px rgba(0, 0, 0, 0.85)',
-                  wordBreak: 'break-word',
+                  width: '58px',
+                  height: '58px',
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                {wonSector.type === 'coin' ? `₹${wonSector.value} Coins` : wonSector.label}
+                <img
+                  src={
+                    wonSector.imageUrl ||
+                    (wonSector.type === 'coin' ? SPIN_WHEEL_ASSETS.defaultCoin : '')
+                  }
+                  alt={wonSector.label}
+                  style={{
+                    width: '56px',
+                    height: '56px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 3px 8px rgba(0, 0, 0, 0.8))',
+                  }}
+                />
               </div>
-              {wonSector.type !== 'coin' && (
+
+              {/* Center-Aligned Winning Content Text */}
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  textAlign: 'center',
+                  paddingRight: '24px',
+                }}
+              >
                 <div
                   style={{
-                    fontSize: '0.68rem',
-                    color: '#E9D5FF',
-                    marginTop: '2px',
-                    fontWeight: 600,
+                    fontSize: '1.04rem',
+                    fontWeight: 800,
+                    color: '#FFFFFF',
+                    lineHeight: 1.25,
+                    textShadow: '0 2px 8px rgba(0, 0, 0, 0.9)',
+                    wordBreak: 'break-word',
                   }}
                 >
-                  Added to My Vouchers
+                  {wonSector.type === 'coin' ? `₹${wonSector.value} Coins` : wonSector.label}
                 </div>
-              )}
+                {wonSector.type !== 'coin' && (
+                  <div
+                    style={{
+                      fontSize: '0.7rem',
+                      color: '#F3E8FF',
+                      marginTop: '3px',
+                      fontWeight: 600,
+                      textShadow: '0 1px 4px rgba(0, 0, 0, 0.85)',
+                    }}
+                  >
+                    Added to My Vouchers
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -1982,7 +2079,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
             onClick={() => setWinPopupOpen(false)}
             style={{
               position: 'relative',
-              width: '164px',
+              width: '168px',
               border: 'none',
               background: 'transparent',
               padding: 0,
@@ -1991,7 +2088,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
               alignItems: 'center',
               justifyContent: 'center',
               marginTop: '4px',
-              animation: 'luckyWinPopupIn 0.22s ease-out',
+              animation: 'winOkayUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards',
             }}
           >
             <img
@@ -2006,9 +2103,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '0.82rem',
+                fontSize: '0.84rem',
                 fontWeight: 800,
-                letterSpacing: '0.04em',
+                letterSpacing: '0.05em',
                 color: '#1C1400',
                 textTransform: 'uppercase',
               }}
