@@ -3,6 +3,12 @@ import { ref, get, set, update, push, runTransaction, serverTimestamp } from 'fi
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { preloadImages } from '../../utils/imageCache';
+import {
+  DEFAULT_SPIN_RESET_TIME,
+  getSpinResetPeriodKey,
+  parseResetTime,
+  SPIN_WHEEL_ASSETS,
+} from '../../utils/spinReset';
 
 interface EarningZoneProps {
   onBack?: () => void;
@@ -13,11 +19,21 @@ interface Sector {
   label: string;
   value: number;
   type: 'coin' | 'diamond' | 'google_play' | 'amazon' | 'myntra' | 'custom';
-  winRate: number;
   dailyLimit?: number;
   isShowpiece: boolean;
   imageUrl?: string;
 }
+
+const WHEEL_SLOT_COORDS = [
+  { left: 49.8, top: 12.5, tooltipSide: 'bottom' as const, alignX: '-50%' },
+  { left: 77.1, top: 24.1, tooltipSide: 'bottom' as const, alignX: '-75%' },
+  { left: 86.5, top: 49.5, tooltipSide: 'top' as const, alignX: '-82%' },
+  { left: 77.0, top: 74.4, tooltipSide: 'top' as const, alignX: '-75%' },
+  { left: 49.8, top: 85.9, tooltipSide: 'top' as const, alignX: '-50%' },
+  { left: 22.4, top: 74.6, tooltipSide: 'top' as const, alignX: '-25%' },
+  { left: 13.1, top: 49.5, tooltipSide: 'top' as const, alignX: '-18%' },
+  { left: 22.4, top: 24.1, tooltipSide: 'bottom' as const, alignX: '-25%' },
+] as const;
 
 interface Mission {
   id: string;
@@ -56,7 +72,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     wheelEnabled: true,
     adCountRequired: 3,
     spinCoinCost: 10,
-    dailySpinLimit: 5
+    dailySpinLimit: 5,
+    dailyResetTime: DEFAULT_SPIN_RESET_TIME,
   });
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [missions, setMissions] = useState<Mission[]>([]);
@@ -87,8 +104,11 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
   const [spinning, setSpinning] = useState(false);
   const [spinError, setSpinError] = useState<string | null>(null);
   const [rewardMsg, setRewardMsg] = useState<string | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [currentAngle, setCurrentAngle] = useState(0);
+  const [wonSector, setWonSector] = useState<Sector | null>(null);
+  const [activeHighlightIdx, setActiveHighlightIdx] = useState<number | null>(null);
+  const [resultSlotIdx, setResultSlotIdx] = useState<number | null>(null);
+  const [tappedSlotIdx, setTappedSlotIdx] = useState<number | null>(null);
+  const spinTimersRef = useRef<number[]>([]);
 
   // Ad simulation
   const [adOverlayOpen, setAdOverlayOpen] = useState(false);
@@ -103,20 +123,29 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     if (!currentUser) return;
     try {
       // 1. Fetch Config
+      let resetTimeNorm = DEFAULT_SPIN_RESET_TIME;
       const configSnap = await get(ref(db, 'earningZoneConfig'));
       if (configSnap.exists()) {
         const val = configSnap.val();
+        resetTimeNorm = parseResetTime(val.dailyResetTime).normalized;
         setConfig({
           wheelEnabled: val.wheelEnabled ?? true,
           adCountRequired: val.adCountRequired ?? 3,
           spinCoinCost: val.spinCoinCost ?? 10,
-          dailySpinLimit: val.dailySpinLimit ?? 5
+          dailySpinLimit: val.dailySpinLimit ?? 5,
+          dailyResetTime: resetTimeNorm,
         });
 
         if (val.wheelSectors) {
           const loadedSectors = Object.entries(val.wheelSectors).map(([id, s]: any) => ({ id, ...s }));
           setSectors(loadedSectors);
-          preloadImages(loadedSectors.map((s: any) => s.imageUrl));
+          preloadImages([
+            ...Object.values(SPIN_WHEEL_ASSETS),
+            ...loadedSectors.map((s: any) => s.imageUrl),
+          ]);
+        } else {
+          setSectors([]);
+          preloadImages(Object.values(SPIN_WHEEL_ASSETS));
         }
 
         if (val.milestones) {
@@ -164,9 +193,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
       
       const winningsList = allTx.filter((t: any) => t.type === 'tournament_winnings');
 
-      // 5. Fetch User Spin/Ad tracking
-      const todayStr = new Date().toISOString().split('T')[0];
-      const trackingSnap = await get(ref(db, `users/${currentUser.uid}/earningZoneTracking/${todayStr}`));
+      // 5. Fetch User Spin/Ad tracking (resets daily at configured reset time)
+      const periodKey = getSpinResetPeriodKey(resetTimeNorm);
+      const trackingSnap = await get(ref(db, `users/${currentUser.uid}/earningZoneTracking/${periodKey}`));
       if (trackingSnap.exists()) {
         const val = trackingSnap.val();
         setSpinsToday(val.spinsCount || 0);
@@ -248,63 +277,13 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     fetchUserData();
   }, [currentUser, userProfile]);
 
-  // Draw Canvas Wheel
   useEffect(() => {
-    if (!canvasRef.current || sectors.length === 0) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const width = canvas.width;
-    const height = canvas.height;
-    const center = width / 2;
-    const radius = center - 8;
-    const sliceAngle = (2 * Math.PI) / sectors.length;
-
-    ctx.clearRect(0, 0, width, height);
-
-    sectors.forEach((sec, idx) => {
-      const angle = currentAngle + idx * sliceAngle;
-
-      ctx.beginPath();
-      ctx.moveTo(center, center);
-      ctx.arc(center, center, radius, angle, angle + sliceAngle);
-      ctx.closePath();
-
-      ctx.fillStyle = idx % 2 === 0 ? '#1E293B' : '#0F172A';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.stroke();
-
-      ctx.save();
-      ctx.translate(center, center);
-      ctx.rotate(angle + sliceAngle / 2);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = sec.isShowpiece ? '#64748B' : '#F8FAFC';
-      ctx.font = 'bold 9px Poppins, sans-serif';
-      
-      let label = sec.label;
-      if (label.length > 15) label = label.substring(0, 13) + '..';
-      ctx.fillText(label, radius - 15, 3);
-      ctx.restore();
-    });
-
-    ctx.beginPath();
-    ctx.arc(center, center, 14, 0, 2 * Math.PI);
-    ctx.fillStyle = 'var(--accent-color)';
-    ctx.fill();
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(center, center, radius, 0, 2 * Math.PI);
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-  }, [sectors, currentAngle]);
+    preloadImages(Object.values(SPIN_WHEEL_ASSETS));
+    return () => {
+      spinTimersRef.current.forEach((t) => window.clearTimeout(t));
+      spinTimersRef.current = [];
+    };
+  }, []);
 
   // Watch Ad simulation
   const handleWatchAd = () => {
@@ -333,33 +312,42 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     setAdOverlayOpen(false);
 
     try {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const userTrackingRef = ref(db, `users/${currentUser?.uid}/earningZoneTracking/${todayStr}`);
-      
+      const periodKey = getSpinResetPeriodKey(config.dailyResetTime);
+      const userTrackingRef = ref(db, `users/${currentUser?.uid}/earningZoneTracking/${periodKey}`);
+
       const newAds = adsWatched + 1;
       await update(userTrackingRef, {
         adsCount: newAds
       });
       setAdsWatched(newAds);
-      alert(`Ad watched! Ads count: ${newAds} / ${config.adCountRequired}.`);
     } catch (err: any) {
       console.error(err);
     }
   };
 
-  // Spin Wheel trigger
+  const wheelSlots = sectors.slice(0, 8);
+
+  const clearSpinTimers = () => {
+    spinTimersRef.current.forEach((t) => window.clearTimeout(t));
+    spinTimersRef.current = [];
+  };
+
+  // Reserve a random eligible item below its confidential daily limit, then run box-by-box highlight
   const handleSpin = async (method: 'ad' | 'coin') => {
-    if (spinning || !currentUser || sectors.length === 0) return;
+    if (spinning || !currentUser || wheelSlots.length === 0) return;
     setSpinError(null);
     setRewardMsg(null);
+    setWonSector(null);
+    setResultSlotIdx(null);
+    setTappedSlotIdx(null);
 
     if (spinsToday >= config.dailySpinLimit) {
-      setSpinError('Daily spin limit reached. Come back tomorrow!');
+      setSpinError('Daily spin limit reached. Come back after the daily reset!');
       return;
     }
 
     if (method === 'ad' && adsWatched < config.adCountRequired) {
-      setSpinError(`Watch ${config.adCountRequired} ads to get a free spin!`);
+      setSpinError(`Watch ${config.adCountRequired} ads to unlock a free spin!`);
       return;
     }
 
@@ -369,58 +357,97 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     }
 
     setSpinning(true);
+    clearSpinTimers();
 
-    const availableSectors = sectors.filter(s => !s.isShowpiece);
-    if (availableSectors.length === 0) {
-      setSpinError('Error: No winnable slices found.');
+    try {
+      const periodKey = getSpinResetPeriodKey(config.dailyResetTime);
+      const winsSnap = await get(ref(db, `earningZoneConfig/sectorDailyWins/${periodKey}`));
+      const winsMap: Record<string, number> = winsSnap.exists() ? winsSnap.val() : {};
+
+      // Strictly confidential filtering: items at/above dailyLimit cannot be won, UI stays unchanged
+      const candidatePool = wheelSlots.filter((s) => {
+        if (s.isShowpiece) return false;
+        const limit = Number(s.dailyLimit ?? 100);
+        if (limit <= 0) return false;
+        return (winsMap[s.id] || 0) < limit;
+      });
+
+      if (candidatePool.length === 0) {
+        setSpinError('Spin is temporarily unavailable. Please try again later.');
+        setSpinning(false);
+        return;
+      }
+
+      let remainingPool = [...candidatePool];
+      let reservedWinner: Sector | null = null;
+
+      while (remainingPool.length > 0 && !reservedWinner) {
+        const pickIdx = Math.floor(Math.random() * remainingPool.length);
+        const picked = remainingPool[pickIdx];
+        const limit = Number(picked.dailyLimit ?? 100);
+
+        const txResult = await runTransaction(
+          ref(db, `earningZoneConfig/sectorDailyWins/${periodKey}/${picked.id}`),
+          (currentCount) => {
+            const count = Number(currentCount || 0);
+            if (count >= limit) return; // Aborts if confidential limit just filled
+            return count + 1;
+          }
+        );
+
+        if (txResult.committed) {
+          reservedWinner = picked;
+        } else {
+          remainingPool = remainingPool.filter((item) => item.id !== picked.id);
+        }
+      }
+
+      if (!reservedWinner) {
+        setSpinError('Spin is temporarily unavailable. Please try again later.');
+        setSpinning(false);
+        return;
+      }
+
+      const winSlotIndex = wheelSlots.findIndex((s) => s.id === reservedWinner!.id);
+      if (winSlotIndex < 0) {
+        setSpinning(false);
+        return;
+      }
+
+      const slotCount = wheelSlots.length;
+      const startIndex = activeHighlightIdx !== null ? activeHighlightIdx % slotCount : 0;
+      const loops = 3;
+      const stepsToTarget =
+        loops * slotCount + ((winSlotIndex - startIndex + slotCount) % slotCount);
+
+      let cumulativeDelay = 0;
+      for (let step = 0; step <= stepsToTarget; step++) {
+        const progress = stepsToTarget > 0 ? step / stepsToTarget : 1;
+        const stepInterval = step === 0 ? 0 : Math.round(55 + 275 * Math.pow(progress, 2.35));
+        cumulativeDelay += stepInterval;
+        const currentSlot = (startIndex + step) % slotCount;
+
+        const timerId = window.setTimeout(() => {
+          setActiveHighlightIdx(currentSlot);
+          if (step === stepsToTarget) {
+            const finalizeTimerId = window.setTimeout(() => {
+              setActiveHighlightIdx(null);
+              setResultSlotIdx(winSlotIndex);
+              processWinner(reservedWinner!, method, periodKey);
+            }, 220);
+            spinTimersRef.current.push(finalizeTimerId);
+          }
+        }, cumulativeDelay);
+        spinTimersRef.current.push(timerId);
+      }
+    } catch (err: any) {
+      setSpinError('Spin failed: ' + (err?.message || 'Unknown error'));
       setSpinning(false);
-      return;
     }
-
-    const totalWeight = availableSectors.reduce((acc, curr) => acc + curr.winRate, 0);
-    let rand = Math.random() * totalWeight;
-    let winner = availableSectors[0];
-
-    for (let i = 0; i < availableSectors.length; i++) {
-      rand -= availableSectors[i].winRate;
-      if (rand <= 0) {
-        winner = availableSectors[i];
-        break;
-      }
-    }
-
-    const winIndex = sectors.findIndex(s => s.id === winner.id);
-    const sliceAngle = (2 * Math.PI) / sectors.length;
-
-    const targetAngle = 10 * Math.PI * 2 - (winIndex * sliceAngle) - (sliceAngle / 2) - (Math.PI / 2);
-    
-    let startAngle = currentAngle % (Math.PI * 2);
-    let duration = 3000;
-    let startTime: number | null = null;
-
-    const animateWheel = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const elapsed = timestamp - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      
-      const ease = 1 - Math.pow(1 - progress, 3);
-      const angle = startAngle + (targetAngle - startAngle) * ease;
-      
-      setCurrentAngle(angle);
-
-      if (progress < 1) {
-        requestAnimationFrame(animateWheel);
-      } else {
-        processWinner(winner, method);
-      }
-    };
-
-    requestAnimationFrame(animateWheel);
   };
 
-  const processWinner = async (winItem: Sector, method: 'ad' | 'coin') => {
+  const processWinner = async (winItem: Sector, method: 'ad' | 'coin', periodKey: string) => {
     try {
-      const todayStr = new Date().toISOString().split('T')[0];
       const updates: any = {};
 
       if (method === 'coin') {
@@ -439,11 +466,11 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           timestamp: serverTimestamp()
         };
       } else {
-        updates[`users/${currentUser?.uid}/earningZoneTracking/${todayStr}/adsCount`] = 0;
+        updates[`users/${currentUser?.uid}/earningZoneTracking/${periodKey}/adsCount`] = 0;
         setAdsWatched(0);
       }
 
-      updates[`users/${currentUser?.uid}/earningZoneTracking/${todayStr}/spinsCount`] = spinsToday + 1;
+      updates[`users/${currentUser?.uid}/earningZoneTracking/${periodKey}/spinsCount`] = spinsToday + 1;
       setSpinsToday(spinsToday + 1);
 
       const totalSpinsRef = ref(db, `users/${currentUser?.uid}/totalSpinsCounter`);
@@ -470,7 +497,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           timestamp: serverTimestamp()
         };
 
-        setRewardMsg(`Congratulations! You won direct credit of ₹${winItem.value}! 💸`);
+        setWonSector(winItem);
+        setRewardMsg(`Congratulations! You won ₹${winItem.value} Coins!`);
       } else {
         const claimRef = push(ref(db, 'earningZoneClaims'));
         await set(claimRef, {
@@ -484,7 +512,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           status: 'pending'
         });
 
-        setRewardMsg(`Congratulations! You won "${winItem.label}"! Admin will dispatch your voucher code soon. Check "My Vouchers" tab.`);
+        setWonSector(winItem);
+        setRewardMsg(`Won "${winItem.label}"! Check "My Vouchers" tab.`);
       }
 
       const logRef = push(ref(db, 'earningZoneHistory'));
@@ -727,78 +756,505 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           {/* TAB 1: Lucky Spin Wheel */}
           {activeTab === 'wheel' && (
             <div
-              className="p-4 text-center"
+              onClick={() => {
+                if (tappedSlotIdx !== null) setTappedSlotIdx(null);
+              }}
               style={{
-                background:
-                  'radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.12) 0%, transparent 56%), rgba(255, 255, 255, 0.035)',
-                border: 'none',
-                borderRadius: '16px',
-                boxShadow: '0 10px 28px rgba(0, 0, 0, 0.34)',
+                position: 'relative',
+                overflow: 'hidden',
+                borderRadius: '18px',
+                background: '#120822',
+                boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+                minHeight: '530px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                padding: '16px 12px 18px',
               }}
             >
+              <style>{`
+                @keyframes luckyResultPop {
+                  0% { transform: translate(-50%, -50%) scale(0.86); filter: brightness(1.4); }
+                  60% { transform: translate(-50%, -50%) scale(1.06); filter: brightness(1.15); }
+                  100% { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
+                }
+                @keyframes luckyTooltipIn {
+                  0% { opacity: 0; transform: translateY(4px) scale(0.95); }
+                  100% { opacity: 1; transform: translateY(0) scale(1); }
+                }
+              `}</style>
+
+              {/* Layer 0: mainbg rotated 90 degrees */}
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  overflow: 'hidden',
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                }}
+              >
+                <div
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    height: '100%',
+                    containerType: 'size',
+                  }}
+                >
+                  <img
+                    src={SPIN_WHEEL_ASSETS.mainBg}
+                    alt=""
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      width: '100cqh',
+                      height: '100cqw',
+                      maxWidth: 'none',
+                      objectFit: 'fill',
+                      transform: 'translate(-50%, -50%) rotate(90deg)',
+                      display: 'block',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Layer 1: spinbgbottom anchored at bottom ahead of mainbg */}
+              <img
+                src={SPIN_WHEEL_ASSETS.bottomBg}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: '54%',
+                  objectFit: 'cover',
+                  objectPosition: 'bottom center',
+                  pointerEvents: 'none',
+                  zIndex: 1,
+                }}
+              />
+
               {!config.wheelEnabled ? (
-                <div className="py-4 text-secondary">
-                  <i className="bi bi-slash-circle fs-1 d-block mb-2"></i>
-                  Lucky Spin Wheel is currently disabled by administration.
+                <div
+                  className="py-5 text-center text-white"
+                  style={{ position: 'relative', zIndex: 4, margin: 'auto 0' }}
+                >
+                  <i className="bi bi-slash-circle fs-1 d-block mb-2 text-warning"></i>
+                  <div className="fw-semibold">Lucky Wheel is currently disabled by administration.</div>
                 </div>
               ) : (
                 <>
-                  <h5 className="text-white mb-1"><i className="bi bi-gift-fill text-warning me-2"></i>Earning Lucky Wheel</h5>
-                  <p className="text-secondary small mb-4">
-                    Daily Limit: {spinsToday} / {config.dailySpinLimit} spins used today.
-                  </p>
-
-                  <div style={{ position: 'relative', width: '220px', height: '220px', margin: '0 auto 20px' }}>
-                    <div style={{
-                      position: 'absolute', top: '-10px', left: '50%',
-                      transform: 'translateX(-50%)', zIndex: 10,
-                      width: 0, height: 0,
-                      borderLeft: '10px solid transparent',
-                      borderRight: '10px solid transparent',
-                      borderTop: '18px solid var(--accent-color)',
-                      filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
-                    }} />
-                    <canvas 
-                      ref={canvasRef} 
-                      width="220" 
-                      height="220" 
-                      style={{ transition: spinning ? 'none' : 'transform 0.15s ease' }} 
+                  {/* Top Title + Subtle Spins Counter */}
+                  <div
+                    className="d-flex flex-column align-items-center"
+                    style={{ position: 'relative', zIndex: 4 }}
+                  >
+                    <img
+                      src={SPIN_WHEEL_ASSETS.title}
+                      alt="Lucky Wheel"
+                      style={{
+                        width: 'min(70%, 245px)',
+                        height: 'auto',
+                        objectFit: 'contain',
+                        filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55))',
+                      }}
                     />
+                    <div
+                      style={{
+                        marginTop: '6px',
+                        padding: '3px 12px',
+                        borderRadius: '999px',
+                        background: 'rgba(10, 6, 24, 0.65)',
+                        color: '#E2E8F0',
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.02em',
+                      }}
+                    >
+                      Spins Today: <span style={{ color: '#FACC15' }}>{spinsToday} / {config.dailySpinLimit}</span>
+                    </div>
                   </div>
 
-                  {spinError && <div className="alert alert-danger py-2 small mb-3">{spinError}</div>}
-                  {rewardMsg && (
-                    <div className="alert alert-success py-2 border-0 rounded-2 small mb-3">
-                      <div className="fw-semibold text-success">{rewardMsg}</div>
-                    </div>
-                  )}
+                  {/* Center 8-Box Lucky Wheel Structure */}
+                  <div
+                    style={{
+                      position: 'relative',
+                      width: 'min(100%, 312px)',
+                      aspectRatio: '1 / 1',
+                      margin: '10px auto',
+                      zIndex: 3,
+                    }}
+                  >
+                    <img
+                      src={SPIN_WHEEL_ASSETS.structure}
+                      alt="Lucky Wheel Structure"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        display: 'block',
+                        userSelect: 'none',
+                        pointerEvents: 'none',
+                      }}
+                    />
 
-                  <div className="d-flex flex-column gap-2" style={{ maxWidth: '280px', margin: '0 auto' }}>
-                    <button
-                      className="btn-custom btn-custom-accent py-2 w-100 font-semibold"
-                      onClick={handleWatchAd}
-                      disabled={spinning || spinsToday >= config.dailySpinLimit}
-                    >
-                      <i className="bi bi-play-btn-fill me-1.5"></i> Watch Ads ({adsWatched} / {config.adCountRequired})
-                    </button>
+                    {WHEEL_SLOT_COORDS.map((coord, slotIdx) => {
+                      const sector = wheelSlots[slotIdx];
+                      if (!sector) return null;
 
-                    {adsWatched >= config.adCountRequired && (
-                      <button
-                        className="btn btn-success py-2 w-100 fw-bold animate-pulse"
-                        onClick={() => handleSpin('ad')}
-                        disabled={spinning || spinsToday >= config.dailySpinLimit}
+                      const isHighlighted = activeHighlightIdx === slotIdx;
+                      const isFinalWinner = resultSlotIdx === slotIdx;
+                      const isTapped = tappedSlotIdx === slotIdx;
+                      const itemImage =
+                        sector.imageUrl ||
+                        (sector.type === 'coin' ? SPIN_WHEEL_ASSETS.defaultCoin : '');
+
+                      return (
+                        <div
+                          key={sector.id}
+                          style={{
+                            position: 'absolute',
+                            left: `${coord.left}%`,
+                            top: `${coord.top}%`,
+                            width: '27%',
+                            height: '27%',
+                            transform: 'translate(-50%, -50%)',
+                            zIndex: isTapped ? 20 : isFinalWinner ? 8 : isHighlighted ? 6 : 4,
+                          }}
+                        >
+                          {/* Active stepping highlight or finalized result frame */}
+                          {isFinalWinner && (
+                            <img
+                              src={SPIN_WHEEL_ASSETS.result}
+                              alt=""
+                              aria-hidden="true"
+                              style={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '50%',
+                                width: '102%',
+                                height: '102%',
+                                objectFit: 'contain',
+                                pointerEvents: 'none',
+                                zIndex: 1,
+                                animation: 'luckyResultPop 0.38s ease-out forwards',
+                              }}
+                            />
+                          )}
+                          {!isFinalWinner && isHighlighted && (
+                            <img
+                              src={SPIN_WHEEL_ASSETS.highlight}
+                              alt=""
+                              aria-hidden="true"
+                              style={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '50%',
+                                width: '100%',
+                                height: '100%',
+                                transform: 'translate(-50%, -50%)',
+                                objectFit: 'contain',
+                                pointerEvents: 'none',
+                                zIndex: 1,
+                              }}
+                            />
+                          )}
+
+                          {/* Interactive clickable item box */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTappedSlotIdx((prev) => (prev === slotIdx ? null : slotIdx));
+                            }}
+                            aria-label={sector.label}
+                            style={{
+                              position: 'relative',
+                              zIndex: 2,
+                              width: '100%',
+                              height: '100%',
+                              padding: '15% 13%',
+                              background: 'transparent',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '1px',
+                            }}
+                          >
+                            {sector.type === 'coin' ? (
+                              <>
+                                {itemImage && (
+                                  <img
+                                    src={itemImage}
+                                    alt={sector.label}
+                                    style={{
+                                      width: '62%',
+                                      height: '62%',
+                                      objectFit: 'contain',
+                                      filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.65))',
+                                      pointerEvents: 'none',
+                                    }}
+                                  />
+                                )}
+                                <span
+                                  style={{
+                                    fontSize: '0.68rem',
+                                    lineHeight: 1.05,
+                                    fontWeight: 800,
+                                    color: '#FDE047',
+                                    textShadow: '0 1px 3px rgba(0, 0, 0, 0.95)',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  ₹{sector.value}
+                                </span>
+                              </>
+                            ) : (
+                              itemImage && (
+                                <img
+                                  src={itemImage}
+                                  alt={sector.label}
+                                  style={{
+                                    width: '78%',
+                                    height: '78%',
+                                    objectFit: 'contain',
+                                    filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.7))',
+                                    pointerEvents: 'none',
+                                  }}
+                                />
+                              )
+                            )}
+                          </button>
+
+                          {/* Mini popup box showing item name when box is tapped */}
+                          {isTapped && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              style={{
+                                position: 'absolute',
+                                left: '50%',
+                                ...(coord.tooltipSide === 'bottom'
+                                  ? { top: 'calc(100% + 2px)' }
+                                  : { bottom: 'calc(100% + 2px)' }),
+                                transform: `translateX(${coord.alignX})`,
+                                background: 'rgba(11, 13, 24, 0.96)',
+                                color: '#F8FAFC',
+                                padding: '5px 10px',
+                                borderRadius: '8px',
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap',
+                                maxWidth: '165px',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.65)',
+                                zIndex: 30,
+                                animation: 'luckyTooltipIn 0.14s ease-out',
+                              }}
+                            >
+                              {sector.label}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Feedback & Bottom 2 Action Buttons */}
+                  <div style={{ position: 'relative', zIndex: 4 }}>
+                    {spinError && (
+                      <div
+                        className="text-center mb-2 mx-auto"
+                        style={{
+                          maxWidth: '320px',
+                          background: 'rgba(220, 38, 38, 0.88)',
+                          color: '#FFFFFF',
+                          borderRadius: '10px',
+                          padding: '6px 10px',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                        }}
                       >
-                        SPIN NOW (FREE)
-                      </button>
+                        {spinError}
+                      </div>
                     )}
 
-                    <button
-                      className="btn btn-outline-warning py-2 w-100 fw-bold"
-                      onClick={() => handleSpin('coin')}
-                      disabled={spinning || spinsToday >= config.dailySpinLimit}
-                    >
-                      SPIN FOR ₹{config.spinCoinCost}
-                    </button>
+                    {rewardMsg && (
+                      <div
+                        className="mb-2 mx-auto d-flex align-items-center justify-content-center gap-2"
+                        style={{
+                          maxWidth: '330px',
+                          background: 'rgba(6, 78, 59, 0.92)',
+                          color: '#ECFDF5',
+                          borderRadius: '10px',
+                          padding: '7px 12px',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45)',
+                        }}
+                      >
+                        {wonSector?.imageUrl && (
+                          <img
+                            src={wonSector.imageUrl}
+                            alt={wonSector.label}
+                            style={{ width: '24px', height: '24px', objectFit: 'contain' }}
+                          />
+                        )}
+                        <span>{rewardMsg}</span>
+                      </div>
+                    )}
+
+                    {(() => {
+                      const limitFinished = spinsToday >= config.dailySpinLimit;
+                      const adReady =
+                        config.adCountRequired <= 0 || adsWatched >= config.adCountRequired;
+                      const adBtnActive = !spinning && !limitFinished && adReady;
+
+                      const hasEnoughCoins = (userProfile?.balance || 0) >= config.spinCoinCost;
+                      const coinBtnActive = !spinning && !limitFinished && hasEnoughCoins;
+
+                      return (
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '1fr 1fr',
+                            gap: '10px',
+                            maxWidth: '336px',
+                            margin: '0 auto',
+                          }}
+                        >
+                          {/* Button 1: Watch Ads / Ad Spin */}
+                          <button
+                            type="button"
+                            disabled={spinning}
+                            onClick={() => {
+                              if (limitFinished) {
+                                setSpinError('Daily spin limit reached. Come back after the daily reset!');
+                                return;
+                              }
+                              if (!adReady) {
+                                handleWatchAd();
+                              } else {
+                                handleSpin('ad');
+                              }
+                            }}
+                            style={{
+                              position: 'relative',
+                              border: 'none',
+                              background: 'transparent',
+                              padding: 0,
+                              cursor: spinning ? 'wait' : limitFinished ? 'not-allowed' : 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <img
+                              src={
+                                adBtnActive
+                                  ? SPIN_WHEEL_ASSETS.activeBtn
+                                  : SPIN_WHEEL_ASSETS.disabledBtn
+                              }
+                              alt=""
+                              style={{ width: '100%', height: 'auto', display: 'block' }}
+                            />
+                            <span
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px',
+                                fontSize: '0.74rem',
+                                fontWeight: 800,
+                                letterSpacing: '0.02em',
+                                color: adBtnActive ? '#1C1400' : '#F1F5F9',
+                                textShadow: adBtnActive ? 'none' : '0 1px 3px rgba(0,0,0,0.8)',
+                                textTransform: 'uppercase',
+                                whiteSpace: 'nowrap',
+                                padding: '0 8px',
+                              }}
+                            >
+                              {limitFinished
+                                ? 'Limit Over'
+                                : !adReady
+                                ? `Watch Ad (${adsWatched}/${config.adCountRequired})`
+                                : 'Free Spin'}
+                            </span>
+                          </button>
+
+                          {/* Button 2: Coin Spin */}
+                          <button
+                            type="button"
+                            disabled={spinning}
+                            onClick={() => {
+                              if (limitFinished) {
+                                setSpinError('Daily spin limit reached. Come back after the daily reset!');
+                                return;
+                              }
+                              if (!hasEnoughCoins) {
+                                setSpinError(`Insufficient coins. Spin cost is ₹${config.spinCoinCost}.`);
+                                return;
+                              }
+                              handleSpin('coin');
+                            }}
+                            style={{
+                              position: 'relative',
+                              border: 'none',
+                              background: 'transparent',
+                              padding: 0,
+                              cursor: spinning ? 'wait' : coinBtnActive ? 'pointer' : 'not-allowed',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <img
+                              src={
+                                coinBtnActive
+                                  ? SPIN_WHEEL_ASSETS.activeBtn
+                                  : SPIN_WHEEL_ASSETS.disabledBtn
+                              }
+                              alt=""
+                              style={{ width: '100%', height: 'auto', display: 'block' }}
+                            />
+                            <span
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px',
+                                fontSize: '0.74rem',
+                                fontWeight: 800,
+                                letterSpacing: '0.02em',
+                                color: coinBtnActive ? '#1C1400' : '#F1F5F9',
+                                textShadow: coinBtnActive ? 'none' : '0 1px 3px rgba(0,0,0,0.8)',
+                                textTransform: 'uppercase',
+                                whiteSpace: 'nowrap',
+                                padding: '0 8px',
+                              }}
+                            >
+                              {limitFinished
+                                ? 'Limit Over'
+                                : `Spin ₹${config.spinCoinCost}`}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </>
               )}

@@ -25,8 +25,10 @@ import {
   ClipboardCheck,
   Coins,
   Gift,
+  Image as ImageIcon,
   Plus,
   Save,
+  Search,
   Sparkles,
   Trash2,
   Trophy,
@@ -34,13 +36,19 @@ import {
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import FfAssetSearchBox from '../common/FfAssetSearchBox';
+import {
+  DEFAULT_COIN_IMAGE_URL,
+  DEFAULT_SPIN_RESET_TIME,
+  getSpinResetPeriodKey,
+  parseResetTime,
+} from '../../utils/spinReset';
 
 interface Sector {
   id: string;
   label: string;
   value: number;
   type: 'coin' | 'diamond' | 'google_play' | 'amazon' | 'myntra' | 'custom';
-  winRate: number;
   dailyLimit?: number;
   isShowpiece: boolean;
   imageUrl?: string;
@@ -126,16 +134,22 @@ const AdminEarningZone: React.FC = () => {
   const [adCountRequired, setAdCountRequired] = useState(3);
   const [spinCoinCost, setSpinCoinCost] = useState(10);
   const [dailySpinLimit, setDailySpinLimit] = useState(5);
+  const [dailyResetTime, setDailyResetTime] = useState(DEFAULT_SPIN_RESET_TIME);
   const [sectors, setSectors] = useState<Sector[]>([]);
+  const [sectorDailyWins, setSectorDailyWins] = useState<Record<string, number>>({});
 
   const [sliceLabel, setSliceLabel] = useState('');
   const [sliceValue, setSliceValue] = useState(0);
   const [sliceType, setSliceType] = useState<Sector['type']>('coin');
-  const [sliceWinRate, setSliceWinRate] = useState(10);
   const [sliceDailyLimit, setSliceDailyLimit] = useState(100);
   const [sliceShowpiece, setSliceShowpiece] = useState(false);
+  const [sliceImageUrl, setSliceImageUrl] = useState(DEFAULT_COIN_IMAGE_URL);
   const [sliceFile, setSliceFile] = useState<File | null>(null);
+  const [sliceFilePreview, setSliceFilePreview] = useState('');
   const [editorLoading, setEditorLoading] = useState(false);
+  const [assetModalOpen, setAssetModalOpen] = useState(false);
+  const [assetSearchQuery, setAssetSearchQuery] = useState('');
+  const [selectedAssetId, setSelectedAssetId] = useState('');
 
   const [missions, setMissions] = useState<Mission[]>([]);
   const [missionTitle, setMissionTitle] = useState('');
@@ -161,10 +175,16 @@ const AdminEarningZone: React.FC = () => {
       const configSnap = await get(ref(db, 'earningZoneConfig'));
       if (configSnap.exists()) {
         const cVal = configSnap.val();
+        const resetTimeNorm = parseResetTime(cVal.dailyResetTime).normalized;
         setWheelEnabled(cVal.wheelEnabled ?? true);
         setAdCountRequired(cVal.adCountRequired ?? 3);
         setSpinCoinCost(cVal.spinCoinCost ?? 10);
         setDailySpinLimit(cVal.dailySpinLimit ?? 5);
+        setDailyResetTime(resetTimeNorm);
+
+        const periodKey = getSpinResetPeriodKey(resetTimeNorm);
+        const dailyWinsMap = cVal.sectorDailyWins?.[periodKey] || {};
+        setSectorDailyWins(dailyWinsMap);
 
         if (cVal.wheelSectors) {
           const list = Object.entries(cVal.wheelSectors).map(([id, val]: any) => ({
@@ -201,6 +221,7 @@ const AdminEarningZone: React.FC = () => {
           adCountRequired: 3,
           spinCoinCost: 10,
           dailySpinLimit: 5,
+          dailyResetTime: DEFAULT_SPIN_RESET_TIME,
         };
         await set(ref(db, 'earningZoneConfig'), defaults);
       }
@@ -253,14 +274,18 @@ const AdminEarningZone: React.FC = () => {
   const handleUpdateConfig = async () => {
     if (!canSpinConfig) return;
     setFeedback(null);
+    const normalizedReset = parseResetTime(dailyResetTime).normalized;
     try {
       await update(ref(db, 'earningZoneConfig'), {
         wheelEnabled,
         adCountRequired: Number(adCountRequired),
         spinCoinCost: Number(spinCoinCost),
         dailySpinLimit: Number(dailySpinLimit),
+        dailyResetTime: normalizedReset,
       });
+      setDailyResetTime(normalizedReset);
       setFeedback({ status: 'success', text: 'Global wheel configuration updated successfully.' });
+      fetchEarningZoneData();
     } catch (err: any) {
       setFeedback({ status: 'danger', text: 'Update failed: ' + err.message });
     }
@@ -270,13 +295,29 @@ const AdminEarningZone: React.FC = () => {
     e.preventDefault();
     if (!canManageSectors || !sliceLabel.trim()) return;
 
+    if (sectors.length >= 8) {
+      setFeedback({
+        status: 'danger',
+        text: 'Lucky Wheel has 8 item slots maximum. Delete an existing item before adding another.',
+      });
+      return;
+    }
+
+    if (!sliceFile && !sliceImageUrl.trim()) {
+      setFeedback({
+        status: 'danger',
+        text: 'Item photo is mandatory. Upload an image, paste a URL, or choose one from the Asset Database.',
+      });
+      return;
+    }
+
     setEditorLoading(true);
     setFeedback(null);
-    let imageUrl = '';
 
     try {
-      if (sliceType === 'custom' && sliceFile) {
-        imageUrl = await uploadImageOptimized(sliceFile, { maxDimension: 512 });
+      let finalImageUrl = sliceImageUrl.trim();
+      if (sliceFile) {
+        finalImageUrl = await uploadImageOptimized(sliceFile, { maxDimension: 512 });
       }
 
       const secRef = push(ref(db, 'earningZoneConfig/wheelSectors'));
@@ -284,20 +325,24 @@ const AdminEarningZone: React.FC = () => {
         label: sliceLabel.trim(),
         value: Number(sliceValue),
         type: sliceType,
-        winRate: Number(sliceWinRate),
-        dailyLimit: Number(sliceDailyLimit),
+        dailyLimit: Math.max(0, Number(sliceDailyLimit) || 0),
         isShowpiece: sliceShowpiece,
-        imageUrl: imageUrl || null,
+        imageUrl: finalImageUrl,
       });
 
       setSliceLabel('');
       setSliceValue(0);
-      setSliceWinRate(10);
       setSliceDailyLimit(100);
       setSliceShowpiece(false);
+      setSliceImageUrl(sliceType === 'coin' ? DEFAULT_COIN_IMAGE_URL : '');
       setSliceFile(null);
+      if (sliceFilePreview) {
+        URL.revokeObjectURL(sliceFilePreview);
+        setSliceFilePreview('');
+      }
+      setSelectedAssetId('');
 
-      setFeedback({ status: 'success', text: 'Wheel slice added successfully.' });
+      setFeedback({ status: 'success', text: 'Wheel box item added successfully.' });
       fetchEarningZoneData();
     } catch (err: any) {
       setFeedback({ status: 'danger', text: 'Failed: ' + err.message });
@@ -558,6 +603,16 @@ const AdminEarningZone: React.FC = () => {
                         />
                       </TextField>
 
+                      <TextField fullWidth>
+                        <Label>Daily Limit Reset Time (Local Time)</Label>
+                        <Input
+                          variant="secondary"
+                          type="time"
+                          value={dailyResetTime}
+                          onChange={(e) => setDailyResetTime(e.target.value)}
+                        />
+                      </TextField>
+
                       {canSpinConfig && (
                         <Button variant="primary" fullWidth onPress={handleUpdateConfig}>
                           <Save size={15} />
@@ -570,15 +625,18 @@ const AdminEarningZone: React.FC = () => {
                   {canManageSectors && (
                   <Card>
                     <Card.Header>
-                      <Card.Title>Add Wheel Slice Item</Card.Title>
+                      <Card.Title>Add Wheel Box Item ({sectors.length} / 8)</Card.Title>
+                      <Card.Description>
+                        Photo is mandatory. Winners are picked randomly among items with remaining daily limit.
+                      </Card.Description>
                     </Card.Header>
                     <Card.Content>
                       <form onSubmit={handleAddSector} className="space-y-4">
                         <TextField isRequired fullWidth>
-                          <Label>Display Label</Label>
+                          <Label>Display Label (Shown when player taps box)</Label>
                           <Input
                             variant="secondary"
-                            placeholder="e.g. ₹50 Amazon Code"
+                            placeholder="e.g. ₹50 Coins or MP40 Skin"
                             value={sliceLabel}
                             onChange={(e) => setSliceLabel(e.target.value)}
                           />
@@ -587,7 +645,16 @@ const AdminEarningZone: React.FC = () => {
                         <Select
                           variant="secondary"
                           selectedKey={sliceType}
-                          onSelectionChange={(k) => k && setSliceType(String(k) as Sector['type'])}
+                          onSelectionChange={(k) => {
+                            if (!k) return;
+                            const nextType = String(k) as Sector['type'];
+                            setSliceType(nextType);
+                            if (nextType === 'coin' && !sliceImageUrl && !sliceFile) {
+                              setSliceImageUrl(DEFAULT_COIN_IMAGE_URL);
+                            } else if (nextType !== 'coin' && sliceImageUrl === DEFAULT_COIN_IMAGE_URL) {
+                              setSliceImageUrl('');
+                            }
+                          }}
                           fullWidth
                         >
                           <Label>Item Type</Label>
@@ -612,16 +679,18 @@ const AdminEarningZone: React.FC = () => {
                               <ListBox.Item id="myntra" textValue="Myntra Voucher">
                                 Myntra Voucher
                               </ListBox.Item>
-                              <ListBox.Item id="custom" textValue="Custom Upload reward">
-                                Custom Upload reward
+                              <ListBox.Item id="custom" textValue="Custom Item Reward">
+                                Custom Item Reward
                               </ListBox.Item>
                             </ListBox>
                           </Select.Popover>
                         </Select>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <TextField fullWidth>
-                            <Label>Payout Value</Label>
+                            <Label>
+                              {sliceType === 'coin' ? 'Coin Amount' : 'Payout Value (Optional)'}
+                            </Label>
                             <Input
                               variant="secondary"
                               type="number"
@@ -630,19 +699,11 @@ const AdminEarningZone: React.FC = () => {
                             />
                           </TextField>
                           <TextField fullWidth>
-                            <Label>Win Weight</Label>
+                            <Label>Confidential Daily Win Limit</Label>
                             <Input
                               variant="secondary"
                               type="number"
-                              value={String(sliceWinRate)}
-                              onChange={(e) => setSliceWinRate(Number(e.target.value))}
-                            />
-                          </TextField>
-                          <TextField fullWidth>
-                            <Label>Daily Limit</Label>
-                            <Input
-                              variant="secondary"
-                              type="number"
+                              min={0}
                               value={String(sliceDailyLimit)}
                               onChange={(e) => setSliceDailyLimit(Number(e.target.value))}
                             />
@@ -668,30 +729,112 @@ const AdminEarningZone: React.FC = () => {
                           </Card.Content>
                         </Card>
 
-                        {sliceType === 'custom' && (
-                          <div className="space-y-1.5">
-                            <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                              <Upload size={14} className="text-muted" />
-                              Upload Custom Item Icon
+                        {/* Mandatory Item Photo: Upload / URL / Asset Database */}
+                        <div className="space-y-3 rounded-2xl bg-surface-secondary p-3.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-foreground">
+                              Item Photo <span className="text-danger">*</span>
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {sliceType === 'coin' && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="tertiary"
+                                  className="h-7 px-2.5 text-xs"
+                                  onPress={() => {
+                                    setSliceFile(null);
+                                    if (sliceFilePreview) {
+                                      URL.revokeObjectURL(sliceFilePreview);
+                                      setSliceFilePreview('');
+                                    }
+                                    setSelectedAssetId('');
+                                    setSliceImageUrl(DEFAULT_COIN_IMAGE_URL);
+                                  }}
+                                >
+                                  <Coins size={12} />
+                                  Coin Icon
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                className="h-7 px-2.5 text-xs"
+                                onPress={() => {
+                                  setAssetSearchQuery('');
+                                  setAssetModalOpen(true);
+                                }}
+                              >
+                                <Search size={12} />
+                                Asset Database
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            {sliceFilePreview || sliceImageUrl.trim() ? (
+                              <img
+                                src={sliceFilePreview || sliceImageUrl.trim()}
+                                alt="Item preview"
+                                className="h-14 w-14 shrink-0 rounded-xl bg-surface object-contain p-1"
+                              />
+                            ) : (
+                              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-surface text-muted">
+                                <ImageIcon size={20} />
+                              </div>
+                            )}
+
+                            <TextField fullWidth>
+                              <Label className="text-xs">Image URL</Label>
+                              <Input
+                                variant="secondary"
+                                value={sliceImageUrl}
+                                onChange={(e) => {
+                                  setSliceImageUrl(e.target.value);
+                                  setSliceFile(null);
+                                  if (sliceFilePreview) {
+                                    URL.revokeObjectURL(sliceFilePreview);
+                                    setSliceFilePreview('');
+                                  }
+                                }}
+                                placeholder="Paste URL or pick from Asset Database"
+                              />
+                            </TextField>
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                              <Upload size={13} />
+                              Or Upload Image File
                             </label>
                             <input
                               type="file"
                               accept="image/*"
-                              onChange={(e) => setSliceFile(e.target.files?.[0] || null)}
-                              required
-                              className="block w-full rounded-xl bg-surface-secondary px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0] || null;
+                                setSliceFile(file);
+                                if (sliceFilePreview) URL.revokeObjectURL(sliceFilePreview);
+                                setSliceFilePreview(file ? URL.createObjectURL(file) : '');
+                                if (file) setSelectedAssetId('');
+                              }}
+                              className="block w-full rounded-xl bg-surface px-3 py-2 text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-default file:px-3 file:py-1 file:text-xs file:font-medium file:text-foreground"
                             />
                           </div>
-                        )}
+                        </div>
 
                         <Button
                           type="submit"
                           variant="primary"
                           fullWidth
-                          isDisabled={editorLoading}
+                          isDisabled={editorLoading || sectors.length >= 8}
                         >
                           {editorLoading ? <Spinner size="sm" color="current" /> : <Plus size={15} />}
-                          {editorLoading ? 'Adding...' : 'Add Sector Slice'}
+                          {editorLoading
+                            ? 'Adding...'
+                            : sectors.length >= 8
+                            ? 'All 8 Slots Filled'
+                            : 'Add Wheel Item'}
                         </Button>
                       </form>
                     </Card.Content>
@@ -702,76 +845,95 @@ const AdminEarningZone: React.FC = () => {
                 <div className="lg:col-span-7">
                   <Card>
                     <Card.Header>
-                      <Card.Title>Current Wheel Slices ({sectors.length})</Card.Title>
-                      <Card.Description>Weights normalize automatically across slices.</Card.Description>
+                      <Card.Title>Current Wheel Boxes ({sectors.length} / 8)</Card.Title>
+                      <Card.Description>
+                        Uniform random selection among active items below their daily win limit (resets daily at {dailyResetTime}). Daily limits stay confidential on the player site.
+                      </Card.Description>
                     </Card.Header>
                     <Card.Content className="p-0 sm:p-2">
                       <Table variant="secondary">
                         <Table.ScrollContainer>
-                          <Table.Content aria-label="Wheel slices table">
+                          <Table.Content aria-label="Wheel boxes table">
                             <Table.Header>
+                              <Table.Column>#</Table.Column>
                               <Table.Column isRowHeader>Label</Table.Column>
                               <Table.Column>Type</Table.Column>
                               <Table.Column>Value</Table.Column>
-                              <Table.Column>Weight</Table.Column>
+                              <Table.Column>Today / Limit</Table.Column>
                               <Table.Column>Showpiece</Table.Column>
-                              <Table.Column>Icon</Table.Column>
+                              <Table.Column>Photo</Table.Column>
                               <Table.Column className="text-right">Action</Table.Column>
                             </Table.Header>
                             <Table.Body
                               renderEmptyState={() => (
                                 <div className="py-10 text-center text-sm text-muted">
-                                  No wheel slices configured yet.
+                                  No wheel items configured yet. Add up to 8 items with mandatory photos.
                                 </div>
                               )}
                             >
-                              {sectors.map((s) => (
-                                <Table.Row key={s.id}>
-                                  <Table.Cell className="font-medium text-foreground">
-                                    {s.label}
-                                  </Table.Cell>
-                                  <Table.Cell>
-                                    <Chip variant="soft" color="accent" size="sm">
-                                      {s.type.toUpperCase()}
-                                    </Chip>
-                                  </Table.Cell>
-                                  <Table.Cell className="tabular-nums">{s.value}</Table.Cell>
-                                  <Table.Cell className="tabular-nums">{s.winRate}</Table.Cell>
-                                  <Table.Cell>
-                                    <Chip
-                                      color={s.isShowpiece ? 'warning' : 'default'}
-                                      variant="soft"
-                                      size="sm"
-                                    >
-                                      {s.isShowpiece ? 'Yes' : 'No'}
-                                    </Chip>
-                                  </Table.Cell>
-                                  <Table.Cell>
-                                    {s.imageUrl ? (
-                                      <img
-                                        src={s.imageUrl}
-                                        alt="Icon"
-                                        className="h-7 w-7 rounded object-cover"
-                                      />
-                                    ) : (
-                                      <span className="text-xs text-muted">N/A</span>
-                                    )}
-                                  </Table.Cell>
-                                  <Table.Cell className="text-right">
-                                    {canManageSectors && (
-                                      <Button
-                                        isIconOnly
-                                        variant="danger-soft"
+                              {sectors.map((s, idx) => {
+                                const winsToday = sectorDailyWins[s.id] || 0;
+                                const limit = s.dailyLimit ?? 100;
+                                const isExhausted = !s.isShowpiece && limit > 0 && winsToday >= limit;
+                                return (
+                                  <Table.Row key={s.id}>
+                                    <Table.Cell className="font-mono text-xs text-muted">
+                                      {idx + 1}
+                                    </Table.Cell>
+                                    <Table.Cell className="font-medium text-foreground">
+                                      {s.label}
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <Chip variant="soft" color="accent" size="sm">
+                                        {s.type.toUpperCase()}
+                                      </Chip>
+                                    </Table.Cell>
+                                    <Table.Cell className="tabular-nums">{s.value}</Table.Cell>
+                                    <Table.Cell className="tabular-nums">
+                                      <Chip
+                                        variant="soft"
                                         size="sm"
-                                        aria-label={`Delete ${s.label}`}
-                                        onPress={() => handleDeleteSector(s.id)}
+                                        color={isExhausted ? 'danger' : 'success'}
                                       >
-                                        <Trash2 size={14} />
-                                      </Button>
-                                    )}
-                                  </Table.Cell>
-                                </Table.Row>
-                              ))}
+                                        {winsToday} / {limit}
+                                      </Chip>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      <Chip
+                                        color={s.isShowpiece ? 'warning' : 'default'}
+                                        variant="soft"
+                                        size="sm"
+                                      >
+                                        {s.isShowpiece ? 'Yes' : 'No'}
+                                      </Chip>
+                                    </Table.Cell>
+                                    <Table.Cell>
+                                      {s.imageUrl ? (
+                                        <img
+                                          src={s.imageUrl}
+                                          alt={s.label}
+                                          className="h-8 w-8 rounded bg-surface-secondary object-contain p-0.5"
+                                        />
+                                      ) : (
+                                        <span className="text-xs text-danger">Missing</span>
+                                      )}
+                                    </Table.Cell>
+                                    <Table.Cell className="text-right">
+                                      {canManageSectors && (
+                                        <Button
+                                          isIconOnly
+                                          variant="danger-soft"
+                                          size="sm"
+                                          aria-label={`Delete ${s.label}`}
+                                          onPress={() => handleDeleteSector(s.id)}
+                                        >
+                                          <Trash2 size={14} />
+                                        </Button>
+                                      )}
+                                    </Table.Cell>
+                                  </Table.Row>
+                                );
+                              })}
                             </Table.Body>
                           </Table.Content>
                         </Table.ScrollContainer>
@@ -1339,6 +1501,50 @@ const AdminEarningZone: React.FC = () => {
           </>
         )}
       </Tabs>
+
+      <Modal isOpen={assetModalOpen} onOpenChange={(open) => !open && setAssetModalOpen(false)}>
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="lg" scroll="inside">
+            <Modal.Dialog className="sm:max-w-2xl">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Heading className="flex items-center gap-2">
+                  <Search size={16} className="text-accent" />
+                  Select Item Image from Asset Database
+                </Modal.Heading>
+              </Modal.Header>
+              <Modal.Body className="pt-2">
+                <FfAssetSearchBox
+                  query={assetSearchQuery}
+                  onQueryChange={setAssetSearchQuery}
+                  selectedItemId={selectedAssetId}
+                  selectedImageUrl={sliceImageUrl}
+                  quickTerms={['Coin', 'Diamond', 'MP40', 'AWM', 'Bundle', 'Gloo Wall', 'Emote']}
+                  placeholder="Search Free Fire items by name or ID..."
+                  onSelect={(res, resolvedUrl) => {
+                    setSelectedAssetId(res.itemID);
+                    setSliceImageUrl(resolvedUrl);
+                    setSliceFile(null);
+                    if (sliceFilePreview) {
+                      URL.revokeObjectURL(sliceFilePreview);
+                      setSliceFilePreview('');
+                    }
+                    if (!sliceLabel.trim()) {
+                      setSliceLabel(res.name);
+                    }
+                    setAssetModalOpen(false);
+                  }}
+                />
+              </Modal.Body>
+              <Modal.Footer>
+                <Button variant="secondary" onPress={() => setAssetModalOpen(false)}>
+                  Close
+                </Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
 
       <Modal
         isOpen={Boolean(selectedClaim)}
