@@ -1519,8 +1519,9 @@ const AdminEarningZone: React.FC = () => {
                   onQueryChange={setAssetSearchQuery}
                   selectedItemId={selectedAssetId}
                   selectedImageUrl={sliceImageUrl}
-                  quickTerms={['Coin', 'Diamond', 'MP40', 'AWM', 'Bundle', 'Gloo Wall', 'Emote']}
-                  placeholder="Search Free Fire items by name or ID..."
+                  defaultMode="assets"
+                  quickTerms={['coin', 'diamond', 'voucher', 'lucky', 'gun', 'bundle', 'emote']}
+                  placeholder="Search ItemID2 mode=1 assets (e.g. coin, diamond, lucky)..."
                   onSelect={(res, resolvedUrl) => {
                     setSelectedAssetId(res.itemID);
                     setSliceImageUrl(resolvedUrl);

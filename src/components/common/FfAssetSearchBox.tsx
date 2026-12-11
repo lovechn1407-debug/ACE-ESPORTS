@@ -3,7 +3,9 @@ import { Alert, Button, Input, Label, Spinner } from '@heroui/react';
 import { Check, ExternalLink, Image as ImageIcon, Search } from 'lucide-react';
 import {
   buildExternalItemSearchUrls,
+  loadFfAssetsCatalog,
   loadFfItemCatalog,
+  searchFfAssets,
   searchFfItems,
   type FfSearchResult,
 } from '../../utils/ffItemSearch';
@@ -48,11 +50,14 @@ export const FfResultThumb: React.FC<{
   );
 };
 
+export type FfSearchMode = 'assets' | 'items';
+
 interface FfAssetSearchBoxProps {
   query: string;
   onQueryChange: (q: string) => void;
   selectedItemId: string;
   selectedImageUrl: string;
+  defaultMode?: FfSearchMode;
   quickTerms?: string[];
   placeholder?: string;
   onSelect: (result: FfSearchResult, resolvedUrl: string) => void;
@@ -65,18 +70,24 @@ const FfAssetSearchBox: React.FC<FfAssetSearchBoxProps> = ({
   onQueryChange,
   selectedItemId,
   selectedImageUrl,
+  defaultMode = 'assets',
   quickTerms = DEFAULT_QUICK_TERMS,
-  placeholder = 'Search e.g. AWM, M1887, Gloo Wall, Landmine, Chrono...',
+  placeholder = 'Search e.g. coin, diamond, AWM, M1887, bundle...',
   onSelect,
 }) => {
+  const [searchMode, setSearchMode] = useState<FfSearchMode>(defaultMode);
   const [results, setResults] = useState<FfSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [workingUrlsMap, setWorkingUrlsMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    loadFfItemCatalog().catch(() => {});
-  }, []);
+    if (searchMode === 'assets') {
+      loadFfAssetsCatalog().catch(() => {});
+    } else {
+      loadFfItemCatalog().catch(() => {});
+    }
+  }, [searchMode]);
 
   useEffect(() => {
     let active = true;
@@ -90,9 +101,15 @@ const FfAssetSearchBox: React.FC<FfAssetSearchBoxProps> = ({
       setLoading(true);
       setError('');
       try {
-        const catalog = await loadFfItemCatalog();
-        if (!active) return;
-        setResults(searchFfItems(catalog, trimmed, 48));
+        if (searchMode === 'assets') {
+          const assets = await loadFfAssetsCatalog();
+          if (!active) return;
+          setResults(searchFfAssets(assets, trimmed, 160));
+        } else {
+          const catalog = await loadFfItemCatalog();
+          if (!active) return;
+          setResults(searchFfItems(catalog, trimmed, 100));
+        }
       } catch (err: any) {
         if (!active) return;
         setError(err?.message || 'Unable to load item archive.');
@@ -105,16 +122,44 @@ const FfAssetSearchBox: React.FC<FfAssetSearchBoxProps> = ({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, searchMode]);
+
+  const externalUrls = buildExternalItemSearchUrls(query, searchMode);
 
   return (
     <div className="space-y-3">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label>Search Item Image (ItemID2 &amp; FF-Item Index)</Label>
+          <Label>
+            Search ItemID2 ({searchMode === 'assets' ? 'Assets · mode=1' : 'Items · mode=2'})
+          </Label>
           <div className="flex items-center gap-2 text-xs">
+            <div className="inline-flex rounded-lg bg-surface-secondary p-0.5">
+              <button
+                type="button"
+                onClick={() => setSearchMode('assets')}
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  searchMode === 'assets'
+                    ? 'bg-accent text-white'
+                    : 'text-muted hover:text-foreground'
+                }`}
+              >
+                Assets (mode=1)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchMode('items')}
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  searchMode === 'items'
+                    ? 'bg-accent text-white'
+                    : 'text-muted hover:text-foreground'
+                }`}
+              >
+                Items (mode=2)
+              </button>
+            </div>
             <a
-              href={buildExternalItemSearchUrls(query).itemId2Url}
+              href={externalUrls.itemId2Url}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-accent hover:underline"
@@ -123,7 +168,7 @@ const FfAssetSearchBox: React.FC<FfAssetSearchBoxProps> = ({
             </a>
             <span className="text-muted">·</span>
             <a
-              href={buildExternalItemSearchUrls(query).ffItemUrl}
+              href={externalUrls.ffItemUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-accent hover:underline"
@@ -208,7 +253,9 @@ const FfAssetSearchBox: React.FC<FfAssetSearchBoxProps> = ({
                     <span className="line-clamp-2 w-full text-[11px] leading-tight font-medium text-foreground">
                       {res.name}
                     </span>
-                    <span className="font-mono text-[10px] text-muted">#{res.itemID}</span>
+                    <span className="max-w-full truncate font-mono text-[10px] text-muted">
+                      {res.itemType === 'ASSET' ? res.subtitle : `#${res.itemID}`}
+                    </span>
                     {isSelected && (
                       <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
                         <Check size={12} />
