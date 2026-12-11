@@ -115,6 +115,7 @@ const AdminEarningZone: React.FC = () => {
 
   const milestoneTargets = {
     withdraw: [200, 500, 1000, 5000, 8000, 10000, 15000, 18000, 20000],
+    deposit: [100, 250, 500, 1000, 2500, 5000, 10000, 15000, 20000],
     matches: [1, 5, 10, 20, 50, 65, 70, 85, 100],
     wins: [1, 5, 10, 20, 30, 50, 65, 75, 80, 90, 100],
   };
@@ -122,11 +123,12 @@ const AdminEarningZone: React.FC = () => {
     Record<string, Record<string, { label: string; type: string; value: number }>>
   >({
     withdraw: {},
+    deposit: {},
     matches: {},
     wins: {},
   });
   const [activeMilestoneSubTab, setActiveMilestoneSubTab] = useState<
-    'withdraw' | 'matches' | 'wins'
+    'withdraw' | 'deposit' | 'matches' | 'wins'
   >('withdraw');
   const [savingMilestones, setSavingMilestones] = useState(false);
 
@@ -199,13 +201,17 @@ const AdminEarningZone: React.FC = () => {
         if (cVal.milestones) {
           setMilestonesConfig({
             withdraw: cVal.milestones.withdraw || {},
+            deposit: cVal.milestones.deposit || {},
             matches: cVal.milestones.matches || {},
             wins: cVal.milestones.wins || {},
           });
         } else {
-          const initialMap: any = { withdraw: {}, matches: {}, wins: {} };
+          const initialMap: any = { withdraw: {}, deposit: {}, matches: {}, wins: {} };
           milestoneTargets.withdraw.forEach((amt) => {
             initialMap.withdraw[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
+          });
+          milestoneTargets.deposit.forEach((amt) => {
+            initialMap.deposit[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
           });
           milestoneTargets.matches.forEach((amt) => {
             initialMap.matches[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
@@ -517,7 +523,7 @@ const AdminEarningZone: React.FC = () => {
             <Tabs.Tab id="milestones">
               <span className="inline-flex items-center gap-1.5">
                 <Award size={14} />
-                Withdrawal Milestones
+                Milestones
               </span>
               <Tabs.Indicator />
             </Tabs.Tab>
@@ -1183,6 +1189,8 @@ const AdminEarningZone: React.FC = () => {
                   <Card.Description>
                     {activeMilestoneSubTab === 'withdraw' &&
                       'Configure rewards for cumulative completed withdrawal thresholds.'}
+                    {activeMilestoneSubTab === 'deposit' &&
+                      'Configure rewards for cumulative approved deposit thresholds.'}
                     {activeMilestoneSubTab === 'matches' &&
                       'Configure rewards for total matches completed checkpoints.'}
                     {activeMilestoneSubTab === 'wins' &&
@@ -1193,13 +1201,19 @@ const AdminEarningZone: React.FC = () => {
                   <Tabs
                     selectedKey={activeMilestoneSubTab}
                     onSelectionChange={(k) =>
-                      setActiveMilestoneSubTab(String(k) as 'withdraw' | 'matches' | 'wins')
+                      setActiveMilestoneSubTab(
+                        String(k) as 'withdraw' | 'deposit' | 'matches' | 'wins'
+                      )
                     }
                   >
                     <Tabs.ListContainer>
-                      <Tabs.List aria-label="Milestone category">
+                      <Tabs.List aria-label="Milestone category" className="flex-wrap">
                         <Tabs.Tab id="withdraw">
                           Withdrawal Milestones
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="deposit">
+                          Deposit Milestones
                           <Tabs.Indicator />
                         </Tabs.Tab>
                         <Tabs.Tab id="matches">
@@ -1231,6 +1245,7 @@ const AdminEarningZone: React.FC = () => {
                               <Table.Row key={amt}>
                                 <Table.Cell className="font-semibold text-accent whitespace-nowrap">
                                   {activeMilestoneSubTab === 'withdraw' && `Withdraw ₹${amt}`}
+                                  {activeMilestoneSubTab === 'deposit' && `Deposit ₹${amt}`}
                                   {activeMilestoneSubTab === 'matches' && `Complete ${amt} Matches`}
                                   {activeMilestoneSubTab === 'wins' && `Win Rank 1: ${amt} times`}
                                 </Table.Cell>

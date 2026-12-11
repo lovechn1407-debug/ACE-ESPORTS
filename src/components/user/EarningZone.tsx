@@ -82,19 +82,23 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
   // Milestones configs & progress
   const milestoneTracks = {
     withdraw: [200, 500, 1000, 5000, 8000, 10000, 15000, 18000, 20000],
+    deposit: [100, 250, 500, 1000, 2500, 5000, 10000, 15000, 20000],
     matches: [1, 5, 10, 20, 50, 65, 70, 85, 100],
     wins: [1, 5, 10, 20, 30, 50, 65, 75, 80, 90, 100]
   };
   const [milestonesConfig, setMilestonesConfig] = useState<Record<string, Record<string, { label: string; type: string; value: number }>>>({
     withdraw: {},
+    deposit: {},
     matches: {},
     wins: {}
   });
   const [totalWithdrawn, setTotalWithdrawn] = useState(0);
+  const [totalDeposited, setTotalDeposited] = useState(0);
   const [totalMatches, setTotalMatches] = useState(0);
   const [totalWins, setTotalWins] = useState(0);
   const [claimedMilestones, setClaimedMilestones] = useState<Record<string, boolean>>({});
   const [claimingMilestoneKey, setClaimingMilestoneKey] = useState<string | null>(null);
+  const [copiedVoucherId, setCopiedVoucherId] = useState<string | null>(null);
 
   // User tracking
   const [spinsToday, setSpinsToday] = useState(0);
@@ -151,13 +155,17 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         if (val.milestones) {
           setMilestonesConfig({
             withdraw: val.milestones.withdraw || {},
+            deposit: val.milestones.deposit || {},
             matches: val.milestones.matches || {},
             wins: val.milestones.wins || {}
           });
         } else {
-          const initialMap: any = { withdraw: {}, matches: {}, wins: {} };
+          const initialMap: any = { withdraw: {}, deposit: {}, matches: {}, wins: {} };
           milestoneTracks.withdraw.forEach(amt => {
             initialMap.withdraw[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
+          });
+          milestoneTracks.deposit.forEach(amt => {
+            initialMap.deposit[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
           });
           milestoneTracks.matches.forEach(amt => {
             initialMap.matches[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
@@ -205,8 +213,11 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         setAdsWatched(0);
       }
 
-      // Fetch user completed withdrawals to calculate milestone progress
-      const withdrawalsSnap = await get(ref(db, 'withdrawals'));
+      // Fetch user completed withdrawals & approved deposits to calculate milestone progress
+      const [withdrawalsSnap, depositsSnap] = await Promise.all([
+        get(ref(db, 'withdrawals')),
+        get(ref(db, 'deposits')),
+      ]);
       if (withdrawalsSnap.exists()) {
         const list = Object.entries(withdrawalsSnap.val())
           .map(([id, val]: any) => ({ id, ...val }))
@@ -215,6 +226,20 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         setTotalWithdrawn(sum);
       } else {
         setTotalWithdrawn(0);
+      }
+
+      if (depositsSnap.exists()) {
+        const depList = Object.entries(depositsSnap.val())
+          .map(([id, val]: any) => ({ id, ...val }))
+          .filter(
+            (d: any) =>
+              d.userId === currentUser.uid &&
+              (d.status === 'completed' || d.status === 'approved')
+          );
+        const depSum = depList.reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0);
+        setTotalDeposited(depSum);
+      } else {
+        setTotalDeposited(0);
       }
 
       // Fetch claimed milestones map
@@ -606,7 +631,10 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
   };
 
   // Claim milestone rewards
-  const handleClaimMilestone = async (track: 'withdraw' | 'matches' | 'wins', amt: number) => {
+  const handleClaimMilestone = async (
+    track: 'withdraw' | 'deposit' | 'matches' | 'wins',
+    amt: number
+  ) => {
     const claimKey = `${track}_${amt}`;
     if (claimingMilestoneKey || !currentUser) return;
     
@@ -616,6 +644,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     if (track === 'withdraw') {
       currentValue = totalWithdrawn;
       trackName = 'withdrawal';
+    } else if (track === 'deposit') {
+      currentValue = totalDeposited;
+      trackName = 'deposit';
     } else if (track === 'matches') {
       currentValue = totalMatches;
       trackName = 'matches completed';
@@ -797,12 +828,13 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
       )}
 
       <section
-        className={`section text-start position-relative ${activeTab === 'wheel' ? 'pt-2 pb-0' : 'py-3'}`}
+        className={`section text-start position-relative ${activeTab === 'wheel' ? 'pt-1 pb-0' : 'py-3'}`}
         style={
           activeTab === 'wheel'
             ? {
                 zIndex: 2,
-                height: 'calc(100dvh - var(--header-height, 60px) - 82px)',
+                height:
+                  'calc(100dvh - var(--header-height, 60px) - clamp(106px, 26vw, 126px) - env(safe-area-inset-bottom, 0px))',
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
@@ -930,9 +962,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                     <div
                       style={{
                         position: 'relative',
-                        width: 'min(100%, 40dvh, 304px)',
+                        width: 'min(100%, 36dvh, 290px)',
                         aspectRatio: '1 / 1',
-                        margin: '4px auto',
+                        margin: '2px auto',
                         zIndex: 3,
                         flexShrink: 0,
                       }}
@@ -1118,8 +1150,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       })}
                     </div>
 
-                    {/* Error Alert & Bottom 2 Action Buttons */}
-                    <div style={{ position: 'relative', zIndex: 4 }}>
+                    {/* Error Alert & Bottom 2 Action Buttons (lifted cleanly above floating footer) */}
+                    <div style={{ position: 'relative', zIndex: 4, paddingBottom: '12px' }}>
                       {spinError && (
                         <div
                           className="text-center mb-2 mx-auto"
@@ -1286,306 +1318,550 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
 
           {/* TAB 2: Daily Missions */}
           {activeTab === 'missions' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {missions.length > 0 ? (
-                  missions.map((m) => {
-                    const progress = missionProgress[m.id] || { current: 0, claimed: false };
-                    const percent = Math.min(100, (progress.current / m.targetValue) * 100);
-                    const isCompleted = progress.current >= m.targetValue;
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingBottom: '10px' }}>
+              <style>{`
+                .ez-scroll-strip::-webkit-scrollbar {
+                  display: none;
+                }
+                .ez-scroll-strip {
+                  -ms-overflow-style: none;
+                  scrollbar-width: none;
+                }
+                @keyframes goldSweep {
+                  0% { left: -100%; }
+                  100% { left: 200%; }
+                }
+                @keyframes sparkleGlitter {
+                  0%, 100% { opacity: 0.2; transform: scale(0.6); }
+                  50% { opacity: 1; transform: scale(1.2); }
+                }
+                .glitter-sparkle {
+                  position: absolute;
+                  width: 3px;
+                  height: 3px;
+                  background: #ffffff;
+                  border-radius: 50%;
+                  box-shadow: 0 0 5px #facc15, 0 0 2px #ffffff;
+                  animation: sparkleGlitter 1.5s infinite ease-in-out;
+                  pointer-events: none;
+                  z-index: 6;
+                }
+              `}</style>
 
-                    return (
-                      <div
-                        key={m.id}
-                        style={{
-                          background: 'rgba(255,255,255,0.04)',
-                          border: 'none',
-                          borderRadius: '11px',
-                          padding: '12px 14px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '10px'
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
-                          <div>
-                            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0' }}>{m.title}</div>
-                            <div style={{ fontSize: '0.64rem', color: '#64748B', marginTop: '2px' }}>
-                              Reward: <span className="text-success fw-bold">₹{m.rewardAmount} {m.rewardType.toUpperCase()}</span>
-                            </div>
-                          </div>
-
-                          {progress.claimed ? (
-                            <span style={{ fontSize: '0.66rem', color: '#64748B', fontWeight: 600 }}>
-                              <i className="bi bi-check-circle-fill text-success"></i> Claimed
-                            </span>
-                          ) : isCompleted ? (
-                            <button
-                              className="btn btn-xs btn-success py-1 px-3 text-xs fw-bold animate-pulse"
-                              onClick={() => handleClaimMission(m.id, m.rewardAmount, m.rewardType)}
-                              disabled={claimLoadingId === m.id}
-                            >
-                              {claimLoadingId === m.id ? 'Claiming...' : 'CLAIM'}
-                            </button>
-                          ) : (
-                            <span style={{ fontSize: '0.66rem', color: '#64748B', fontWeight: 600 }}>
-                              {progress.current} / {m.targetValue}
-                            </span>
-                          )}
-                        </div>
-
-                        {!progress.claimed && (
-                          <div className="progress" style={{ height: '5px', background: 'rgba(255,255,255,0.05)', borderRadius: '99px' }}>
-                            <div 
-                              className="progress-bar bg-success"
-                              style={{ 
-                                width: `${percent}%`, 
-                                transition: 'width 0.4s ease',
-                                background: isCompleted ? 'var(--accent-color)' : ''
-                              }} 
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="text-center py-4 text-secondary custom-card">
-                    <i className="bi bi-card-checklist fs-2 d-block mb-2"></i>
-                    No daily missions active. Check back later!
-                  </div>
-                )}
-              </div>
-
-              {/* Milestone Checkpoints Section */}
-              <div 
-                className="mt-3"
+              {/* Daily Missions Header & Cards */}
+              <div
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px'
+                  borderRadius: '16px',
+                  padding: '16px 14px',
+                  background:
+                    'radial-gradient(ellipse 90% 80% at 0% 0%, rgba(250, 204, 21, 0.14) 0%, transparent 58%), radial-gradient(ellipse 80% 70% at 100% 100%, rgba(56, 189, 248, 0.08) 0%, transparent 60%), linear-gradient(160deg, rgba(30, 41, 59, 0.72) 0%, rgba(11, 17, 32, 0.94) 100%)',
+                  boxShadow: '0 10px 28px rgba(0, 0, 0, 0.34)',
+                  border: 'none',
                 }}
               >
-                <style>{`
-                  @keyframes goldSweep {
-                    0% { left: -100%; }
-                    100% { left: 200%; }
-                  }
-                  @keyframes sparkleGlitter {
-                    0%, 100% { opacity: 0.2; transform: scale(0.6); }
-                    50% { opacity: 1; transform: scale(1.2); }
-                  }
-                  .glitter-sparkle {
-                    position: absolute;
-                    width: 3px;
-                    height: 3px;
-                    background: #ffffff;
-                    border-radius: 50%;
-                    box-shadow: 0 0 5px #facc15, 0 0 2px #ffffff;
-                    animation: sparkleGlitter 1.5s infinite ease-in-out;
-                    pointer-events: none;
-                    z-index: 6;
-                  }
-                `}</style>
-
-                {[
-                  { key: 'withdraw', label: 'Withdrawal Milestones', icon: 'bi bi-trophy-fill text-warning', unit: '₹', tracker: totalWithdrawn },
-                  { key: 'matches', label: 'Matches Completed Milestones', icon: 'bi bi-controller text-info', unit: ' Matches', tracker: totalMatches },
-                  { key: 'wins', label: 'Match Wins Checkpoints', icon: 'bi bi-shield-fill-check text-success', unit: ' Wins', tracker: totalWins }
-                ].map((track) => {
-                  const amounts = milestoneTracks[track.key as 'withdraw' | 'matches' | 'wins'] || [];
-                  const trackConfig = milestonesConfig[track.key as 'withdraw' | 'matches' | 'wins'] || {};
-                  
-                  return (
-                    <div 
-                      key={track.key}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '12px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span
                       style={{
-                        background: 'rgba(255,255,255,0.035)',
-                        border: 'none',
-                        borderRadius: '14px',
-                        padding: '18px 16px',
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '10px',
+                        background: 'rgba(250, 204, 21, 0.14)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#FACC15',
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                        <h6 style={{ margin: 0, fontSize: '0.82rem', fontWeight: 700, color: '#f8fafc' }}>
-                          <i className={`${track.icon} me-2`}></i>{track.label}
+                      <i className="bi bi-lightning-charge-fill"></i>
+                    </span>
+                    <div>
+                      <h6 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: '#F8FAFC' }}>
+                        Daily Missions
+                      </h6>
+                      <div style={{ fontSize: '0.66rem', color: '#94A3B8' }}>
+                        Complete objectives to earn instant wallet cash
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      background: 'rgba(250, 204, 21, 0.12)',
+                      color: '#FACC15',
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {missions.length} Active
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {missions.length > 0 ? (
+                    missions.map((m) => {
+                      const progress = missionProgress[m.id] || { current: 0, claimed: false };
+                      const percent = Math.min(100, (progress.current / m.targetValue) * 100);
+                      const isCompleted = progress.current >= m.targetValue;
+
+                      return (
+                        <div
+                          key={m.id}
+                          style={{
+                            background: progress.claimed
+                              ? 'rgba(15, 23, 42, 0.55)'
+                              : isCompleted
+                              ? 'radial-gradient(ellipse 85% 110% at 0% 0%, rgba(250, 204, 21, 0.16) 0%, transparent 60%), rgba(15, 23, 42, 0.85)'
+                              : 'radial-gradient(ellipse 85% 110% at 100% 0%, rgba(56, 189, 248, 0.1) 0%, transparent 60%), rgba(15, 23, 42, 0.78)',
+                            border: 'none',
+                            borderRadius: '12px',
+                            padding: '12px 14px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
+                            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.22)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F1F5F9' }}>
+                                {m.title}
+                              </div>
+                              <div style={{ fontSize: '0.68rem', color: '#94A3B8', marginTop: '2px' }}>
+                                Reward:{' '}
+                                <span style={{ color: '#34D399', fontWeight: 700 }}>
+                                  ₹{m.rewardAmount} {m.rewardType.toUpperCase()}
+                                </span>
+                              </div>
+                            </div>
+
+                            {progress.claimed ? (
+                              <span
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: '999px',
+                                  background: 'rgba(16, 185, 129, 0.12)',
+                                  fontSize: '0.68rem',
+                                  color: '#34D399',
+                                  fontWeight: 700,
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <i className="bi bi-check-circle-fill me-1"></i>Claimed
+                              </span>
+                            ) : isCompleted ? (
+                              <button
+                                type="button"
+                                onClick={() => handleClaimMission(m.id, m.rewardAmount, m.rewardType)}
+                                disabled={claimLoadingId === m.id}
+                                className="animate-pulse"
+                                style={{
+                                  border: 'none',
+                                  borderRadius: '999px',
+                                  background: 'linear-gradient(135deg, #FACC15 0%, #F59E0B 100%)',
+                                  color: '#0F172A',
+                                  padding: '5px 14px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  flexShrink: 0,
+                                  boxShadow: '0 4px 14px rgba(250, 204, 21, 0.3)',
+                                }}
+                              >
+                                {claimLoadingId === m.id ? 'Claiming...' : 'CLAIM'}
+                              </button>
+                            ) : (
+                              <span
+                                style={{
+                                  padding: '4px 9px',
+                                  borderRadius: '999px',
+                                  background: 'rgba(255, 255, 255, 0.05)',
+                                  fontSize: '0.68rem',
+                                  color: '#CBD5E1',
+                                  fontWeight: 700,
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {progress.current} / {m.targetValue}
+                              </span>
+                            )}
+                          </div>
+
+                          {!progress.claimed && (
+                            <div
+                              style={{
+                                height: '6px',
+                                background: 'rgba(255, 255, 255, 0.06)',
+                                borderRadius: '99px',
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  width: `${percent}%`,
+                                  height: '100%',
+                                  borderRadius: '99px',
+                                  transition: 'width 0.4s ease',
+                                  background: isCompleted
+                                    ? 'linear-gradient(90deg, #FACC15, #10B981)'
+                                    : 'linear-gradient(90deg, #38BDF8, #818CF8)',
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div
+                      className="text-center py-4"
+                      style={{
+                        color: '#94A3B8',
+                        fontSize: '0.8rem',
+                        borderRadius: '12px',
+                        background: 'rgba(15, 23, 42, 0.55)',
+                      }}
+                    >
+                      <i className="bi bi-card-checklist fs-3 d-block mb-2 text-warning"></i>
+                      No daily missions active. Check back later!
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Milestone Checkpoints Sections (Full-bleed with left & right screen-edge blur) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {[
+                  {
+                    key: 'withdraw' as const,
+                    label: 'Withdrawal Milestones',
+                    icon: 'bi bi-trophy-fill',
+                    accent: '#FACC15',
+                    ambientGlow: 'rgba(250, 204, 21, 0.16)',
+                    tracker: totalWithdrawn,
+                    unitLabel: `₹${totalWithdrawn}`,
+                  },
+                  {
+                    key: 'deposit' as const,
+                    label: 'Deposit Milestones',
+                    icon: 'bi bi-wallet2',
+                    accent: '#34D399',
+                    ambientGlow: 'rgba(16, 185, 129, 0.16)',
+                    tracker: totalDeposited,
+                    unitLabel: `₹${totalDeposited}`,
+                  },
+                  {
+                    key: 'matches' as const,
+                    label: 'Matches Completed Milestones',
+                    icon: 'bi bi-controller',
+                    accent: '#38BDF8',
+                    ambientGlow: 'rgba(56, 189, 248, 0.16)',
+                    tracker: totalMatches,
+                    unitLabel: `${totalMatches} Matches`,
+                  },
+                  {
+                    key: 'wins' as const,
+                    label: 'Match Wins Checkpoints',
+                    icon: 'bi bi-shield-fill-check',
+                    accent: '#C084FC',
+                    ambientGlow: 'rgba(168, 85, 247, 0.17)',
+                    tracker: totalWins,
+                    unitLabel: `${totalWins} Wins`,
+                  },
+                ].map((track) => {
+                  const amounts = milestoneTracks[track.key] || [];
+                  const trackConfig = milestonesConfig[track.key] || {};
+
+                  return (
+                    <div
+                      key={track.key}
+                      style={{
+                        marginLeft: 'calc(var(--page-pad, 15px) * -1)',
+                        marginRight: 'calc(var(--page-pad, 15px) * -1)',
+                        width: 'calc(100% + (var(--page-pad, 15px) * 2))',
+                        background: `radial-gradient(ellipse 85% 90% at 0% 0%, ${track.ambientGlow} 0%, transparent 58%), radial-gradient(ellipse 75% 80% at 100% 100%, ${track.ambientGlow} 0%, transparent 62%), linear-gradient(170deg, rgba(24, 34, 54, 0.85) 0%, rgba(10, 15, 28, 0.96) 100%)`,
+                        border: 'none',
+                        padding: '16px 0 12px',
+                        boxShadow: '0 10px 26px rgba(0, 0, 0, 0.3)',
+                        position: 'relative',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginBottom: '14px',
+                          padding: '0 var(--page-pad, 15px)',
+                        }}
+                      >
+                        <h6
+                          style={{
+                            margin: 0,
+                            fontSize: '0.84rem',
+                            fontWeight: 800,
+                            color: '#F8FAFC',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                          }}
+                        >
+                          <i className={track.icon} style={{ color: track.accent }}></i>
+                          {track.label}
                         </h6>
-                        <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--accent-color)' }}>
-                          Total: {track.key === 'withdraw' ? `₹${track.tracker}` : `${track.tracker} ${track.key === 'wins' ? 'Wins' : 'Matches'}`}
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            color: track.accent,
+                            background: 'rgba(0, 0, 0, 0.28)',
+                            padding: '3px 10px',
+                            borderRadius: '999px',
+                          }}
+                        >
+                          Total: {track.unitLabel}
                         </span>
                       </div>
 
-                      {/* Horizontal scroll timeline wrapper */}
-                      <div 
-                        style={{
-                          overflowX: 'auto',
-                          paddingBottom: '12px',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '0',
-                          width: '100%'
-                        }}
-                      >
-                        {amounts.map((amt, idx) => {
-                          const isReached = track.tracker >= amt;
-                          const claimKey = `${track.key}_${amt}`;
-                          const isClaimed = claimedMilestones[claimKey] === true;
-                          const reward = trackConfig[amt] || { label: '₹50 Coins', type: 'coin', value: 50 };
-                          
-                          // Connection line to next node
-                          const nextAmt = amounts[idx + 1];
-                          const isLineActive = track.tracker >= nextAmt;
-                          const isVoucher = ['amazon', 'google_play', 'myntra'].includes(reward.type);
+                      {/* Horizontal scroll strip with screen-edge frosted blur on both sides */}
+                      <div style={{ position: 'relative', width: '100%' }}>
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            bottom: 0,
+                            left: 0,
+                            width: '30px',
+                            background: 'linear-gradient(to right, rgba(10, 15, 28, 0.92) 0%, transparent 100%)',
+                            backdropFilter: 'blur(5px)',
+                            WebkitBackdropFilter: 'blur(5px)',
+                            maskImage: 'linear-gradient(to right, black 25%, transparent 100%)',
+                            WebkitMaskImage: 'linear-gradient(to right, black 25%, transparent 100%)',
+                            pointerEvents: 'none',
+                            zIndex: 8,
+                          }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            bottom: 0,
+                            right: 0,
+                            width: '30px',
+                            background: 'linear-gradient(to left, rgba(10, 15, 28, 0.92) 0%, transparent 100%)',
+                            backdropFilter: 'blur(5px)',
+                            WebkitBackdropFilter: 'blur(5px)',
+                            maskImage: 'linear-gradient(to left, black 25%, transparent 100%)',
+                            WebkitMaskImage: 'linear-gradient(to left, black 25%, transparent 100%)',
+                            pointerEvents: 'none',
+                            zIndex: 8,
+                          }}
+                        />
 
-                          return (
-                            <div key={amt} style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-                              {/* Node block */}
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '120px', textAlign: 'center', flexShrink: 0 }}>
-                                
-                                {/* Checkpoint node Circle */}
-                                <div 
-                                  onClick={() => {
-                                    if (isReached && !isClaimed) {
-                                      handleClaimMilestone(track.key as any, amt);
-                                    }
-                                  }}
+                        <div
+                          className="ez-scroll-strip"
+                          style={{
+                            overflowX: 'auto',
+                            padding: '2px 22px 10px',
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '0',
+                            width: '100%',
+                          }}
+                        >
+                          {amounts.map((amt, idx) => {
+                            const isReached = track.tracker >= amt;
+                            const claimKey = `${track.key}_${amt}`;
+                            const isClaimed = claimedMilestones[claimKey] === true;
+                            const reward = trackConfig[amt] || { label: '₹50 Coins', type: 'coin', value: 50 };
+
+                            const nextAmt = amounts[idx + 1];
+                            const isLineActive = track.tracker >= nextAmt;
+                            const isVoucher = ['amazon', 'google_play', 'myntra'].includes(reward.type);
+
+                            return (
+                              <div key={amt} style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
+                                <div
                                   style={{
-                                    width: '44px',
-                                    height: '44px',
-                                    borderRadius: '0px',
-                                    backgroundImage: isVoucher
-                                      ? "url('/images/lucky_wheel_itembg_red.webp')"
-                                      : "url('/images/lucky_wheel_itembg_white.webp')",
-                                    backgroundSize: '100% 100%',
-                                    backgroundRepeat: 'no-repeat',
-                                    backgroundPosition: 'center',
-                                    border: '0.5px solid #FACC15',
                                     display: 'flex',
+                                    flexDirection: 'column',
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: (isReached && !isClaimed) ? 'pointer' : 'default',
-                                    boxShadow: 'none',
-                                    position: 'relative',
-                                    zIndex: 2,
-                                    transition: 'all 0.2s ease',
-                                    overflow: 'hidden',
-                                    filter: isReached ? 'none' : 'brightness(0.5) grayscale(40%)'
+                                    width: '120px',
+                                    textAlign: 'center',
+                                    flexShrink: 0,
                                   }}
-                                  className={isReached && !isClaimed ? 'animate-pulse' : ''}
                                 >
-                                  {/* Red glow & Golden light sweep sweep & glitter overlay for Vouchers */}
-                                  {isVoucher && (
-                                    <>
-                                      <div className="glitter-sparkle" style={{ top: '6px', left: '10px', animationDelay: '0s' }} />
-                                      <div className="glitter-sparkle" style={{ bottom: '8px', right: '12px', animationDelay: '0.4s' }} />
-                                      <div className="glitter-sparkle" style={{ top: '24px', right: '6px', animationDelay: '0.8s' }} />
-                                      <div style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: '-100%',
-                                        width: '40%',
-                                        height: '100%',
-                                        background: 'linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.6), transparent)',
-                                        transform: 'skewX(-25deg)',
-                                        animation: 'goldSweep 2.5s infinite linear',
-                                        pointerEvents: 'none',
-                                        zIndex: 5
-                                      }} />
-                                    </>
-                                  )}
-
-                                  {isClaimed ? (
-                                    <i className="bi bi-check-lg text-success fw-bold" style={{ fontSize: '1.1rem' }}></i>
-                                  ) : isVoucher ? (
-                                    (() => {
-                                      const logoSrc = reward.type === 'amazon' 
-                                        ? '/voucher_img/Amazon_icon.png' 
-                                        : reward.type === 'myntra' 
-                                        ? '/voucher_img/myntra-logo.webp' 
-                                        : '/voucher_img/google-play.png';
-                                      return (
-                                        <img 
-                                          src={logoSrc} 
-                                          alt={reward.type}
-                                          style={{ 
-                                            width: '26px', 
-                                            height: '26px', 
-                                            objectFit: 'contain',
-                                            filter: isReached ? 'none' : 'grayscale(100%) opacity(0.35)',
-                                            borderRadius: '4px',
-                                            position: 'relative',
-                                            zIndex: 4
+                                  <div
+                                    onClick={() => {
+                                      if (isReached && !isClaimed) {
+                                        handleClaimMilestone(track.key, amt);
+                                      }
+                                    }}
+                                    style={{
+                                      width: '44px',
+                                      height: '44px',
+                                      borderRadius: '0px',
+                                      backgroundImage: isVoucher
+                                        ? "url('/images/lucky_wheel_itembg_red.webp')"
+                                        : "url('/images/lucky_wheel_itembg_white.webp')",
+                                      backgroundSize: '100% 100%',
+                                      backgroundRepeat: 'no-repeat',
+                                      backgroundPosition: 'center',
+                                      border: `0.5px solid ${track.accent}`,
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      cursor: isReached && !isClaimed ? 'pointer' : 'default',
+                                      boxShadow: isReached && !isClaimed ? `0 0 14px ${track.ambientGlow}` : 'none',
+                                      position: 'relative',
+                                      zIndex: 2,
+                                      transition: 'all 0.2s ease',
+                                      overflow: 'hidden',
+                                      filter: isReached ? 'none' : 'brightness(0.5) grayscale(40%)',
+                                    }}
+                                    className={isReached && !isClaimed ? 'animate-pulse' : ''}
+                                  >
+                                    {isVoucher && (
+                                      <>
+                                        <div className="glitter-sparkle" style={{ top: '6px', left: '10px', animationDelay: '0s' }} />
+                                        <div className="glitter-sparkle" style={{ bottom: '8px', right: '12px', animationDelay: '0.4s' }} />
+                                        <div className="glitter-sparkle" style={{ top: '24px', right: '6px', animationDelay: '0.8s' }} />
+                                        <div
+                                          style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: '-100%',
+                                            width: '40%',
+                                            height: '100%',
+                                            background: 'linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.6), transparent)',
+                                            transform: 'skewX(-25deg)',
+                                            animation: 'goldSweep 2.5s infinite linear',
+                                            pointerEvents: 'none',
+                                            zIndex: 5,
                                           }}
                                         />
-                                      );
-                                    })()
-                                  ) : isReached ? (
-                                    <i className="bi bi-gift-fill text-warning" style={{ fontSize: '1.05rem' }}></i>
-                                  ) : (
-                                    <i className="bi bi-gift-fill text-secondary" style={{ fontSize: '1.05rem', color: '#475569', opacity: 0.35 }}></i>
-                                  )}
-                                </div>
+                                      </>
+                                    )}
 
-                                {/* Checkpoint Info Details */}
-                                <div style={{ marginTop: '8px' }}>
-                                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isReached ? '#f8fafc' : '#64748b' }}>
-                                    {track.key === 'withdraw' ? `₹${amt}` : `${amt} ${track.key === 'wins' ? 'Wins' : 'Matches'}`}
-                                  </div>
-                                  <div style={{ fontSize: '0.62rem', color: isClaimed ? '#64748b' : isReached ? '#34d399' : '#475569', fontWeight: 600, marginTop: '2px', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '110px' }}>
-                                    {reward.label}
-                                  </div>
-                                  
-                                  {/* Action text indicator */}
-                                  <div style={{ marginTop: '6px' }}>
                                     {isClaimed ? (
-                                      <span style={{ fontSize: '0.58rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claimed</span>
+                                      <i className="bi bi-check-lg text-success fw-bold" style={{ fontSize: '1.1rem' }}></i>
+                                    ) : isVoucher ? (
+                                      (() => {
+                                        const logoSrc =
+                                          reward.type === 'amazon'
+                                            ? '/voucher_img/Amazon_icon.png'
+                                            : reward.type === 'myntra'
+                                            ? '/voucher_img/myntra-logo.webp'
+                                            : '/voucher_img/google-play.png';
+                                        return (
+                                          <img
+                                            src={logoSrc}
+                                            alt={reward.type}
+                                            style={{
+                                              width: '26px',
+                                              height: '26px',
+                                              objectFit: 'contain',
+                                              filter: isReached ? 'none' : 'grayscale(100%) opacity(0.35)',
+                                              borderRadius: '4px',
+                                              position: 'relative',
+                                              zIndex: 4,
+                                            }}
+                                          />
+                                        );
+                                      })()
                                     ) : isReached ? (
-                                      <button 
-                                        onClick={() => handleClaimMilestone(track.key as any, amt)}
-                                        disabled={claimingMilestoneKey === claimKey}
-                                        style={{
-                                          border: 'none',
-                                          borderRadius: '4px',
-                                          background: 'var(--accent-color)',
-                                          color: '#0f172a',
-                                          fontSize: '0.58rem',
-                                          fontWeight: 800,
-                                          padding: '2px 8px',
-                                          textTransform: 'uppercase',
-                                          cursor: 'pointer'
-                                        }}
-                                      >
-                                        {claimingMilestoneKey === claimKey ? '...' : 'Claim'}
-                                      </button>
+                                      <i className="bi bi-gift-fill" style={{ fontSize: '1.05rem', color: track.accent }}></i>
                                     ) : (
-                                      <span style={{ fontSize: '0.55rem', color: '#475569', fontWeight: 600 }}>Locked</span>
+                                      <i className="bi bi-gift-fill" style={{ fontSize: '1.05rem', color: '#475569', opacity: 0.35 }}></i>
                                     )}
                                   </div>
+
+                                  <div style={{ marginTop: '8px' }}>
+                                    <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isReached ? '#F8FAFC' : '#64748B' }}>
+                                      {track.key === 'withdraw' || track.key === 'deposit'
+                                        ? `₹${amt}`
+                                        : `${amt} ${track.key === 'wins' ? 'Wins' : 'Matches'}`}
+                                    </div>
+                                    <div
+                                      style={{
+                                        fontSize: '0.62rem',
+                                        color: isClaimed ? '#64748B' : isReached ? '#34D399' : '#475569',
+                                        fontWeight: 600,
+                                        marginTop: '2px',
+                                        textOverflow: 'ellipsis',
+                                        overflow: 'hidden',
+                                        whiteSpace: 'nowrap',
+                                        maxWidth: '110px',
+                                      }}
+                                    >
+                                      {reward.label}
+                                    </div>
+
+                                    <div style={{ marginTop: '6px' }}>
+                                      {isClaimed ? (
+                                        <span style={{ fontSize: '0.58rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
+                                          Claimed
+                                        </span>
+                                      ) : isReached ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleClaimMilestone(track.key, amt)}
+                                          disabled={claimingMilestoneKey === claimKey}
+                                          style={{
+                                            border: 'none',
+                                            borderRadius: '999px',
+                                            background: `linear-gradient(135deg, ${track.accent}, #FACC15)`,
+                                            color: '#0F172A',
+                                            fontSize: '0.58rem',
+                                            fontWeight: 800,
+                                            padding: '3px 10px',
+                                            textTransform: 'uppercase',
+                                            cursor: 'pointer',
+                                          }}
+                                        >
+                                          {claimingMilestoneKey === claimKey ? '...' : 'Claim'}
+                                        </button>
+                                      ) : (
+                                        <span style={{ fontSize: '0.55rem', color: '#475569', fontWeight: 600 }}>
+                                          Locked
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
                                 </div>
 
+                                {idx < amounts.length - 1 && (
+                                  <div
+                                    style={{
+                                      position: 'absolute',
+                                      top: '20px',
+                                      left: '82px',
+                                      width: '76px',
+                                      height: '4px',
+                                      background: isLineActive
+                                        ? `linear-gradient(to right, ${track.accent}, #34D399)`
+                                        : isReached
+                                        ? 'rgba(250, 204, 21, 0.3)'
+                                        : 'rgba(255, 255, 255, 0.05)',
+                                      zIndex: 1,
+                                    }}
+                                  />
+                                )}
                               </div>
-
-                              {/* Connection Line Segment to next checkpoint */}
-                              {idx < amounts.length - 1 && (
-                                <div 
-                                  style={{
-                                    position: 'absolute',
-                                    top: '20px',
-                                    left: '82px',
-                                    width: '76px',
-                                    height: '4px',
-                                    background: isLineActive 
-                                      ? 'linear-gradient(to right, var(--accent-color), #34d399)' 
-                                      : isReached 
-                                      ? 'rgba(250, 204, 21, 0.3)' 
-                                      : 'rgba(255, 255, 255, 0.05)',
-                                    zIndex: 1
-                                  }}
-                                />
-                              )}
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   );
@@ -1596,19 +1872,20 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
 
           {/* TAB 3: My Vouchers */}
           {activeTab === 'vouchers' && (
-            <div>
+            <div style={{ paddingBottom: '12px' }}>
               <style>{`
                 .voucher-premium-card {
                   position: relative;
-                  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(15, 23, 42, 0.85) 100%);
+                  background: linear-gradient(155deg, rgba(30, 41, 59, 0.78) 0%, rgba(11, 17, 32, 0.94) 100%);
                   border: none;
-                  border-radius: 14px;
+                  border-radius: 16px;
                   overflow: hidden;
-                  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+                  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
                 }
                 .voucher-premium-card:hover {
                   transform: translateY(-2px);
-                  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+                  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
                 }
                 .v-glow-dot {
                   width: 6px;
@@ -1618,34 +1895,34 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                   margin-right: 6px;
                 }
                 .v-glow-dot.ready {
-                  background: #10b981;
-                  box-shadow: 0 0 8px #10b981;
+                  background: #10B981;
+                  box-shadow: 0 0 8px #10B981;
                 }
                 .v-glow-dot.pending {
-                  background: #f59e0b;
-                  box-shadow: 0 0 8px #f59e0b;
+                  background: #F59E0B;
+                  box-shadow: 0 0 8px #F59E0B;
                 }
                 .v-copy-btn {
-                  background: rgba(255, 255, 255, 0.07);
-                  border: 1px solid rgba(255, 255, 255, 0.1);
-                  color: #e2e8f0;
-                  border-radius: 8px;
-                  padding: 6px 12px;
-                  font-size: 0.75rem;
-                  font-weight: 600;
+                  background: rgba(255, 255, 255, 0.08);
+                  border: none;
+                  color: #F1F5F9;
+                  border-radius: 10px;
+                  padding: 7px 12px;
+                  font-size: 0.74rem;
+                  font-weight: 700;
                   cursor: pointer;
                   transition: all 0.2s ease;
                 }
                 .v-copy-btn:hover {
-                  background: rgba(255, 255, 255, 0.15);
-                  color: #ffffff;
+                  background: rgba(255, 255, 255, 0.16);
+                  color: #FFFFFF;
                 }
                 .logo-img-wrapper {
                   width: 120px;
-                  height: 48px;
+                  height: 44px;
                   display: flex;
                   align-items: center;
-                  justify-content: center;
+                  justify-content: flex-start;
                   background: transparent;
                 }
                 .logo-img-wrapper img {
@@ -1656,9 +1933,10 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
               `}</style>
 
               {userVouchers.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   {userVouchers.map((v) => {
                     const isPending = v.status === 'pending';
+                    const isCopied = copiedVoucherId === v.id;
                     const dateStr = new Date(v.timestamp).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
 
                     type BK = 'amazon' | 'google_play' | 'myntra' | 'diamond' | 'default';
@@ -1688,7 +1966,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                         logoEmoji: '💎',
                       },
                       default: {
-                        accent: '#94A3B8',
+                        accent: '#FACC15',
                         tag: 'Gift Voucher',
                         logoEmoji: '🎁',
                       },
@@ -1709,44 +1987,59 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                         key={v.id}
                         className="voucher-premium-card"
                         style={{
-                          borderLeft: `4px solid ${b.accent}`,
+                          background: `radial-gradient(ellipse 85% 95% at 0% 0%, ${b.accent}24 0%, transparent 62%), radial-gradient(ellipse 75% 85% at 100% 100%, ${b.accent}14 0%, transparent 65%), linear-gradient(155deg, rgba(30, 41, 59, 0.78) 0%, rgba(11, 17, 32, 0.94) 100%)`,
                         }}
                       >
-                        <div style={{ padding: '20px' }}>
-                          {/* Top Row: Date, Status on Left | Rupees Value on Right */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                background: isPending ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-                                padding: '4px 10px',
-                                borderRadius: '20px',
-                                fontSize: '0.7rem',
-                                fontWeight: 600,
-                                color: isPending ? '#fbbf24' : '#34d399',
-                                border: `1px solid ${isPending ? 'rgba(245, 158, 11, 0.2)' : 'rgba(16, 185, 129, 0.2)'}`
-                              }}>
+                        {/* Subtle Left Ambient Bar */}
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            top: '12px',
+                            bottom: '12px',
+                            left: 0,
+                            width: '3.5px',
+                            borderRadius: '0 4px 4px 0',
+                            background: `linear-gradient(180deg, ${b.accent}, transparent)`,
+                          }}
+                        />
+
+                        <div style={{ padding: '18px 18px 18px 20px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                              <div
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  background: isPending ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.14)',
+                                  padding: '4px 10px',
+                                  borderRadius: '999px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  color: isPending ? '#FBBF24' : '#34D399',
+                                }}
+                              >
                                 <span className={`v-glow-dot ${isPending ? 'pending' : 'ready'}`}></span>
                                 {isPending ? 'Pending' : 'Ready'}
                               </div>
-                              <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
-                                Claimed on {dateStr}
+                              <span style={{ fontSize: '0.68rem', color: '#94A3B8' }}>
+                                {dateStr}
                               </span>
                             </div>
-                            <div style={{
-                              fontSize: '1.75rem',
-                              fontWeight: 900,
-                              background: `linear-gradient(135deg, ${b.accent} 0%, #ffffff 100%)`,
-                              WebkitBackgroundClip: 'text',
-                              WebkitTextFillColor: 'transparent',
-                            }}>
+                            <div
+                              style={{
+                                fontSize: '1.65rem',
+                                fontWeight: 900,
+                                background: `linear-gradient(135deg, ${b.accent} 0%, #FFFFFF 100%)`,
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                              }}
+                            >
                               ₹{getVoucherValue(v)}
                             </div>
                           </div>
 
-                          {/* Middle Row: Transparent Logo (No Label details) */}
-                          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '14px' }}>
                             <div className="logo-img-wrapper">
                               {b.logoImg ? (
                                 <img
@@ -1757,101 +2050,133 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                   }}
                                 />
                               ) : (
-                                <span style={{ fontSize: '2rem' }}>{b.logoEmoji}</span>
+                                <span style={{ fontSize: '1.9rem' }}>{b.logoEmoji}</span>
                               )}
                             </div>
+                            <span
+                              style={{
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                color: '#CBD5E1',
+                                textAlign: 'right',
+                              }}
+                            >
+                              {v.itemLabel}
+                            </span>
                           </div>
 
-                          {/* Bottom Row: Code or Pending Status */}
                           {!isPending ? (
-                            <div style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              background: '#0f172a',
-                              border: '1px solid rgba(255, 255, 255, 0.05)',
-                              borderRadius: '10px',
-                              padding: '10px 14px',
-                              gap: '12px',
-                            }}>
-                              <div style={{ display: 'flex', gap: '24px', flex: 1, minWidth: 0, alignItems: 'center' }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                background: 'rgba(2, 6, 23, 0.58)',
+                                border: 'none',
+                                borderRadius: '12px',
+                                padding: '11px 14px',
+                                gap: '12px',
+                              }}
+                            >
+                              <div style={{ display: 'flex', gap: '20px', flex: 1, minWidth: 0, alignItems: 'center' }}>
                                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.6rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '2px' }}>
+                                  <span style={{ fontSize: '0.6rem', color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
                                     Redeem Code
                                   </span>
-                                  <span style={{
-                                    fontFamily: 'monospace',
-                                    fontSize: '0.95rem',
-                                    fontWeight: 700,
-                                    color: '#ffffff',
-                                    letterSpacing: '1px',
-                                    whiteSpace: 'nowrap',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis'
-                                  }}>
+                                  <span
+                                    style={{
+                                      fontFamily: 'monospace',
+                                      fontSize: '0.94rem',
+                                      fontWeight: 700,
+                                      color: '#FFFFFF',
+                                      letterSpacing: '1px',
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                    }}
+                                  >
                                     {v.voucherCode}
                                   </span>
                                 </div>
                                 {v.pinEnabled && v.voucherPin && (
-                                  <div style={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
-                                    paddingLeft: '20px',
-                                    flexShrink: 0,
-                                  }}>
-                                    <span style={{ fontSize: '0.6rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '2px' }}>
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
+                                      paddingLeft: '16px',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <span style={{ fontSize: '0.6rem', color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '2px' }}>
                                       PIN
                                     </span>
-                                    <span style={{
-                                      fontFamily: 'monospace',
-                                      fontSize: '0.95rem',
-                                      fontWeight: 700,
-                                      color: b.accent,
-                                      letterSpacing: '1px',
-                                    }}>
+                                    <span
+                                      style={{
+                                        fontFamily: 'monospace',
+                                        fontSize: '0.94rem',
+                                        fontWeight: 700,
+                                        color: b.accent,
+                                        letterSpacing: '1px',
+                                      }}
+                                    >
                                       {v.voucherPin}
                                     </span>
                                   </div>
                                 )}
                               </div>
                               <button
+                                type="button"
                                 className="v-copy-btn"
-                                style={{ flexShrink: 0 }}
+                                style={{
+                                  flexShrink: 0,
+                                  background: isCopied ? 'rgba(16, 185, 129, 0.22)' : undefined,
+                                  color: isCopied ? '#34D399' : undefined,
+                                }}
                                 onClick={() => {
                                   navigator.clipboard.writeText(v.voucherCode || '');
-                                  alert('Redeem code copied!');
+                                  setCopiedVoucherId(v.id);
+                                  window.setTimeout(
+                                    () => setCopiedVoucherId((prev) => (prev === v.id ? null : prev)),
+                                    1600
+                                  );
                                 }}
                               >
-                                <i className="bi bi-clipboard me-1"></i> Copy
+                                <i className={`bi ${isCopied ? 'bi-check2' : 'bi-clipboard'} me-1`}></i>
+                                {isCopied ? 'Copied' : 'Copy'}
                               </button>
                             </div>
                           ) : (
-                            <div style={{
-                              background: 'rgba(255, 255, 255, 0.02)',
-                              border: '1px dashed rgba(255, 255, 255, 0.08)',
-                              borderRadius: '10px',
-                              padding: '12px',
-                              textAlign: 'center',
-                              fontSize: '0.75rem',
-                              color: '#94a3b8'
-                            }}>
-                              <i className="bi bi-hourglass-split me-1" style={{ color: b.accent }}></i>
-                              Generating redeem code. Usually approved within 2-4 hours.
+                            <div
+                              style={{
+                                background: 'rgba(255, 255, 255, 0.03)',
+                                border: 'none',
+                                borderRadius: '12px',
+                                padding: '12px',
+                                textAlign: 'center',
+                                fontSize: '0.75rem',
+                                color: '#94A3B8',
+                              }}
+                            >
+                              <i className="bi bi-hourglass-split me-1.5" style={{ color: b.accent }}></i>
+                              Generating redeem code. Usually approved within 2–4 hours.
                             </div>
                           )}
 
                           {v.adminNote && (
-                            <div style={{
-                              marginTop: '12px',
-                              fontSize: '0.7rem',
-                              color: '#94a3b8',
-                              background: 'rgba(255, 255, 255, 0.02)',
-                              padding: '8px 12px',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(255, 255, 255, 0.04)'
-                            }}>
-                              <strong style={{ color: b.accent }}>Note: </strong> {v.adminNote}
+                            <div
+                              style={{
+                                marginTop: '12px',
+                                fontSize: '0.72rem',
+                                color: '#CBD5E1',
+                                background: 'rgba(255, 255, 255, 0.03)',
+                                padding: '9px 12px',
+                                borderRadius: '10px',
+                                border: 'none',
+                              }}
+                            >
+                              <strong style={{ color: b.accent }}>Note: </strong>
+                              {v.adminNote}
                             </div>
                           )}
                         </div>
@@ -1860,16 +2185,39 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                   })}
                 </div>
               ) : (
-                <div style={{
-                  textAlign: 'center',
-                  padding: '48px 24px',
-                  background: '#1e293b',
-                  borderRadius: '16px',
-                  border: '1px dashed rgba(255, 255, 255, 0.08)'
-                }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '12px' }}>🎫</div>
-                  <div style={{ fontWeight: 700, color: '#e2e8f0', fontSize: '1rem', marginBottom: '6px' }}>No Vouchers Yet</div>
-                  <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Spin the wheel to win exclusive gift cards & redeem codes!</div>
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '48px 24px',
+                    background:
+                      'radial-gradient(ellipse 85% 80% at 50% 0%, rgba(250, 204, 21, 0.12) 0%, transparent 65%), linear-gradient(165deg, rgba(30, 41, 59, 0.72) 0%, rgba(11, 17, 32, 0.94) 100%)',
+                    borderRadius: '18px',
+                    border: 'none',
+                    boxShadow: '0 10px 28px rgba(0, 0, 0, 0.3)',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '56px',
+                      height: '56px',
+                      margin: '0 auto 14px',
+                      borderRadius: '16px',
+                      background: 'rgba(250, 204, 21, 0.14)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#FACC15',
+                      fontSize: '1.6rem',
+                    }}
+                  >
+                    <i className="bi bi-ticket-perforated-fill"></i>
+                  </div>
+                  <div style={{ fontWeight: 800, color: '#F1F5F9', fontSize: '1rem', marginBottom: '6px' }}>
+                    No Vouchers Yet
+                  </div>
+                  <div style={{ color: '#94A3B8', fontSize: '0.8rem', maxWidth: '260px', margin: '0 auto' }}>
+                    Spin the Lucky Wheel or unlock milestones to win gift cards &amp; redeem codes!
+                  </div>
                 </div>
               )}
             </div>
