@@ -285,6 +285,26 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     };
   }, []);
 
+  // Lock page scrolling when viewing the Lucky Spin screen
+  useEffect(() => {
+    if (loading || activeTab !== 'wheel') return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyHeight = document.body.style.height;
+    const prevOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.height = '100dvh';
+    document.body.style.overscrollBehavior = 'none';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.height = prevBodyHeight;
+      document.body.style.overscrollBehavior = prevOverscroll;
+    };
+  }, [activeTab, loading]);
+
   // Watch Ad simulation
   const handleWatchAd = () => {
     if (spinning) return;
@@ -777,8 +797,18 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
       )}
 
       <section
-        className={`section text-start position-relative ${activeTab === 'wheel' ? 'pt-2 pb-1' : 'py-3'}`}
-        style={{ zIndex: 2 }}
+        className={`section text-start position-relative ${activeTab === 'wheel' ? 'pt-2 pb-0' : 'py-3'}`}
+        style={
+          activeTab === 'wheel'
+            ? {
+                zIndex: 2,
+                height: 'calc(100dvh - var(--header-height, 60px) - 82px)',
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+              }
+            : { zIndex: 2 }
+        }
       >
         {/* Tabs */}
         <div
@@ -789,7 +819,8 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
             backdropFilter: activeTab === 'wheel' ? 'blur(10px)' : undefined,
             borderRadius: '11px',
             padding: '4px',
-            marginBottom: activeTab === 'wheel' ? '10px' : '16px',
+            marginBottom: activeTab === 'wheel' ? '6px' : '16px',
+            flexShrink: 0,
           }}
         >
           {['wheel', 'missions', 'vouchers'].map((tab) => (
@@ -803,7 +834,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                 border: 'none',
                 borderRadius: '8px',
                 color: activeTab === tab ? '#FACC15' : '#94A3B8',
-                padding: '9px 0',
+                padding: activeTab === 'wheel' ? '7px 0' : '9px 0',
                 fontSize: '0.78rem',
                 fontWeight: activeTab === tab ? 700 : 500,
                 cursor: 'pointer',
@@ -821,7 +852,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           <div className="placeholder-glow py-5 rounded-3" style={{ height: '300px' }}></div>
         ) : (
           <>
-            {/* TAB 1: Lucky Spin Wheel directly over main screen bg */}
+            {/* TAB 1: Lucky Spin Wheel directly over main screen bg (non-scrollable) */}
             {activeTab === 'wheel' && (
               <div
                 onClick={() => {
@@ -829,11 +860,13 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                 }}
                 style={{
                   position: 'relative',
-                  minHeight: 'calc(100dvh - var(--header-height, 60px) - 165px)',
+                  flex: 1,
+                  minHeight: 0,
+                  overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  padding: '2px 0 8px',
+                  padding: '2px 0 6px',
                 }}
               >
                 <style>{`
@@ -871,7 +904,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                         src={SPIN_WHEEL_ASSETS.title}
                         alt="Lucky Wheel"
                         style={{
-                          width: 'min(68%, 240px)',
+                          width: 'min(62%, 220px)',
                           height: 'auto',
                           objectFit: 'contain',
                           filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55))',
@@ -879,12 +912,12 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       />
                       <div
                         style={{
-                          marginTop: '5px',
-                          padding: '3px 12px',
+                          marginTop: '4px',
+                          padding: '2px 11px',
                           borderRadius: '999px',
                           background: 'rgba(10, 6, 24, 0.65)',
                           color: '#E2E8F0',
-                          fontSize: '0.7rem',
+                          fontSize: '0.68rem',
                           fontWeight: 600,
                           letterSpacing: '0.02em',
                         }}
@@ -897,10 +930,11 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                     <div
                       style={{
                         position: 'relative',
-                        width: 'min(100%, 318px)',
+                        width: 'min(100%, 40dvh, 304px)',
                         aspectRatio: '1 / 1',
-                        margin: '8px auto',
+                        margin: '4px auto',
                         zIndex: 3,
+                        flexShrink: 0,
                       }}
                     >
                       <img
@@ -1843,66 +1877,61 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         </>
       )}
 
-      {/* Win Result Window Popup */}
+      {/* Strip Win Result Popup */}
       {winPopupOpen && wonSector && (
         <div
-          onClick={() => setWinPopupOpen(false)}
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 10050,
-            background: 'rgba(4, 6, 18, 0.72)',
+            background: 'rgba(2, 4, 12, 0.86)',
             backdropFilter: 'blur(6px)',
             WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
+            gap: '16px',
             padding: '16px',
           }}
         >
+          {/* Congratulations Title Above Strip */}
           <div
-            onClick={(e) => e.stopPropagation()}
             style={{
-              position: 'relative',
-              width: '100%',
-              maxWidth: '380px',
-              minHeight: '108px',
-              backgroundImage: `url(${SPIN_WHEEL_ASSETS.winPopupBg})`,
-              backgroundSize: '100% 100%',
-              backgroundRepeat: 'no-repeat',
-              backgroundPosition: 'center',
-              padding: '16px 34px 16px 24px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '14px',
+              fontSize: '1.35rem',
+              fontWeight: 900,
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: '#FDE047',
+              textShadow: '0 2px 14px rgba(250, 204, 21, 0.45), 0 2px 6px rgba(0, 0, 0, 0.9)',
+              textAlign: 'center',
               animation: 'luckyWinPopupIn 0.22s ease-out',
             }}
           >
-            {/* Left Winning Item with winimagebg */}
-            <div
-              style={{
-                position: 'relative',
-                width: '58px',
-                height: '74px',
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <img
-                src={SPIN_WHEEL_ASSETS.winImageBg}
-                alt=""
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  pointerEvents: 'none',
-                }}
-              />
+            Congratulations!
+          </div>
+
+          {/* Win Strip Banner (winstripbg) */}
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              minHeight: '62px',
+              backgroundImage: `url(${SPIN_WHEEL_ASSETS.winStripBg})`,
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: 'center',
+              padding: '10px 22px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              boxShadow: '0 10px 30px rgba(139, 92, 246, 0.45)',
+              animation: 'luckyWinPopupIn 0.22s ease-out',
+            }}
+          >
+            {/* Small Winning Item Image on Left */}
+            <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
               <img
                 src={
                   wonSector.imageUrl ||
@@ -1910,89 +1939,83 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                 }
                 alt={wonSector.label}
                 style={{
-                  position: 'relative',
-                  zIndex: 1,
                   width: '40px',
                   height: '40px',
                   objectFit: 'contain',
-                  filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7))',
+                  filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75))',
                 }}
               />
             </div>
 
-            {/* Left-Aligned Congratulations Title & You Won Content */}
-            <div
-              style={{
-                flex: 1,
-                minWidth: 0,
-                textAlign: 'left',
-              }}
-            >
+            {/* Winning Text on Right */}
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
               <div
                 style={{
-                  fontSize: '1rem',
+                  fontSize: '0.95rem',
                   fontWeight: 800,
-                  color: '#FDE047',
-                  lineHeight: 1.2,
-                  textShadow: '0 2px 6px rgba(0, 0, 0, 0.85)',
-                }}
-              >
-                Congratulations!
-              </div>
-              <div
-                style={{
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
                   color: '#FFFFFF',
-                  marginTop: '4px',
-                  lineHeight: 1.3,
-                  textShadow: '0 1px 4px rgba(0, 0, 0, 0.9)',
+                  lineHeight: 1.2,
+                  textShadow: '0 1px 6px rgba(0, 0, 0, 0.85)',
                   wordBreak: 'break-word',
                 }}
               >
-                You won{' '}
-                {wonSector.type === 'coin'
-                  ? `₹${wonSector.value} Coins`
-                  : wonSector.label}
+                {wonSector.type === 'coin' ? `₹${wonSector.value} Coins` : wonSector.label}
               </div>
               {wonSector.type !== 'coin' && (
                 <div
                   style={{
                     fontSize: '0.68rem',
-                    color: '#CBD5E1',
-                    marginTop: '3px',
+                    color: '#E9D5FF',
+                    marginTop: '2px',
+                    fontWeight: 600,
                   }}
                 >
                   Added to My Vouchers
                 </div>
               )}
             </div>
+          </div>
 
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={() => setWinPopupOpen(false)}
-              aria-label="Close win popup"
+          {/* Okay Button to Close Popup */}
+          <button
+            type="button"
+            onClick={() => setWinPopupOpen(false)}
+            style={{
+              position: 'relative',
+              width: '164px',
+              border: 'none',
+              background: 'transparent',
+              padding: 0,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: '4px',
+              animation: 'luckyWinPopupIn 0.22s ease-out',
+            }}
+          >
+            <img
+              src={SPIN_WHEEL_ASSETS.activeBtn}
+              alt=""
+              style={{ width: '100%', height: 'auto', display: 'block' }}
+            />
+            <span
               style={{
                 position: 'absolute',
-                top: '10px',
-                right: '10px',
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                border: 'none',
-                background: 'rgba(0, 0, 0, 0.5)',
-                color: '#F8FAFC',
-                display: 'inline-flex',
+                inset: 0,
+                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                cursor: 'pointer',
-                fontSize: '0.8rem',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                letterSpacing: '0.04em',
+                color: '#1C1400',
+                textTransform: 'uppercase',
               }}
             >
-              <i className="bi bi-x-lg" style={{ fontSize: '0.68rem' }}></i>
-            </button>
-          </div>
+              Okay
+            </span>
+          </button>
         </div>
       )}
 
