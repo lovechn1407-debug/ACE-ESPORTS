@@ -122,10 +122,9 @@ const Header: React.FC<HeaderProps> = ({
               }}
               title={isBlocked ? 'Wallet disabled: Account blocked' : 'Open Wallet'}
             >
-              <i
-                className={isBlocked ? 'bi bi-lock-fill' : 'bi bi-wallet-fill'}
-                style={isBlocked ? { color: '#DC2626' } : undefined}
-              ></i>
+              {isBlocked && (
+                <i className="bi bi-lock-fill" style={{ color: '#DC2626' }}></i>
+              )}
               <span
                 className="wallet-chip-amount"
                 style={isBlocked ? { color: '#DC2626' } : undefined}

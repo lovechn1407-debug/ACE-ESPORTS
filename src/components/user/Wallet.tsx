@@ -345,17 +345,18 @@ const Wallet: React.FC = () => {
             
             <div className="d-flex align-items-center justify-content-between mb-4 position-relative z-2">
               <span className="wallet-glow-title"><i className="bi bi-wallet2 me-2"></i>My Balance</span>
-              <span className="wallet-chip">ESPORTS SECURE</span>
             </div>
 
             <div className="total-balance-display position-relative z-2 mb-4">
-              <span className="balance-currency">
-                <img src="/images/diamond.png" alt="" className="balance-diamond-icon" draggable={false} />
-              </span>
-              <span className="balance-amount">
-                {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
-              </span>
-              <small className="d-block text-secondary mt-1">Combined Account Balance</small>
+              <div className="total-balance-figure">
+                <span className="balance-currency">
+                  <img src="/images/diamond.png" alt="" className="balance-diamond-icon" draggable={false} />
+                </span>
+                <span className="balance-amount">
+                  {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
+                </span>
+              </div>
+              <small className="total-balance-label">Combined Account Balance</small>
             </div>
 
             {/* Quick Actions */}
@@ -379,14 +380,16 @@ const Wallet: React.FC = () => {
               </div>
               <div className="breakdown-col">
                 <span className="breakdown-label text-success">Winning Cash</span>
-                <span className="breakdown-value text-success">
-                  <DiamondIcon size="0.86em" />{userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
+                <span className="breakdown-value breakdown-value-diamond text-success">
+                  <img src="/images/diamond.png" alt="" className="breakdown-diamond-icon" draggable={false} />
+                  {userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
                 </span>
               </div>
               <div className="breakdown-col">
                 <span className="breakdown-label text-warning">Bonus Cash</span>
-                <span className="breakdown-value text-warning">
-                  <DiamondIcon size="0.86em" />{userProfile?.bonusCash != null ? userProfile.bonusCash.toFixed(2) : '0.00'}
+                <span className="breakdown-value breakdown-value-diamond text-warning">
+                  <img src="/images/diamond.png" alt="" className="breakdown-diamond-icon" draggable={false} />
+                  {userProfile?.bonusCash != null ? userProfile.bonusCash.toFixed(2) : '0.00'}
                 </span>
               </div>
             </div>
