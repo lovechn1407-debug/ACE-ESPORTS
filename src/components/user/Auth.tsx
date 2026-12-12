@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   GoogleAuthProvider,
-  applyActionCode,
   createUserWithEmailAndPassword,
   getRedirectResult,
   sendEmailVerification,
@@ -31,24 +30,6 @@ const generateReferralCode = (length = 8) => {
   return result;
 };
 
-/**
- * Extracts Firebase's oobCode either from a pasted verification URL or raw code string.
- */
-const extractOobCode = (raw: string): string => {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  try {
-    if (trimmed.includes('oobCode=')) {
-      const url = new URL(trimmed.startsWith('http') ? trimmed : `https://dummy.local/?${trimmed}`);
-      return url.searchParams.get('oobCode')?.trim() || trimmed;
-    }
-  } catch {
-    const match = trimmed.match(/oobCode=([^&\s]+)/);
-    if (match?.[1]) return decodeURIComponent(match[1]).trim();
-  }
-  return trimmed;
-};
-
 const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
   const { org } = useParams<{ org: string }>();
   const { currentUser, refreshUser, beginSignupVerification, clearSignupVerification } = useAuth();
@@ -61,12 +42,10 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [referralCode, setReferralCode] = useState('');
-  const [confirmationCode, setConfirmationCode] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'danger' | 'warning' } | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [verifyLoading, setVerifyLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const isVerificationStep = initialVerificationPending && Boolean(currentUser);
@@ -105,10 +84,12 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
       await sendEmailVerification(user);
       sessionStorage.setItem(storageKey, String(Date.now()));
       setResendCooldown(60);
-      setMessage({
-        text: `Verification email sent to ${user.email}. Click the link or paste the confirmation code below.`,
-        type: 'success',
-      });
+      if (force) {
+        setMessage({
+          text: `Verification email sent again to ${user.email}. Open the link in your inbox to verify.`,
+          type: 'success',
+        });
+      }
     } catch (err: any) {
       if (err?.code === 'auth/too-many-requests') {
         setMessage({
@@ -349,48 +330,6 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
       }
     } finally {
       setGoogleLoading(false);
-    }
-  };
-
-  const handleVerifyWithCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMessage(null);
-
-    const parsedCode = extractOobCode(confirmationCode);
-    if (!parsedCode) {
-      // Allow single-tap re-check when input is empty (if user already clicked inbox link)
-      setVerifyLoading(true);
-      try {
-        const verified = await refreshUser();
-        if (!verified) {
-          setMessage({
-            text: 'Not verified yet. Click the link in your email or paste the confirmation code/link.',
-            type: 'warning',
-          });
-        }
-      } finally {
-        setVerifyLoading(false);
-      }
-      return;
-    }
-
-    setVerifyLoading(true);
-    try {
-      await applyActionCode(auth, parsedCode);
-      const verified = await refreshUser();
-      if (!verified) {
-        setMessage({ text: 'Verification applied. Finalizing login...', type: 'success' });
-      }
-    } catch (err: any) {
-      let errMsg = 'Invalid or expired confirmation code.';
-      if (err?.code === 'auth/expired-action-code') {
-        errMsg = 'Confirmation code has expired. Request a new email below.';
-      } else if (err?.code === 'auth/invalid-action-code') {
-        errMsg = 'Invalid confirmation code. Copy the full link or code from your verification email.';
-      }
-      setMessage({ text: errMsg, type: 'danger' });
-    } finally {
-      setVerifyLoading(false);
     }
   };
 
@@ -905,86 +844,56 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
           )}
 
           {isVerificationStep ? (
-            <form onSubmit={handleVerifyWithCode}>
+            <div className="auth-panel-swap">
               <div
                 style={{
                   background: 'rgba(255, 255, 255, 0.04)',
                   borderRadius: '12px',
-                  padding: '13px 14px',
+                  padding: '18px 16px',
                   marginBottom: '14px',
                   textAlign: 'center',
                 }}
               >
+                <i
+                  className="bi bi-envelope-check-fill"
+                  style={{ fontSize: '1.6rem', color: '#34D399', display: 'block', marginBottom: '8px' }}
+                />
                 <div style={{ fontSize: '0.72rem', color: '#94A3B8', marginBottom: '4px' }}>
-                  Confirmation email sent to
+                  Verification link sent to
                 </div>
                 <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#F8FAFC', wordBreak: 'break-all' }}>
                   {currentUser?.email}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: '#94A3B8', marginTop: '6px', lineHeight: 1.5 }}>
-                  Click the verification link in your inbox (check spam too), or paste the confirmation code / link below.
+                <div style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: '8px', lineHeight: 1.55 }}>
+                  Open your inbox and click the verification link to activate your account (check spam too). This page
+                  will continue automatically once verified.
                 </div>
               </div>
 
-              <div style={{ marginBottom: '14px' }}>
-                <label className="auth-field-label">Confirmation Code or Verification Link</label>
-                <div className="auth-input-group">
-                  <input
-                    type="text"
-                    className="auth-input-field"
-                    value={confirmationCode}
-                    onChange={(e) => setConfirmationCode(e.target.value)}
-                    placeholder="Paste code or verification URL"
-                  />
-                  <i className="bi bi-shield-check auth-input-icon" />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button type="submit" className="auth-btn-primary" disabled={verifyLoading}>
-                  {verifyLoading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                      <span>Verifying...</span>
-                    </>
-                  ) : confirmationCode.trim() ? (
-                    <>
-                      <i className="bi bi-patch-check-fill" />
-                      <span>Verify Confirmation Code</span>
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-check2-circle" />
-                      <span>I&apos;ve Verified — Continue</span>
-                    </>
-                  )}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="auth-btn-secondary"
+                  disabled={resendCooldown > 0}
+                  onClick={() => triggerVerificationEmail(true)}
+                >
+                  <i className="bi bi-envelope-arrow-up" />
+                  <span>{resendCooldown > 0 ? `Resend (${resendCooldown}s)` : 'Resend Email'}</span>
                 </button>
-
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="auth-btn-secondary"
-                    disabled={resendCooldown > 0}
-                    onClick={() => triggerVerificationEmail(true)}
-                  >
-                    <i className="bi bi-envelope-arrow-up" />
-                    <span>{resendCooldown > 0 ? `Resend (${resendCooldown}s)` : 'Resend Email'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="auth-btn-secondary"
-                    onClick={() => {
-                      setMessage(null);
-                      clearSignupVerification();
-                      auth.signOut();
-                    }}
-                  >
-                    <i className="bi bi-box-arrow-left" />
-                    <span>Switch Account</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="auth-btn-secondary"
+                  onClick={() => {
+                    setMessage(null);
+                    clearSignupVerification();
+                    auth.signOut();
+                  }}
+                >
+                  <i className="bi bi-box-arrow-left" />
+                  <span>Switch Account</span>
+                </button>
               </div>
-            </form>
+            </div>
           ) : !emailMode ? (
             <div className="auth-stack">
               <button

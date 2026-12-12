@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { ref, onValue } from 'firebase/database';
+import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
@@ -20,10 +22,46 @@ const Header: React.FC<HeaderProps> = ({
   onNavigateSection,
   onOpenNotifications,
 }) => {
-  const { userProfile, isAdmin } = useAuth();
+  const { userProfile, isAdmin, currentUser } = useAuth();
   const { settings } = useSettings();
   const isBlocked = Boolean(isBanActive(userProfile) && !isAdmin);
   const headerLogoSrc = settings.logoUrl || makeSvgPlaceholder(settings?.appName || 'G', 64, 64);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setUnreadCount(0);
+      return;
+    }
+
+    const lastChecked = Number(userProfile?.lastCheckedNotifications || 0);
+    let globalUnread = 0;
+    let userUnread = 0;
+    const emit = () => setUnreadCount(globalUnread + userUnread);
+
+    const collect = (snapshot: any) => {
+      let count = 0;
+      snapshot.forEach((child: any) => {
+        const ts = Number(child.val()?.timestamp || 0);
+        if (ts > lastChecked) count += 1;
+      });
+      return count;
+    };
+
+    const unsubGlobal = onValue(ref(db, 'notifications'), (snapshot) => {
+      globalUnread = collect(snapshot);
+      emit();
+    });
+    const unsubUser = onValue(ref(db, `users/${currentUser.uid}/notifications`), (snapshot) => {
+      userUnread = collect(snapshot);
+      emit();
+    });
+
+    return () => {
+      unsubGlobal();
+      unsubUser();
+    };
+  }, [currentUser, userProfile?.lastCheckedNotifications]);
 
   return (
     <header className="app-header">
@@ -69,7 +107,9 @@ const Header: React.FC<HeaderProps> = ({
               aria-label="Notifications"
             >
               <i className="bi bi-bell-fill"></i>
-              <span className="notification-badge"></span>
+              {unreadCount > 0 && (
+                <span className="notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+              )}
             </button>
 
             <button
