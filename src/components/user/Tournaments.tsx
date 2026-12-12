@@ -822,7 +822,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             <i className="bi bi-x-circle-fill me-1.5"></i>Match Cancelled
                           </strong>
                           <span className="text-secondary" style={{ fontSize: '0.7rem', display: 'block', lineHeight: '1.3' }}>
-                            A refund of <DiamondIcon size="0.8em" />{t.entryFee} has been credited to your wallet.
+                            A refund of <DiamondIcon />{t.entryFee} has been credited to your wallet.
                           </span>
                         </div>
                         <button 
@@ -886,12 +886,12 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               {isBlocked ? (
                                 <>
                                   <i className="bi bi-lock-fill me-1"></i>
-                                  <><DiamondIcon size="0.8em" />{t.entryFee} Join</>
+                                  <><DiamondIcon />{t.entryFee} Join</>
                                 </>
                               ) : isFull ? (
                                 'Match Full'
                               ) : (
-                                <><DiamondIcon size="0.8em" />{t.entryFee} Join</>
+                                <><DiamondIcon />{t.entryFee} Join</>
                               )}
                             </button>
                           ) : (
@@ -2438,7 +2438,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           </strong>
                           {appliedCoupon && finalFee < baseFee && (
                             <span style={{ fontSize: '0.7rem', color: '#64748B', textDecoration: 'line-through' }}>
-                              <DiamondIcon size="0.86em" />{baseFee.toFixed(0)}
+                              <DiamondIcon />{baseFee.toFixed(0)}
                             </span>
                           )}
                         </div>
@@ -2452,7 +2452,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           background: 'rgba(16, 185, 129, 0.16)',
                           color: '#34D399',
                         }}>
-                          Saved <DiamondIcon size="0.8em" />{appliedCoupon.discount}
+                          Saved <DiamondIcon />{appliedCoupon.discount}
                         </span>
                       )}
                     </div>

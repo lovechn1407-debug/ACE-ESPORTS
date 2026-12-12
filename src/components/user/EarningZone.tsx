@@ -1096,7 +1096,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                       whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    <DiamondIcon size="0.82em" />{sector.value}
+                                    <DiamondIcon />{sector.value}
                                   </span>
                                 </>
                               ) : (
@@ -1305,7 +1305,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                               >
                                 {limitFinished
                                   ? 'Limit Over'
-                                  : <>Spin <DiamondIcon size="0.82em" />{config.spinCoinCost}</>}
+                                  : <>Spin <DiamondIcon />{config.spinCoinCost}</>}
                               </span>
                             </button>
                           </div>
@@ -1439,7 +1439,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                 <div style={{ fontSize: '0.68rem', color: '#94A3B8', marginTop: '2px' }}>
                                   Reward:{' '}
                                   <span style={{ color: '#34D399', fontWeight: 700 }}>
-                                    <DiamondIcon size="0.8em" />{m.rewardAmount} {m.rewardType.toUpperCase()}
+                                    <DiamondIcon />{m.rewardAmount} {m.rewardType.toUpperCase()}
                                   </span>
                                 </div>
                               </div>
@@ -1537,7 +1537,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       accent: '#FACC15',
                       ambientGlow: 'rgba(250, 204, 21, 0.16)',
                       tracker: totalWithdrawn,
-                      unitLabel: <><DiamondIcon size="0.8em" />{totalWithdrawn}</>,
+                      unitLabel: <><DiamondIcon />{totalWithdrawn}</>,
                     },
                     {
                       key: 'deposit' as const,
@@ -1546,7 +1546,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       accent: '#34D399',
                       ambientGlow: 'rgba(16, 185, 129, 0.16)',
                       tracker: totalDeposited,
-                      unitLabel: <><DiamondIcon size="0.8em" />{totalDeposited}</>,
+                      unitLabel: <><DiamondIcon />{totalDeposited}</>,
                     },
                     {
                       key: 'matches' as const,
@@ -1780,7 +1780,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                     <div style={{ marginTop: '8px' }}>
                                       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isReached ? '#F8FAFC' : '#64748B' }}>
                                         {track.key === 'withdraw' || track.key === 'deposit'
-                                          ? <><DiamondIcon size="0.82em" />{amt}</>
+                                          ? <><DiamondIcon />{amt}</>
                                           : `${amt} ${track.key === 'wins' ? 'Wins' : 'Matches'}`}
                                       </div>
                                       <div
@@ -2025,7 +2025,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                   WebkitTextFillColor: 'transparent',
                                 }}
                               >
-                                <DiamondIcon size="0.8em" />{getVoucherValue(v)}
+                                <DiamondIcon />{getVoucherValue(v)}
                               </div>
                             </div>
 
@@ -2392,7 +2392,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       wordBreak: 'break-word',
                     }}
                   >
-                    {wonSector.type === 'coin' ? <><DiamondIcon size="0.82em" />{wonSector.value} Coins</> : wonSector.label}
+                    {wonSector.type === 'coin' ? <><DiamondIcon />{wonSector.value} Coins</> : wonSector.label}
                   </div>
                   {wonSector.type !== 'coin' && (
                     <div

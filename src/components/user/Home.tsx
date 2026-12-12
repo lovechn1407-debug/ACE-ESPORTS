@@ -338,7 +338,7 @@ const Home: React.FC<HomeProps> = ({
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Referrals</h6>
-            <p className="action-card-desc">Earn <DiamondIcon size="0.78em" />5 per friend</p>
+            <p className="action-card-desc">Earn <DiamondIcon />5 per friend</p>
           </div>
         </div>
       </div>

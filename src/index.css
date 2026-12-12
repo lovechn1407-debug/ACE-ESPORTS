@@ -3146,7 +3146,7 @@ button.profile-clean-row:active {
   display: inline-block;
   object-fit: contain;
   flex-shrink: 0;
-  vertical-align: -0.06em;
+  vertical-align: -0.12em;
 }
 
 .total-balance-display {

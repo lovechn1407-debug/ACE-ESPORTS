@@ -1527,12 +1527,12 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
                     )}
                     {typeof tournamentInfo?.prizePool === 'number' && (
                       <span className="wa-callout-chip" style={{ cursor: 'default' }}>
-                        Prize Pool: <DiamondIcon size="0.86em" />{tournamentInfo.prizePool}
+                        Prize Pool: <DiamondIcon />{tournamentInfo.prizePool}
                       </span>
                     )}
                     {typeof tournamentInfo?.entryFee === 'number' && (
                       <span className="wa-callout-chip" style={{ cursor: 'default' }}>
-                        Entry: {tournamentInfo.entryFee > 0 ? <><DiamondIcon size="0.86em" />{tournamentInfo.entryFee}</> : 'Free'}
+                        Entry: {tournamentInfo.entryFee > 0 ? <><DiamondIcon />{tournamentInfo.entryFee}</> : 'Free'}
                       </span>
                     )}
                   </div>

@@ -542,11 +542,11 @@ const Wallet: React.FC = () => {
                                 color: isCredit ? '#4ADE80' : '#F87171',
                                 letterSpacing: '-0.01em'
                               }}>
-                                {isCredit ? '+' : '-'}<DiamondIcon size="0.82em" />{Math.abs(tx.amount).toFixed(0)}
+                                {isCredit ? '+' : '-'}<DiamondIcon />{Math.abs(tx.amount).toFixed(0)}
                               </div>
                               {tx.balanceAfter !== undefined && (
                                 <div style={{ fontSize: '0.62rem', color: '#475569', marginTop: '1px' }}>
-                                  Bal: <DiamondIcon size="0.92em" />{Number(tx.balanceAfter).toFixed(0)}
+                                  Bal: <DiamondIcon />{Number(tx.balanceAfter).toFixed(0)}
                                 </div>
                               )}
                             </div>
@@ -668,7 +668,7 @@ const Wallet: React.FC = () => {
 
                             {/* Amount */}
                             <strong style={{ fontSize: '1rem', color: '#F8FAFC', letterSpacing: '-0.01em', flexShrink: 0 }}>
-                              <DiamondIcon size="0.88em" />{wd.amount}
+                              <DiamondIcon />{wd.amount}
                             </strong>
                           </div>
 
@@ -759,7 +759,7 @@ const Wallet: React.FC = () => {
                 marginBottom: '14px'
               }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px' }}>
-                  <DiamondIcon size="1.15rem" />
+                  <DiamondIcon size="1.35rem" />
                 </span>
                 <input 
                   type="text" 
@@ -801,7 +801,7 @@ const Wallet: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    +<DiamondIcon size="0.78em" />{val}
+                    +<DiamondIcon />{val}
                   </button>
                 ))}
               </div>
@@ -938,7 +938,7 @@ const Wallet: React.FC = () => {
                   />
                 </div>
                 <div className="small text-secondary mb-1">UPI ID: <strong className="text-accent">{settings.upiDetails || '8383090874@fam'}</strong></div>
-                <div className="small text-secondary">Payable Amount: <strong className="text-success"><DiamondIcon size="0.86em" />{rechargeAmt}</strong></div>
+                <div className="small text-secondary">Payable Amount: <strong className="text-success"><DiamondIcon />{rechargeAmt}</strong></div>
               </div>
 
               <div className="d-flex gap-2 mb-4">
@@ -1058,7 +1058,7 @@ const Wallet: React.FC = () => {
                   <i className="bi bi-shield-check" style={{ color: '#4ADE80', fontSize: '1rem' }}></i>
                   <span style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>Withdrawable Winnings</span>
                 </div>
-                <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}><DiamondIcon size="0.86em" />{userProfile?.winningCash?.toFixed(2) || '0.00'}</strong>
+                <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}><DiamondIcon />{userProfile?.winningCash?.toFixed(2) || '0.00'}</strong>
               </div>
 
               {withdrawMsg && (
@@ -1070,7 +1070,7 @@ const Wallet: React.FC = () => {
               {/* Amount input block */}
               <div style={{ marginBottom: '6px' }}>
                 <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
-                  Amount to Withdraw (Min <DiamondIcon size="0.72em" />{settings.minWithdraw || 50})
+                  Amount to Withdraw (Min <DiamondIcon />{settings.minWithdraw || 50})
                 </label>
                 
                 <div style={{
@@ -1084,7 +1084,7 @@ const Wallet: React.FC = () => {
                   marginBottom: '10px'
                 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px' }}>
-                  <DiamondIcon size="1.15rem" />
+                  <DiamondIcon size="1.35rem" />
                 </span>
                   <input 
                     type="text" 
@@ -1127,7 +1127,7 @@ const Wallet: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    +<DiamondIcon size="0.78em" />{val}
+                    +<DiamondIcon />{val}
                   </button>
                 ))}
                 <button

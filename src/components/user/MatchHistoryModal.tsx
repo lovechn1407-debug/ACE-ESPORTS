@@ -116,7 +116,7 @@ const MatchHistoryModal: React.FC<MatchHistoryModalProps> = ({ onClose, onViewRe
             flexShrink: 0,
           }}>
             {[
-              { label: 'Total Earned',  value: <><DiamondIcon size="0.82em" />{totalEarnings.toFixed(2)}</>, color: '#4ADE80' },
+              { label: 'Total Earned',  value: <><DiamondIcon />{totalEarnings.toFixed(2)}</>, color: '#4ADE80' },
               { label: 'Total Kills',   value: totalKills.toString(),           color: '#F87171' },
               { label: 'Best Rank',     value: `#${bestRank ?? '—'}`,          color: '#FACC15' },
             ].map(stat => (
@@ -212,7 +212,7 @@ const MatchHistoryModal: React.FC<MatchHistoryModalProps> = ({ onClose, onViewRe
                         background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.12)',
                       }}>
                         <i className="bi bi-coin" style={{ fontSize: '0.65rem', color: '#4ADE80' }}></i>
-                        <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#4ADE80' }}><DiamondIcon size="0.85em" />{(match.earnings || 0).toFixed(2)}</span>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#4ADE80' }}><DiamondIcon />{(match.earnings || 0).toFixed(2)}</span>
                       </div>
 
                       <button

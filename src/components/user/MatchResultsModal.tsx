@@ -162,7 +162,7 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Rank <strong style={{ color: '#FACC15' }}>#{myEntry.rank}</strong></span>
               <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Kills <strong style={{ color: '#F87171' }}>{myEntry.kills}</strong></span>
-              <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Won <strong style={{ color: '#4ADE80' }}><DiamondIcon size="0.82em" />{(myEntry.winnings || 0).toFixed(2)}</strong></span>
+              <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Won <strong style={{ color: '#4ADE80' }}><DiamondIcon />{(myEntry.winnings || 0).toFixed(2)}</strong></span>
             </div>
           </div>
         )}
@@ -307,15 +307,15 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
                         {/* Winnings */}
                         <div style={{ textAlign: 'right', flexShrink: 0, minWidth: '54px', position: 'relative', zIndex: 1 }}>
                           {isBlacklisted ? (
-                            <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#FEE2E2' }}><DiamondIcon size="0.82em" />0</div>
+                            <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#FEE2E2' }}><DiamondIcon />0</div>
                           ) : (
                             <>
                               <div style={{ fontSize: '0.55rem', color: '#4ADE80', marginBottom: '1px' }}>Earned</div>
                               <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4ADE80' }}>
-                                {(player.winnings || 0) > 0 ? <><DiamondIcon size="0.82em" />{player.winnings.toFixed(0)}</> : '—'}
+                                {(player.winnings || 0) > 0 ? <><DiamondIcon />{player.winnings.toFixed(0)}</> : '—'}
                               </div>
                               {(player.unfairBonus || 0) > 0 && (
-                                <div style={{ fontSize: '0.55rem', color: '#FB923C', marginTop: '1px' }}>+<DiamondIcon size="0.9em" />{player.unfairBonus!.toFixed(0)} Unfair Bonus</div>
+                                <div style={{ fontSize: '0.55rem', color: '#FB923C', marginTop: '1px' }}>+<DiamondIcon />{player.unfairBonus!.toFixed(0)} Unfair Bonus</div>
                               )}
                             </>
                           )}
@@ -476,15 +476,15 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
                     {/* Winnings */}
                     <div style={{ textAlign: 'right', flexShrink: 0, minWidth: '54px', position: 'relative', zIndex: 1 }}>
                       {isBlacklisted ? (
-                        <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#FEE2E2' }}><DiamondIcon size="0.82em" />0</div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#FEE2E2' }}><DiamondIcon />0</div>
                       ) : (
                         <>
                           <div style={{ fontSize: '0.62rem', color: '#FFFFFF', marginBottom: '1px', opacity: 0.8 }}>Earned</div>
                           <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#FFFFFF' }}>
-                            {(player.winnings || 0) > 0 ? <><DiamondIcon size="0.82em" />{player.winnings.toFixed(0)}</> : '—'}
+                            {(player.winnings || 0) > 0 ? <><DiamondIcon />{player.winnings.toFixed(0)}</> : '—'}
                           </div>
                           {(player.unfairBonus || 0) > 0 && (
-                            <div style={{ fontSize: '0.55rem', color: '#FB923C', marginTop: '1px' }}>+<DiamondIcon size="0.9em" />{player.unfairBonus!.toFixed(0)} Unfair Bonus</div>
+                            <div style={{ fontSize: '0.55rem', color: '#FB923C', marginTop: '1px' }}>+<DiamondIcon />{player.unfairBonus!.toFixed(0)} Unfair Bonus</div>
                           )}
                         </>
                       )}

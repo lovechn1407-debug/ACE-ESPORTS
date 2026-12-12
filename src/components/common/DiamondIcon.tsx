@@ -10,7 +10,7 @@ interface DiamondIconProps {
  * Inline diamond currency glyph used in place of the rupee symbol across the
  * user-facing app. Rendered as an image so it matches the wallet balance icon.
  */
-const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '0.92em', className, style }) => (
+const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '1em', className, style }) => (
   <img
     src="/images/diamond.png"
     alt=""

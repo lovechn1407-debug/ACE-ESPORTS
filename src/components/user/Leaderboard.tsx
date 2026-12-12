@@ -132,12 +132,12 @@ const Leaderboard: React.FC = () => {
                     <div className="podium-name marquee-hover">
                       <span>{secondPlace.displayName}</span>
                     </div>
-                    <div className="podium-earnings"><DiamondIcon size="0.85em" />{secondPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
+                    <div className="podium-earnings"><DiamondIcon />{secondPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
                   </div>
                 </div>
               ) : (
                 <div className="podium-column podium-2nd opacity-25">
-                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings"><DiamondIcon size="0.85em" />0</div></div>
+                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings"><DiamondIcon />0</div></div>
                 </div>
               )}
 
@@ -176,12 +176,12 @@ const Leaderboard: React.FC = () => {
                     <div className="podium-name marquee-hover">
                       <span>{firstPlace.displayName}</span>
                     </div>
-                    <div className="podium-earnings"><DiamondIcon size="0.85em" />{firstPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
+                    <div className="podium-earnings"><DiamondIcon />{firstPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
                   </div>
                 </div>
               ) : (
                 <div className="podium-column podium-1st opacity-25">
-                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings"><DiamondIcon size="0.85em" />0</div></div>
+                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings"><DiamondIcon />0</div></div>
                 </div>
               )}
 
@@ -220,12 +220,12 @@ const Leaderboard: React.FC = () => {
                     <div className="podium-name marquee-hover">
                       <span>{thirdPlace.displayName}</span>
                     </div>
-                    <div className="podium-earnings"><DiamondIcon size="0.85em" />{thirdPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
+                    <div className="podium-earnings"><DiamondIcon />{thirdPlace.leaderboardDisplayEarnings.toLocaleString('en-IN')}</div>
                   </div>
                 </div>
               ) : (
                 <div className="podium-column podium-3rd opacity-25">
-                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings"><DiamondIcon size="0.85em" />0</div></div>
+                  <div className="podium-card"><div className="podium-name">-</div><div className="podium-earnings"><DiamondIcon />0</div></div>
                 </div>
               )}
             </div>
@@ -279,7 +279,7 @@ const Leaderboard: React.FC = () => {
                         <span>{user.displayName}</span>
                       </div>
                       <div style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '0.92rem', opacity: 0.98 }}>
-                        <DiamondIcon size="0.85em" />{user.leaderboardDisplayEarnings.toLocaleString('en-IN')}
+                        <DiamondIcon />{user.leaderboardDisplayEarnings.toLocaleString('en-IN')}
                       </div>
                     </div>
                   </div>

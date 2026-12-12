@@ -1046,7 +1046,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                       }}
                     >
                       <i className="bi bi-gift-fill" />
-                      <span>Get <DiamondIcon size="0.88em" />{signupBonus} Welcome Bonus on Sign Up</span>
+                      <span>Get <DiamondIcon />{signupBonus} Welcome Bonus on Sign Up</span>
                     </div>
                   )}
 

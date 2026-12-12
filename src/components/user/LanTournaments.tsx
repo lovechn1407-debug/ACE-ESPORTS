@@ -546,7 +546,7 @@ const LanTournaments: React.FC<LanTournamentsProps> = ({ onBack }) => {
                       {t.game} · {t.teamType}
                     </p>
                     <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <strong className="text-accent">{feeValue !== null ? <><DiamondIcon size="0.88em" />{feeValue}</> : 'Free'}</strong>
+                      <strong className="text-accent">{feeValue !== null ? <><DiamondIcon />{feeValue}</> : 'Free'}</strong>
                       <div className="d-flex gap-2">
                         <button
                           type="button"
