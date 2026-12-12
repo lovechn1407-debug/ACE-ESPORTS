@@ -16,6 +16,7 @@ import { ref, get, set, update, push, serverTimestamp } from 'firebase/database'
 import { auth, db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import DiamondIcon from '../common/DiamondIcon';
 
 interface AuthProps {
   initialVerificationPending?: boolean;
@@ -1045,7 +1046,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
                       }}
                     >
                       <i className="bi bi-gift-fill" />
-                      <span>Get ₹{signupBonus} Welcome Bonus on Sign Up</span>
+                      <span>Get <DiamondIcon size="0.88em" />{signupBonus} Welcome Bonus on Sign Up</span>
                     </div>
                   )}
 

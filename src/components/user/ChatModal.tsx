@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useBackModal } from '../../hooks/useBackNav';
 import { popBackStep, pushBackStep } from '../../utils/navigationHistory';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import DiamondIcon from '../common/DiamondIcon';
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 
@@ -1526,12 +1527,12 @@ const ChatModal: React.FC<ChatModalProps> = ({ tournamentId, tournamentName, onC
                     )}
                     {typeof tournamentInfo?.prizePool === 'number' && (
                       <span className="wa-callout-chip" style={{ cursor: 'default' }}>
-                        Prize Pool: ₹{tournamentInfo.prizePool}
+                        Prize Pool: <DiamondIcon size="0.86em" />{tournamentInfo.prizePool}
                       </span>
                     )}
                     {typeof tournamentInfo?.entryFee === 'number' && (
                       <span className="wa-callout-chip" style={{ cursor: 'default' }}>
-                        Entry: {tournamentInfo.entryFee > 0 ? `₹${tournamentInfo.entryFee}` : 'Free'}
+                        Entry: {tournamentInfo.entryFee > 0 ? <><DiamondIcon size="0.86em" />{tournamentInfo.entryFee}</> : 'Free'}
                       </span>
                     )}
                   </div>

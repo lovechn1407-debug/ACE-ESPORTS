@@ -1303,6 +1303,7 @@ body.footer-style-gradient .bottom-nav {
   justify-content: center;
   gap: 4px;
   color: var(--text-primary);
+  font-family: 'Chakra Petch', 'Poppins', sans-serif;
   font-weight: 700;
   font-size: 0.92rem;
   line-height: 1;
@@ -3139,6 +3140,14 @@ button.profile-clean-row:active {
   text-transform: uppercase;
 }
 
+/* ── Inline diamond currency glyph ── */
+.diamond-icon {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: -0.06em;
+}
+
 .total-balance-display {
   display: flex;
   align-items: baseline;
@@ -4071,6 +4080,8 @@ button.profile-clean-row:active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  font-family: 'Chakra Petch', 'Poppins', sans-serif;
   font-size: 0.84rem;
   line-height: 1;
   min-height: 18px;

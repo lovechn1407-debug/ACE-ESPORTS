@@ -6,6 +6,7 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
 import { useBackModal, useBackSubView } from '../../hooks/useBackNav';
 import { makeSvgPlaceholder } from '../../utils/imageCache';
+import DiamondIcon from '../common/DiamondIcon';
 
 interface Transaction {
   id: string;
@@ -138,7 +139,7 @@ const Wallet: React.FC = () => {
 
   const handleRechargeNext1 = () => {
     if (rechargeAmt < 10 || rechargeAmt > 1000) {
-      setRechargeError('Please enter an amount between ₹10 and ₹1000.');
+      setRechargeError('Please enter an amount between 10 and 1000.');
       return;
     }
     setRechargeError('');
@@ -151,7 +152,7 @@ const Wallet: React.FC = () => {
       return;
     }
     if (rechargeAmt < 10 || rechargeAmt > 1000) {
-      setRechargeError('Please enter an amount between ₹10 and ₹1000.');
+      setRechargeError('Please enter an amount between 10 and 1000.');
       popSubView('recharge_1');
       return;
     }
@@ -221,7 +222,7 @@ const Wallet: React.FC = () => {
       return;
     }
     if (amount < minW) {
-      setWithdrawMsg({ text: `Minimum withdrawal limit is ₹${minW}.`, type: 'warning' });
+      setWithdrawMsg({ text: `Minimum withdrawal limit is ${minW}.`, type: 'warning' });
       return;
     }
     if (amount > winningCash) {
@@ -379,13 +380,13 @@ const Wallet: React.FC = () => {
               <div className="breakdown-col">
                 <span className="breakdown-label text-success">Winning Cash</span>
                 <span className="breakdown-value text-success">
-                  ₹{userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
+                  <DiamondIcon size="0.86em" />{userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
                 </span>
               </div>
               <div className="breakdown-col">
                 <span className="breakdown-label text-warning">Bonus Cash</span>
                 <span className="breakdown-value text-warning">
-                  ₹{userProfile?.bonusCash != null ? userProfile.bonusCash.toFixed(2) : '0.00'}
+                  <DiamondIcon size="0.86em" />{userProfile?.bonusCash != null ? userProfile.bonusCash.toFixed(2) : '0.00'}
                 </span>
               </div>
             </div>
@@ -538,11 +539,11 @@ const Wallet: React.FC = () => {
                                 color: isCredit ? '#4ADE80' : '#F87171',
                                 letterSpacing: '-0.01em'
                               }}>
-                                {isCredit ? '+' : '-'}₹{Math.abs(tx.amount).toFixed(0)}
+                                {isCredit ? '+' : '-'}<DiamondIcon size="0.82em" />{Math.abs(tx.amount).toFixed(0)}
                               </div>
                               {tx.balanceAfter !== undefined && (
                                 <div style={{ fontSize: '0.62rem', color: '#475569', marginTop: '1px' }}>
-                                  Bal: ₹{Number(tx.balanceAfter).toFixed(0)}
+                                  Bal: <DiamondIcon size="0.92em" />{Number(tx.balanceAfter).toFixed(0)}
                                 </div>
                               )}
                             </div>
@@ -664,7 +665,7 @@ const Wallet: React.FC = () => {
 
                             {/* Amount */}
                             <strong style={{ fontSize: '1rem', color: '#F8FAFC', letterSpacing: '-0.01em', flexShrink: 0 }}>
-                              ₹{wd.amount}
+                              <DiamondIcon size="0.88em" />{wd.amount}
                             </strong>
                           </div>
 
@@ -754,7 +755,9 @@ const Wallet: React.FC = () => {
                 justifyContent: 'center',
                 marginBottom: '14px'
               }}>
-                <span style={{ fontSize: '1.2rem', color: 'var(--accent-color)', fontWeight: 800, marginRight: '4px' }}>₹</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px' }}>
+                  <DiamondIcon size="1.15rem" />
+                </span>
                 <input 
                   type="text" 
                   value={rechargeAmt || ''}
@@ -795,7 +798,7 @@ const Wallet: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    +₹{val}
+                    +<DiamondIcon size="0.78em" />{val}
                   </button>
                 ))}
               </div>
@@ -932,7 +935,7 @@ const Wallet: React.FC = () => {
                   />
                 </div>
                 <div className="small text-secondary mb-1">UPI ID: <strong className="text-accent">{settings.upiDetails || '8383090874@fam'}</strong></div>
-                <div className="small text-secondary">Payable Amount: <strong className="text-success">₹{rechargeAmt}</strong></div>
+                <div className="small text-secondary">Payable Amount: <strong className="text-success"><DiamondIcon size="0.86em" />{rechargeAmt}</strong></div>
               </div>
 
               <div className="d-flex gap-2 mb-4">
@@ -1052,7 +1055,7 @@ const Wallet: React.FC = () => {
                   <i className="bi bi-shield-check" style={{ color: '#4ADE80', fontSize: '1rem' }}></i>
                   <span style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>Withdrawable Winnings</span>
                 </div>
-                <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}>₹{userProfile?.winningCash?.toFixed(2) || '0.00'}</strong>
+                <strong style={{ fontSize: '0.92rem', color: '#4ADE80' }}><DiamondIcon size="0.86em" />{userProfile?.winningCash?.toFixed(2) || '0.00'}</strong>
               </div>
 
               {withdrawMsg && (
@@ -1064,7 +1067,7 @@ const Wallet: React.FC = () => {
               {/* Amount input block */}
               <div style={{ marginBottom: '6px' }}>
                 <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
-                  Amount to Withdraw (Min ₹{settings.minWithdraw || 50})
+                  Amount to Withdraw (Min <DiamondIcon size="0.72em" />{settings.minWithdraw || 50})
                 </label>
                 
                 <div style={{
@@ -1077,7 +1080,9 @@ const Wallet: React.FC = () => {
                   justifyContent: 'center',
                   marginBottom: '10px'
                 }}>
-                  <span style={{ fontSize: '1.2rem', color: 'var(--accent-color)', fontWeight: 800, marginRight: '4px' }}>₹</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px' }}>
+                  <DiamondIcon size="1.15rem" />
+                </span>
                   <input 
                     type="text" 
                     value={withdrawAmt}
@@ -1119,7 +1124,7 @@ const Wallet: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    +₹{val}
+                    +<DiamondIcon size="0.78em" />{val}
                   </button>
                 ))}
                 <button

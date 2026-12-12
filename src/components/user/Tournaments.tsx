@@ -19,6 +19,7 @@ import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import StripMarqueeText from '../common/StripMarqueeText';
+import DiamondIcon from '../common/DiamondIcon';
 
 interface TournamentsProps {
   gameId: string;
@@ -383,7 +384,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
       if ((coupon.timesUsed || 0) >= coupon.maxUses) throw new Error('Coupon has reached its limit.');
       if (uSnap.exists()) throw new Error('You have already used this coupon.');
       if (selectedTourney.entryFee < coupon.minEntryFee) {
-        throw new Error(`Minimum entry fee for this code is ₹${coupon.minEntryFee}.`);
+        throw new Error(`Minimum entry fee for this code is ${coupon.minEntryFee}.`);
       }
 
       let discount = 0;
@@ -395,7 +396,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
       setAppliedCoupon({ code, discount });
       setCouponMsg({ 
-        text: `Success! ₹${discount.toFixed(2)} discount applied.`, 
+        text: `Success! ${discount.toFixed(2)} discount applied.`, 
         type: 'success' 
       });
     } catch (err: any) {
@@ -521,7 +522,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
         
         if (freshCoupon.status !== 'active') throw new Error('Coupon is now inactive.');
         if ((freshCoupon.timesUsed || 0) >= freshCoupon.maxUses) throw new Error('Coupon limit reached.');
-        if (fee < freshCoupon.minEntryFee) throw new Error(`Minimum entry fee for coupon is ₹${freshCoupon.minEntryFee}.`);
+        if (fee < freshCoupon.minEntryFee) throw new Error(`Minimum entry fee for coupon is ${freshCoupon.minEntryFee}.`);
         
         let discount = freshCoupon.discountType === 'percentage' 
           ? (fee * freshCoupon.discountValue) / 100 
@@ -592,7 +593,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
         tournamentId: selectedTourney.id
       });
 
-      alert(`Successfully registered! ₹${totalFee.toFixed(2)} deducted.`);
+      alert(`Successfully registered! ${totalFee.toFixed(2)} deducted.`);
       joinModal.close();
 
       // Refresh list
@@ -791,18 +792,17 @@ const Tournaments: React.FC<TournamentsProps> = ({
                       <div className="info-item">
                         <span>Prize Pool</span>
                         <strong>
-                          <i className="bi bi-trophy-fill text-accent prize-icon"></i>
-                          <span className="prize-pool-sweep">₹{t.prizePool}</span>
+                          <span className="prize-pool-sweep"><DiamondIcon />{t.prizePool}</span>
                         </strong>
                       </div>
                       <div className="info-item">
                         <span>Per Kill</span>
-                        <strong>₹{t.perKillPrize}</strong>
+                        <strong><DiamondIcon />{t.perKillPrize}</strong>
                       </div>
                       <div className="info-item">
                         <span>Entry Fee</span>
                         <strong className={t.entryFee > 0 ? 'text-info' : ''}>
-                          {t.entryFee > 0 ? `₹${t.entryFee}` : 'Free'}
+                          {t.entryFee > 0 ? <><DiamondIcon />{t.entryFee}</> : 'Free'}
                         </strong>
                       </div>
                     </div>
@@ -822,7 +822,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                             <i className="bi bi-x-circle-fill me-1.5"></i>Match Cancelled
                           </strong>
                           <span className="text-secondary" style={{ fontSize: '0.7rem', display: 'block', lineHeight: '1.3' }}>
-                            A refund of ₹{t.entryFee} has been credited to your wallet.
+                            A refund of <DiamondIcon size="0.8em" />{t.entryFee} has been credited to your wallet.
                           </span>
                         </div>
                         <button 
@@ -886,12 +886,12 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               {isBlocked ? (
                                 <>
                                   <i className="bi bi-lock-fill me-1"></i>
-                                  {`₹${t.entryFee} Join`}
+                                  <><DiamondIcon size="0.8em" />{t.entryFee} Join</>
                                 </>
                               ) : isFull ? (
                                 'Match Full'
                               ) : (
-                                `₹${t.entryFee} Join`
+                                <><DiamondIcon size="0.8em" />{t.entryFee} Join</>
                               )}
                             </button>
                           ) : (
@@ -1060,7 +1060,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <i className="bi bi-ticket-perforated" style={{ color: '#FACC15', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}></i>
                     <div style={{ fontSize: '0.62rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 600 }}>Entry Fee</div>
                     <strong style={{ fontSize: '0.78rem', color: '#FDE68A', display: 'block', marginTop: '2px' }}>
-                      {selectedTourney.entryFee > 0 ? `₹${selectedTourney.entryFee}` : 'Free'}
+                      {selectedTourney.entryFee > 0 ? <><DiamondIcon />{selectedTourney.entryFee}</> : 'Free'}
                     </strong>
                   </div>
                 </div>
@@ -1078,7 +1078,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <i className="bi bi-crosshair" style={{ color: '#F87171', fontSize: '1.2rem' }}></i>
                     <div>
                       <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block' }}>Per Kill Reward</span>
-                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F87171', lineHeight: '1.2', display: 'block' }}>₹{selectedTourney.perKillPrize}</strong>
+                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F87171', lineHeight: '1.2', display: 'block' }}><DiamondIcon />{selectedTourney.perKillPrize}</strong>
                     </div>
                   </div>
                   <div style={{
@@ -1089,7 +1089,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <i className="bi bi-wallet2" style={{ color: '#4ADE80', fontSize: '1.2rem' }}></i>
                     <div>
                       <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block' }}>Total Prize Pool</span>
-                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4ADE80', lineHeight: '1.2', display: 'block' }}>₹{selectedTourney.prizePool}</strong>
+                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4ADE80', lineHeight: '1.2', display: 'block' }}><DiamondIcon />{selectedTourney.prizePool}</strong>
                     </div>
                   </div>
                 </div>
@@ -1156,7 +1156,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 Rank {rankStr}
                               </span>
                             </div>
-                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: (parsedNum === 1 || isRange) ? '#FACC15' : '#E2E8F0' }}>₹{Number(prize).toFixed(0)}</span>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: (parsedNum === 1 || isRange) ? '#FACC15' : '#E2E8F0' }}><DiamondIcon />{Number(prize).toFixed(0)}</span>
                           </div>
                         );
                       });
@@ -2416,7 +2416,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           Your Balance
                         </span>
                         <strong style={{ fontSize: '0.94rem', color: '#F8FAFC', fontVariantNumeric: 'tabular-nums' }}>
-                          ₹{userProfile?.balance?.toFixed(2) || '0.00'}
+                          <DiamondIcon />{userProfile?.balance?.toFixed(2) || '0.00'}
                         </strong>
                       </div>
                     </div>
@@ -2434,11 +2434,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
                         </span>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
                           <strong style={{ fontSize: '1.02rem', color: '#FACC15', fontVariantNumeric: 'tabular-nums' }}>
-                            ₹{finalFee.toFixed(0)}
+                            <DiamondIcon />{finalFee.toFixed(0)}
                           </strong>
                           {appliedCoupon && finalFee < baseFee && (
                             <span style={{ fontSize: '0.7rem', color: '#64748B', textDecoration: 'line-through' }}>
-                              ₹{baseFee.toFixed(0)}
+                              <DiamondIcon size="0.86em" />{baseFee.toFixed(0)}
                             </span>
                           )}
                         </div>
@@ -2452,7 +2452,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           background: 'rgba(16, 185, 129, 0.16)',
                           color: '#34D399',
                         }}>
-                          Saved ₹{appliedCoupon.discount}
+                          Saved <DiamondIcon size="0.8em" />{appliedCoupon.discount}
                         </span>
                       )}
                     </div>

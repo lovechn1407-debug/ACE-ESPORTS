@@ -10,6 +10,7 @@ import { preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import StripMarqueeText from '../common/StripMarqueeText';
+import DiamondIcon from '../common/DiamondIcon';
 import profileCardBg from '../../assets/profile_card_bg.webp';
 
 interface ProfileProps {
@@ -505,7 +506,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               borderRadius: '0px'
             }}
           >
-            ₹{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
+            <DiamondIcon size="0.9em" />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
           </div>
 
           {/* PLAYED:{N} & WIN:{N} */}
@@ -621,7 +622,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               <span>Matches Won</span>
             </div>
             <div className="stat-item">
-              <strong>₹{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}</strong>
+              <strong><DiamondIcon size="0.9em" />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}</strong>
               <span>Total Earnings</span>
             </div>
           </div>

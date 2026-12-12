@@ -9,6 +9,7 @@ import {
   parseResetTime,
   SPIN_WHEEL_ASSETS,
 } from '../../utils/spinReset';
+import DiamondIcon from '../common/DiamondIcon';
 
 interface EarningZoneProps {
   onBack?: () => void;
@@ -162,16 +163,16 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         } else {
           const initialMap: any = { withdraw: {}, deposit: {}, matches: {}, wins: {} };
           milestoneTracks.withdraw.forEach(amt => {
-            initialMap.withdraw[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
+            initialMap.withdraw[amt] = { label: `50 Coins`, type: 'coin', value: 50 };
           });
           milestoneTracks.deposit.forEach(amt => {
-            initialMap.deposit[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
+            initialMap.deposit[amt] = { label: `50 Coins`, type: 'coin', value: 50 };
           });
           milestoneTracks.matches.forEach(amt => {
-            initialMap.matches[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
+            initialMap.matches[amt] = { label: `50 Coins`, type: 'coin', value: 50 };
           });
           milestoneTracks.wins.forEach(amt => {
-            initialMap.wins[amt] = { label: `₹50 Coins`, type: 'coin', value: 50 };
+            initialMap.wins[amt] = { label: `50 Coins`, type: 'coin', value: 50 };
           });
           setMilestonesConfig(initialMap);
         }
@@ -397,7 +398,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     }
 
     if (method === 'coin' && (userProfile?.balance || 0) < config.spinCoinCost) {
-      setSpinError(`Insufficient balance. Spin cost is ₹${config.spinCoinCost}.`);
+      setSpinError(`Insufficient balance. Spin cost is ${config.spinCoinCost} coins.`);
       return;
     }
 
@@ -621,7 +622,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
         timestamp: serverTimestamp()
       });
 
-      alert(`Claimed ₹${amount} reward successfully!`);
+      alert(`Claimed ${amount} coins reward successfully!`);
       fetchUserData();
     } catch (err: any) {
       alert('Claim failed: ' + err.message);
@@ -667,7 +668,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
     setClaimingMilestoneKey(claimKey);
     try {
       const trackConfig = milestonesConfig[track] || {};
-      const reward = trackConfig[amt] || { label: `₹50 Coins`, type: 'coin', value: 50 };
+      const reward = trackConfig[amt] || { label: `50 Coins`, type: 'coin', value: 50 };
       const updates: any = {};
       let alreadyClaimed = false;
 
@@ -702,7 +703,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
           timestamp: serverTimestamp()
         };
 
-        alert(`Congratulations! You claimed ₹${reward.value} coins directly to your wallet! 💸`);
+        alert(`Congratulations! You claimed ${reward.value} coins directly to your wallet! 💸`);
       } else {
         // Voucher or custom reward: create a Claim ticket
         await runTransaction(ref(db, `users/${currentUser.uid}`), (prof) => {
@@ -1095,7 +1096,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                       whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    ₹{sector.value}
+                                    <DiamondIcon size="0.82em" />{sector.value}
                                   </span>
                                 </>
                               ) : (
@@ -1259,7 +1260,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                   return;
                                 }
                                 if (!hasEnoughCoins) {
-                                  setSpinError(`Insufficient coins. Spin cost is ₹${config.spinCoinCost}.`);
+                                  setSpinError(`Insufficient coins. Spin cost is ${config.spinCoinCost}.`);
                                   return;
                                 }
                                 handleSpin('coin');
@@ -1304,7 +1305,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                               >
                                 {limitFinished
                                   ? 'Limit Over'
-                                  : `Spin ₹${config.spinCoinCost}`}
+                                  : <>Spin <DiamondIcon size="0.82em" />{config.spinCoinCost}</>}
                               </span>
                             </button>
                           </div>
@@ -1438,7 +1439,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                 <div style={{ fontSize: '0.68rem', color: '#94A3B8', marginTop: '2px' }}>
                                   Reward:{' '}
                                   <span style={{ color: '#34D399', fontWeight: 700 }}>
-                                    ₹{m.rewardAmount} {m.rewardType.toUpperCase()}
+                                    <DiamondIcon size="0.8em" />{m.rewardAmount} {m.rewardType.toUpperCase()}
                                   </span>
                                 </div>
                               </div>
@@ -1536,7 +1537,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       accent: '#FACC15',
                       ambientGlow: 'rgba(250, 204, 21, 0.16)',
                       tracker: totalWithdrawn,
-                      unitLabel: `₹${totalWithdrawn}`,
+                      unitLabel: <><DiamondIcon size="0.8em" />{totalWithdrawn}</>,
                     },
                     {
                       key: 'deposit' as const,
@@ -1545,7 +1546,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       accent: '#34D399',
                       ambientGlow: 'rgba(16, 185, 129, 0.16)',
                       tracker: totalDeposited,
-                      unitLabel: `₹${totalDeposited}`,
+                      unitLabel: <><DiamondIcon size="0.8em" />{totalDeposited}</>,
                     },
                     {
                       key: 'matches' as const,
@@ -1647,7 +1648,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                               const isReached = track.tracker >= amt;
                               const claimKey = `${track.key}_${amt}`;
                               const isClaimed = claimedMilestones[claimKey] === true;
-                              const reward = trackConfig[amt] || { label: '₹50 Coins', type: 'coin', value: 50 };
+                              const reward = trackConfig[amt] || { label: '50 Coins', type: 'coin', value: 50 };
 
                               const nextAmt = amounts[idx + 1];
                               const isLineActive = track.tracker >= nextAmt;
@@ -1779,7 +1780,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                     <div style={{ marginTop: '8px' }}>
                                       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isReached ? '#F8FAFC' : '#64748B' }}>
                                         {track.key === 'withdraw' || track.key === 'deposit'
-                                          ? `₹${amt}`
+                                          ? <><DiamondIcon size="0.82em" />{amt}</>
                                           : `${amt} ${track.key === 'wins' ? 'Wins' : 'Matches'}`}
                                       </div>
                                       <div
@@ -2024,7 +2025,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                   WebkitTextFillColor: 'transparent',
                                 }}
                               >
-                                ₹{getVoucherValue(v)}
+                                <DiamondIcon size="0.8em" />{getVoucherValue(v)}
                               </div>
                             </div>
 
@@ -2391,7 +2392,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       wordBreak: 'break-word',
                     }}
                   >
-                    {wonSector.type === 'coin' ? `₹${wonSector.value} Coins` : wonSector.label}
+                    {wonSector.type === 'coin' ? <><DiamondIcon size="0.82em" />{wonSector.value} Coins</> : wonSector.label}
                   </div>
                   {wonSector.type !== 'coin' && (
                     <div

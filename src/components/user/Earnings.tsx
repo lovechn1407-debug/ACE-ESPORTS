@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import DiamondIcon from '../common/DiamondIcon';
 
 interface EarningsProps {
   onBack?: () => void;
@@ -80,13 +81,13 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
           <div className="col-6" style={{ borderRight: '1px dashed rgba(255, 255, 255, 0.14)' }}>
             <span className="text-secondary small d-block mb-1" style={{ fontSize: '0.72rem' }}>Total Winnings</span>
             <h3 className="fw-bold m-0 prize-pool-sweep" style={{ fontSize: '1.35rem' }}>
-              ₹{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
+              <DiamondIcon size="0.95em" />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
             </h3>
           </div>
           <div className="col-6">
             <span className="text-secondary small d-block mb-1" style={{ fontSize: '0.72rem' }}>Referral Rewards</span>
             <h3 className="fw-bold m-0" style={{ fontSize: '1.35rem', color: '#4ADE80' }}>
-              ₹{userProfile?.referralEarnings != null ? userProfile.referralEarnings.toFixed(2) : '0.00'}
+              <DiamondIcon size="0.95em" />{userProfile?.referralEarnings != null ? userProfile.referralEarnings.toFixed(2) : '0.00'}
             </h3>
           </div>
         </div>
@@ -152,7 +153,7 @@ const Earnings: React.FC<EarningsProps> = ({ onBack }) => {
 
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <strong style={{ fontSize: '0.96rem', fontWeight: 800, color: '#4ADE80' }}>
-                    +₹{Math.abs(tx.amount).toFixed(0)}
+                    +<DiamondIcon size="0.85em" />{Math.abs(tx.amount).toFixed(0)}
                   </strong>
                 </div>
               </div>

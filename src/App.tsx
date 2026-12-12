@@ -521,7 +521,7 @@ const PlayerApp: React.FC = () => {
     else if (type === 'refund') content = settings.policyRefund || 'Refund details.';
     else if (type === 'fairPlay') content = settings.policyFairPlay || 'Fair Play guidelines.';
     else if (type === 'refer') {
-      content = `Invite your friends and earn ₹${settings.referralBonus ?? 5} cash bonus for every friend who registers and joins tournaments. Your friend gets ₹${settings.signupBonus ?? 10} signup bonus instantly.`;
+      content = `Invite your friends and earn ${settings.referralBonus ?? 5} cash bonus for every friend who registers and joins tournaments. Your friend gets ${settings.signupBonus ?? 10} signup bonus instantly.`;
     }
 
     policyStepIdRef.current = pushBackStep(

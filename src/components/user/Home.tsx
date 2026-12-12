@@ -6,6 +6,7 @@ import { isBanActive } from '../../utils/banStatus';
 import { makeSvgPlaceholder, preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import StripMarqueeText from '../common/StripMarqueeText';
+import DiamondIcon from '../common/DiamondIcon';
 import {
   SpinWheel3DIcon,
   WalletDeposit3DIcon,
@@ -337,7 +338,7 @@ const Home: React.FC<HomeProps> = ({
           </div>
           <div className="action-card-body">
             <h6 className="action-card-title text-white">Referrals</h6>
-            <p className="action-card-desc">Earn ₹5 per friend</p>
+            <p className="action-card-desc">Earn <DiamondIcon size="0.78em" />5 per friend</p>
           </div>
         </div>
       </div>
@@ -427,15 +428,15 @@ const Home: React.FC<HomeProps> = ({
                   <div className="ticket-stats-grid mb-2">
                     <div>
                       <small className="label">Pool</small>
-                      <strong className="value prize-pool-sweep">₹{t.prizePool}</strong>
+                      <strong className="value prize-pool-sweep"><DiamondIcon />{t.prizePool}</strong>
                     </div>
                     <div>
                       <small className="label">Per Kill</small>
-                      <strong className="value text-light">₹{t.perKillPrize}</strong>
+                      <strong className="value text-light"><DiamondIcon />{t.perKillPrize}</strong>
                     </div>
                     <div>
                       <small className="label">Entry</small>
-                      <strong className="value text-info">{t.entryFee > 0 ? `₹${t.entryFee}` : 'Free'}</strong>
+                      <strong className="value text-info">{t.entryFee > 0 ? <><DiamondIcon />{t.entryFee}</> : 'Free'}</strong>
                     </div>
                   </div>
 
