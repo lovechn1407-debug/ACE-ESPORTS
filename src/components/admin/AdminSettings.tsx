@@ -81,6 +81,7 @@ const AdminSettings: React.FC = () => {
   const [savingMaintConfig, setSavingMaintConfig] = useState(false);
   const [registrationMode, setRegistrationMode] = useState<'manual' | 'api'>('manual');
   const [announcementText, setAnnouncementText] = useState('');
+  const [currencySymbol, setCurrencySymbol] = useState<'rupee' | 'diamond'>('diamond');
 
   const [policyPrivacy, setPolicyPrivacy] = useState('');
   const [policyTerms, setPolicyTerms] = useState('');
@@ -139,6 +140,7 @@ const AdminSettings: React.FC = () => {
         }
         setRegistrationMode(s.registrationMode || 'manual');
         setAnnouncementText(s.announcementText || '');
+        setCurrencySymbol(s.currencySymbol === 'rupee' ? 'rupee' : 'diamond');
         setPolicyPrivacy(s.policyPrivacy || '');
         setPolicyTerms(s.policyTerms || '');
         setPolicyRefund(s.policyRefund || '');
@@ -222,6 +224,7 @@ const AdminSettings: React.FC = () => {
         },
         registrationMode,
         announcementText: announcementText.trim(),
+        currencySymbol,
         policyPrivacy: policyPrivacy.trim(),
         policyTerms: policyTerms.trim(),
         policyRefund: policyRefund.trim(),
@@ -480,7 +483,7 @@ const AdminSettings: React.FC = () => {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <TextField isRequired fullWidth>
-                      <Label>Min Withdraw (₹)</Label>
+                      <Label>Min Withdraw Amount</Label>
                       <Input
                         variant="secondary"
                         type="number"
@@ -489,7 +492,7 @@ const AdminSettings: React.FC = () => {
                       />
                     </TextField>
                     <TextField isRequired fullWidth>
-                      <Label>Signup Welcome Cash (₹)</Label>
+                      <Label>Signup Welcome Cash</Label>
                       <Input
                         variant="secondary"
                         type="number"
@@ -498,7 +501,7 @@ const AdminSettings: React.FC = () => {
                       />
                     </TextField>
                     <TextField isRequired fullWidth>
-                      <Label>Referral Reward Cash (₹)</Label>
+                      <Label>Referral Reward Cash</Label>
                       <Input
                         variant="secondary"
                         type="number"
@@ -506,6 +509,41 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) => setReferralBonus(Number(e.target.value))}
                       />
                     </TextField>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl bg-surface-secondary/60 p-3.5">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">Balance Currency Symbol</p>
+                      <p className="text-xs text-muted">
+                        Choose the symbol shown next to balances and amounts across the user site.
+                      </p>
+                    </div>
+                    <Tabs
+                      selectedKey={currencySymbol}
+                      onSelectionChange={(k) =>
+                        setCurrencySymbol(String(k) as 'rupee' | 'diamond')
+                      }
+                      isDisabled={!canSaveGeneral}
+                    >
+                      <Tabs.ListContainer>
+                        <Tabs.List aria-label="Balance currency symbol">
+                          <Tabs.Tab id="diamond">
+                            <span className="inline-flex items-center gap-2">
+                              <span aria-hidden="true">💎</span>
+                              Diamond
+                            </span>
+                            <Tabs.Indicator />
+                          </Tabs.Tab>
+                          <Tabs.Tab id="rupee">
+                            <span className="inline-flex items-center gap-2">
+                              <span aria-hidden="true">₹</span>
+                              Rupee
+                            </span>
+                            <Tabs.Indicator />
+                          </Tabs.Tab>
+                        </Tabs.List>
+                      </Tabs.ListContainer>
+                    </Tabs>
                   </div>
 
                   <TextField isRequired fullWidth>

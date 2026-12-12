@@ -350,7 +350,7 @@ const Wallet: React.FC = () => {
             <div className="total-balance-display position-relative z-2 mb-4">
               <div className="total-balance-figure">
                 <span className="balance-currency">
-                  <img src="/images/diamond.png" alt="" className="balance-diamond-icon" draggable={false} />
+                  <DiamondIcon className="balance-diamond-icon" size={null} />
                 </span>
                 <span className="balance-amount">
                   {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
@@ -374,21 +374,21 @@ const Wallet: React.FC = () => {
               <div className="breakdown-col">
                 <span className="breakdown-label">Deposit Cash</span>
                 <span className="breakdown-value breakdown-value-diamond">
-                  <img src="/images/diamond.png" alt="" className="breakdown-diamond-icon" draggable={false} />
+                  <DiamondIcon className="breakdown-diamond-icon" size={null} />
                   {((userProfile?.balance || 0) - (userProfile?.winningCash || 0) - (userProfile?.bonusCash || 0)).toFixed(2)}
                 </span>
               </div>
               <div className="breakdown-col">
                 <span className="breakdown-label text-success">Winning Cash</span>
                 <span className="breakdown-value breakdown-value-diamond text-success">
-                  <img src="/images/diamond.png" alt="" className="breakdown-diamond-icon" draggable={false} />
+                  <DiamondIcon className="breakdown-diamond-icon" size={null} />
                   {userProfile?.winningCash != null ? userProfile.winningCash.toFixed(2) : '0.00'}
                 </span>
               </div>
               <div className="breakdown-col">
                 <span className="breakdown-label text-warning">Bonus Cash</span>
                 <span className="breakdown-value breakdown-value-diamond text-warning">
-                  <img src="/images/diamond.png" alt="" className="breakdown-diamond-icon" draggable={false} />
+                  <DiamondIcon className="breakdown-diamond-icon" size={null} />
                   {userProfile?.bonusCash != null ? userProfile.bonusCash.toFixed(2) : '0.00'}
                 </span>
               </div>

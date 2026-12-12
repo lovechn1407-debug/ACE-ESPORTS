@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
 import { makeSvgPlaceholder } from '../../utils/imageCache';
+import DiamondIcon from './DiamondIcon';
 import walletChipBg from '../../assets/wallet_chip_bg.png';
 
 interface HeaderProps {
@@ -130,7 +131,7 @@ const Header: React.FC<HeaderProps> = ({
                 style={isBlocked ? { color: '#DC2626' } : undefined}
               >
                 {!isBlocked && (
-                  <img src="/images/diamond.png" alt="" className="wallet-chip-diamond" draggable={false} />
+                  <DiamondIcon className="wallet-chip-diamond" size={null} />
                 )}
                 {userProfile.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
               </span>

@@ -33,6 +33,7 @@ export interface AppSettings {
   upiDetails?: string;
   maintenanceMode?: boolean;
   announcementText?: string;
+  currencySymbol?: 'rupee' | 'diamond';
   policyPrivacy?: string;
   policyTerms?: string;
   policyRefund?: string;
