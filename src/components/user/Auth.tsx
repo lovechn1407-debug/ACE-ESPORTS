@@ -444,68 +444,67 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
           margin-top: calc(var(--header-height, 60px) * -1);
           margin-bottom: calc(clamp(82px, 21vw, 92px) * -1);
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           justify-content: center;
           background:
-            radial-gradient(ellipse 85% 45% at 50% 0%, rgba(250, 204, 21, 0.11) 0%, transparent 65%),
-            radial-gradient(circle at 82% 88%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
+            radial-gradient(ellipse 85% 42% at 50% 0%, rgba(250, 204, 21, 0.12) 0%, transparent 64%),
+            radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.07) 0%, transparent 52%),
             #090E1A;
           position: relative;
-          padding: 24px 16px;
-        }
-
-        .auth-glass-card {
-          position: relative;
-          background: linear-gradient(180deg, rgba(19, 27, 46, 0.96) 0%, rgba(11, 17, 32, 0.99) 100%);
-          border: none;
-          border-radius: 20px;
-          width: 100%;
-          max-width: 400px;
-          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+          isolation: isolate;
           overflow: hidden;
-          z-index: 10;
+          padding: clamp(20px, 5.5vw, 38px) 16px clamp(40px, 9vw, 64px);
         }
 
-        /* Blurred gradient color wash extracted from top logo image */
-        .auth-card-top-blur {
+        /* Ambient gradient color wash from the logo, pinned to the page top */
+        .auth-page-top-glow {
           position: absolute;
           top: 0;
           left: 0;
           right: 0;
-          height: 220px;
+          height: clamp(190px, 44vw, 290px);
           overflow: hidden;
           pointer-events: none;
-          z-index: 0;
+          z-index: 1;
           -webkit-mask-image: linear-gradient(
             to bottom,
             rgba(0, 0, 0, 1) 0%,
-            rgba(0, 0, 0, 0.72) 38%,
-            rgba(0, 0, 0, 0.22) 72%,
+            rgba(0, 0, 0, 0.7) 40%,
+            rgba(0, 0, 0, 0.2) 74%,
             rgba(0, 0, 0, 0) 100%
           );
           mask-image: linear-gradient(
             to bottom,
             rgba(0, 0, 0, 1) 0%,
-            rgba(0, 0, 0, 0.72) 38%,
-            rgba(0, 0, 0, 0.22) 72%,
+            rgba(0, 0, 0, 0.7) 40%,
+            rgba(0, 0, 0, 0.2) 74%,
             rgba(0, 0, 0, 0) 100%
           );
         }
 
-        .auth-card-top-blur img {
+        .auth-page-top-glow img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
-          filter: blur(36px) saturate(2.1) brightness(1.12);
-          opacity: 0.56;
-          transform: scale(1.36);
+          filter: blur(44px) saturate(2) brightness(1.08);
+          opacity: 0.5;
+          transform: scale(1.42);
+        }
+
+        .auth-content {
+          position: relative;
+          z-index: 2;
+          width: 100%;
+          max-width: 400px;
+          display: flex;
+          flex-direction: column;
         }
 
         .auth-hero-glow {
           position: relative;
           z-index: 1;
-          padding: 26px 20px 18px;
+          padding: 4px 4px 20px;
           text-align: center;
         }
 
@@ -801,14 +800,14 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
         }
       `}</style>
 
-      <div className="auth-glass-card">
-        {/* Blurred Image Gradient Glow From Top Edge */}
-        {logoSrc && (
-          <div className="auth-card-top-blur" aria-hidden="true">
-            <img src={logoSrc} alt="" />
-          </div>
-        )}
+      {/* Ambient gradient wash pinned to the page top */}
+      {logoSrc && (
+        <div className="auth-page-top-glow" aria-hidden="true">
+          <img src={logoSrc} alt="" />
+        </div>
+      )}
 
+      <div className="auth-content">
         {/* Hero Header */}
         <div className={`auth-hero-glow ${!logoSrc ? 'auth-hero-fallback' : ''}`}>
           <div className="auth-brand-aura">
@@ -854,7 +853,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
         </div>
 
         {/* Body */}
-        <div style={{ position: 'relative', zIndex: 1, padding: '4px 20px 24px' }}>
+        <div style={{ position: 'relative', zIndex: 1, padding: '4px 2px 8px' }}>
           {message && (
             <div
               role="alert"
