@@ -20,6 +20,7 @@ interface Transaction {
 const Wallet: React.FC = () => {
   const { currentUser, userProfile } = useAuth();
   const { settings } = useSettings();
+  const isRupeeCurrency = settings.currencySymbol === 'rupee';
 
   // Sub-views: 'wallet' | 'recharge_1' | 'recharge_2' | 'recharge_3'
   const {
@@ -349,10 +350,13 @@ const Wallet: React.FC = () => {
 
             <div className="total-balance-display position-relative z-2 mb-4">
               <div className="total-balance-figure">
-                <span className="balance-currency">
-                  <DiamondIcon className="balance-diamond-icon" size={null} />
-                </span>
+                {!isRupeeCurrency && (
+                  <span className="balance-currency">
+                    <DiamondIcon className="balance-diamond-icon" size={null} />
+                  </span>
+                )}
                 <span className="balance-amount">
+                  {isRupeeCurrency && '₹'}
                   {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
                 </span>
               </div>
@@ -758,7 +762,7 @@ const Wallet: React.FC = () => {
                 justifyContent: 'center',
                 marginBottom: '14px'
               }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px', ...(isRupeeCurrency ? { fontSize: '1.35rem', fontWeight: 800, color: '#F1F5F9', lineHeight: 1 } : {}) }}>
                   <DiamondIcon size="1.35rem" />
                 </span>
                 <input 
@@ -1083,7 +1087,7 @@ const Wallet: React.FC = () => {
                   justifyContent: 'center',
                   marginBottom: '10px'
                 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: '4px', ...(isRupeeCurrency ? { fontSize: '1.35rem', fontWeight: 800, color: '#F1F5F9', lineHeight: 1 } : {}) }}>
                   <DiamondIcon size="1.35rem" />
                 </span>
                   <input 

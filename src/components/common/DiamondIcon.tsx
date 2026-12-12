@@ -9,26 +9,16 @@ interface DiamondIconProps {
 
 /**
  * Currency glyph used across the user-facing app. The admin can switch between
- * the rupee symbol and the diamond image from Global Settings, so every amount
- * renders through this single component.
+ * the rupee symbol and the diamond image from Global Settings.
+ *
+ * In rupee mode this renders the plain ₹ character so it inherits the exact
+ * font, size, weight and colour of the amount it sits next to.
  */
 const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '1em', className, style }) => {
   const { settings } = useSettings();
-  const isRupee = settings?.currencySymbol === 'rupee';
-  const classes = ['diamond-icon', isRupee ? 'rupee-symbol' : 'diamond-image', className]
-    .filter(Boolean)
-    .join(' ');
 
-  if (isRupee) {
-    return (
-      <span
-        aria-hidden="true"
-        className={classes}
-        style={{ ...(size ? { fontSize: size } : null), ...style }}
-      >
-        ₹
-      </span>
-    );
+  if (settings?.currencySymbol === 'rupee') {
+    return <>₹</>;
   }
 
   return (
@@ -37,7 +27,7 @@ const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '1em', className, styl
       alt=""
       aria-hidden="true"
       draggable={false}
-      className={classes}
+      className={className ? `diamond-icon ${className}` : 'diamond-icon'}
       style={{ ...(size ? { width: size, height: size } : null), ...style }}
     />
   );

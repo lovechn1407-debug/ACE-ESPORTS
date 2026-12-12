@@ -3150,19 +3150,6 @@ button.profile-clean-row:active {
   margin-right: 0.26em;
 }
 
-/* Rupee fallback: the same slot rendered as a text glyph */
-.diamond-icon.rupee-symbol {
-  width: auto;
-  height: auto;
-  font-family: inherit;
-  font-weight: inherit;
-  line-height: 1;
-  text-align: center;
-  color: inherit;
-  -webkit-text-fill-color: currentColor;
-  filter: none;
-}
-
 /* Flex containers already space their children, so suppress the inline margin there */
 .info-item strong .diamond-icon,
 .ticket-stats-grid .value .diamond-icon,
