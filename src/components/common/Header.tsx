@@ -130,7 +130,10 @@ const Header: React.FC<HeaderProps> = ({
                 className="wallet-chip-amount"
                 style={isBlocked ? { color: '#DC2626' } : undefined}
               >
-                ₹{userProfile.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
+                {!isBlocked && (
+                  <img src="/images/diamond.png" alt="" className="wallet-chip-diamond" draggable={false} />
+                )}
+                {userProfile.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
               </span>
             </button>
           </>

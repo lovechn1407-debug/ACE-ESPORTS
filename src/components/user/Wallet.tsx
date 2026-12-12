@@ -348,7 +348,9 @@ const Wallet: React.FC = () => {
             </div>
 
             <div className="total-balance-display position-relative z-2 mb-4">
-              <span className="balance-currency">₹</span>
+              <span className="balance-currency">
+                <img src="/images/diamond.png" alt="" className="balance-diamond-icon" draggable={false} />
+              </span>
               <span className="balance-amount">
                 {userProfile?.balance != null ? userProfile.balance.toFixed(2) : '0.00'}
               </span>
@@ -369,8 +371,9 @@ const Wallet: React.FC = () => {
             <div className="balance-breakdown-row position-relative z-2">
               <div className="breakdown-col">
                 <span className="breakdown-label">Deposit Cash</span>
-                <span className="breakdown-value">
-                  ₹{((userProfile?.balance || 0) - (userProfile?.winningCash || 0) - (userProfile?.bonusCash || 0)).toFixed(2)}
+                <span className="breakdown-value breakdown-value-diamond">
+                  <img src="/images/diamond.png" alt="" className="breakdown-diamond-icon" draggable={false} />
+                  {((userProfile?.balance || 0) - (userProfile?.winningCash || 0) - (userProfile?.bonusCash || 0)).toFixed(2)}
                 </span>
               </div>
               <div className="breakdown-col">

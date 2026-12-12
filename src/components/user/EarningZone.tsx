@@ -1651,15 +1651,16 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
 
                               const nextAmt = amounts[idx + 1];
                               const isLineActive = track.tracker >= nextAmt;
-                              const isVoucher = ['amazon', 'google_play', 'myntra'].includes(reward.type);
+                              const rewardType = String(reward.type || '').toLowerCase();
+                              const isVoucher = ['amazon', 'google_play', 'myntra'].includes(rewardType);
                               const rewardImage =
-                                reward.type === 'amazon'
+                                rewardType.includes('amazon')
                                   ? '/voucher_img/Amazon_icon.png'
-                                  : reward.type === 'myntra'
+                                  : rewardType.includes('myntra')
                                     ? '/voucher_img/myntra-logo.webp'
-                                    : reward.type === 'google_play'
+                                    : rewardType.includes('google')
                                       ? '/voucher_img/google-play.png'
-                                      : reward.type === 'coin'
+                                      : rewardType === 'coin'
                                         ? '/images/lucky_wheel/coin.png'
                                         : '';
 
@@ -1727,9 +1728,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                         </>
                                       )}
 
-                                      {isClaimed ? (
-                                        <i className="bi bi-check-lg text-success fw-bold" style={{ fontSize: '1.1rem' }}></i>
-                                      ) : rewardImage ? (
+                                      {rewardImage ? (
                                         <img
                                           src={rewardImage}
                                           alt={reward.type}
@@ -1745,13 +1744,35 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                         />
                                       ) : (
                                         <i
-                                          className={reward.type === 'diamond' ? 'bi bi-suit-diamond-fill' : 'bi bi-gift-fill'}
+                                          className={rewardType === 'diamond' ? 'bi bi-suit-diamond-fill' : 'bi bi-gift-fill'}
                                           style={{
                                             fontSize: '1.05rem',
-                                            color: isReached ? (reward.type === 'diamond' ? '#22D3EE' : track.accent) : '#475569',
+                                            color: isReached ? (rewardType === 'diamond' ? '#22D3EE' : track.accent) : '#475569',
                                             opacity: isReached ? 1 : 0.35,
                                           }}
                                         ></i>
+                                      )}
+
+                                      {isClaimed && (
+                                        <span
+                                          aria-label="Claimed"
+                                          style={{
+                                            position: 'absolute',
+                                            right: '0px',
+                                            bottom: '0px',
+                                            width: '16px',
+                                            height: '16px',
+                                            borderRadius: '50%',
+                                            background: '#10B981',
+                                            border: '1.5px solid #0B1120',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            zIndex: 6,
+                                          }}
+                                        >
+                                          <i className="bi bi-check-lg" style={{ fontSize: '0.6rem', color: '#FFFFFF' }}></i>
+                                        </span>
                                       )}
                                     </div>
 

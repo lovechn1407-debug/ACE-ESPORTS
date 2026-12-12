@@ -445,6 +445,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
           flex-shrink: 0;
           padding: 0 4px clamp(14px, 3.6vw, 22px);
           text-align: center;
+          transform: translateY(clamp(-22px, -2.4vh, -10px));
         }
 
         .auth-hero-fallback {
