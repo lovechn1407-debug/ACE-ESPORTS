@@ -3146,7 +3146,16 @@ button.profile-clean-row:active {
   display: inline-block;
   object-fit: contain;
   flex-shrink: 0;
-  vertical-align: -0.12em;
+  vertical-align: -0.125em;
+  margin-right: 0.26em;
+}
+
+/* Flex containers already space their children, so suppress the inline margin there */
+.info-item strong .diamond-icon,
+.ticket-stats-grid .value .diamond-icon,
+.btn-custom .diamond-icon,
+.wa-callout-chip .diamond-icon {
+  margin-right: 0;
 }
 
 .total-balance-display {
