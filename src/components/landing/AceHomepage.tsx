@@ -14,7 +14,7 @@ const DEFAULT_ORG_URL = 'https://ace-esports.vercel.app/default';
 
 type LegalHashView = 'terms' | 'refund-policy' | 'privacy';
 
-// Unaltered full-resolution native mobile screenshots (460x1024)
+// Unaltered lossless full-resolution mobile screenshots (460x1024)
 const PLAYER_SLIDES = [
   { src: '/images/landing/player-1.webp', caption: 'Home: quick actions and My Battles' },
   { src: '/images/landing/player-2.webp', caption: 'Upcoming matches' },
@@ -27,7 +27,7 @@ const PLAYER_SLIDES = [
   { src: '/images/landing/player-9.webp', caption: 'Built-in avatar library' },
 ];
 
-// Real Admin Console screenshots (1024x498)
+// Full uncropped Admin Console screenshots (1024x498)
 const ADMIN_SLIDES = [
   { src: '/images/landing/admin-dashboard.webp', caption: 'Dashboard' },
   { src: '/images/landing/admin-scoring.webp', caption: 'Match scoring and prizes' },
@@ -90,12 +90,12 @@ const COMPARISON_GROUPS: {
 
 const renderCellIcon = (v: CellVal) => {
   if (v === 'Y') {
-    return <i className="bi bi-check-circle-fill ace-ico-yes" title="Included" aria-label="Included" />;
+    return <i className="bi bi-check-circle-fill lp-ico-yes" title="Included" aria-label="Included" />;
   }
   if (v === 'S') {
-    return <i className="bi bi-dash-circle-fill ace-ico-some" title="Partial" aria-label="Some" />;
+    return <i className="bi bi-dash-circle-fill lp-ico-some" title="Partial" aria-label="Some" />;
   }
-  return <i className="bi bi-x-circle-fill ace-ico-no" title="Not included" aria-label="Not included" />;
+  return <i className="bi bi-x-circle-fill lp-ico-no" title="Not included" aria-label="Not included" />;
 };
 
 const getLegalViewFromHash = (hash: string): LegalHashView | null => {
@@ -121,13 +121,13 @@ interface CarouselProps {
 
 const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
   const [active, setActive] = useState(0);
-  const [adminSlideWidth, setAdminSlideWidth] = useState(620);
+  const [adminSlideWidth, setAdminSlideWidth] = useState(600);
   const dragStartRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (kind !== 'admin') return;
     const updateWidth = () => {
-      setAdminSlideWidth(Math.min(window.innerWidth * 0.82, 620));
+      setAdminSlideWidth(Math.min(window.innerWidth * 0.82, 600));
     };
     updateWidth();
     window.addEventListener('resize', updateWidth);
@@ -138,7 +138,7 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
   const prev = () => setActive((i) => (i - 1 + total) % total);
   const next = () => setActive((i) => (i + 1) % total);
 
-  const slideWidth = kind === 'player' ? 242 : adminSlideWidth;
+  const slideWidth = kind === 'player' ? 230 : adminSlideWidth;
   const spacingFactor = kind === 'player' ? 0.52 : 0.22;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -156,7 +156,7 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
   return (
     <div>
       <div
-        className={`ace-car-stage ${kind === 'admin' ? 'ace-car-stage--admin' : ''}`}
+        className={`lp-car-stage ${kind === 'admin' ? 'lp-car-stage--admin' : ''}`}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={() => {
@@ -181,7 +181,7 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
               aria-label={item.caption}
               aria-current={d === 0 ? 'true' : undefined}
               tabIndex={absD <= 1 ? 0 : -1}
-              className={`ace-car-item ${d === 0 ? 'ace-car-item--active' : ''}`}
+              className={`lp-car-item ${d === 0 ? 'lp-car-item--active' : ''}`}
               style={{
                 transform: `translateX(${tx}px) rotateY(${rotateY}deg) scale(${scale})`,
                 opacity,
@@ -190,12 +190,12 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
               }}
             >
               {kind === 'player' ? (
-                <div className="ace-phone-frame">
-                  <img className="ace-phone-img" src={item.src} alt={item.caption} />
+                <div className="lp-phone-frame">
+                  <img className="lp-phone-img" src={item.src} alt={item.caption} />
                 </div>
               ) : (
-                <div className="ace-laptop-frame">
-                  <img className="ace-laptop-img" src={item.src} alt={item.caption} />
+                <div className="lp-laptop-frame">
+                  <img className="lp-laptop-img" src={item.src} alt={item.caption} />
                 </div>
               )}
             </button>
@@ -203,13 +203,13 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
         })}
       </div>
 
-      <p className="ace-car-caption">{items[active].caption}</p>
+      <p className="lp-car-caption">{items[active].caption}</p>
 
-      <div className="ace-car-nav">
-        <button type="button" className="ace-car-btn" onClick={prev} aria-label="Previous slide">
+      <div className="lp-car-nav">
+        <button type="button" className="lp-car-btn" onClick={prev} aria-label="Previous slide">
           &#8249;
         </button>
-        <button type="button" className="ace-car-btn" onClick={next} aria-label="Next slide">
+        <button type="button" className="lp-car-btn" onClick={next} aria-label="Next slide">
           &#8250;
         </button>
       </div>
@@ -286,32 +286,30 @@ const AceHomepage: React.FC = () => {
   };
 
   return (
-    <div className={`ace-lp ${legalView ? '' : 'ace-lp--home'}`}>
-      {/* Flush Sticky Header with Crest Logo */}
-      <header className="ace-hdr">
-        <div className="ace-hdr-in">
-          <a href="#" onClick={(e) => goHome(e)} className="ace-brand">
-            <span className="ace-brand-logo">
+    <div className={`lp-root ${legalView ? '' : 'lp-root--home'}`}>
+      {/* Flush Zero-Gap Header */}
+      <header className="lp-hdr">
+        <div className="lp-hdr-in">
+          <a href="#" onClick={(e) => goHome(e)} className="lp-brand">
+            <span className="lp-brand-logo">
               <img src="/images/landing/trophy_badge.png" alt="Ace Esports logo" />
             </span>
-            <span className="ace-brand-text">
-              <span className="ace-brand-name">ACE ESPORTS</span>
-              <span className="ace-brand-sub">Tournament SaaS</span>
+            <span className="lp-brand-text">
+              <span className="lp-brand-name">ACE ESPORTS</span>
+              <span className="lp-brand-sub">Tournament SaaS</span>
             </span>
           </a>
-          <div className="ace-hdr-actions">
-            <a href="#enquire" onClick={(e) => goHome(e, true)} className="ace-btn-gold">
-              Enquire
-            </a>
-          </div>
+          <a href="#enquire" onClick={(e) => goHome(e, true)} className="lp-btn-gold">
+            Enquire
+          </a>
         </div>
       </header>
 
       {/* Hash Legal Views */}
       {legalView ? (
-        <main className="ace-legal">
-          <div className="ace-legal-back">
-            <a href="#" onClick={(e) => goHome(e)} className="ace-btn-sec">
+        <main className="lp-legal">
+          <div className="lp-legal-back">
+            <a href="#" onClick={(e) => goHome(e)} className="lp-btn-sec">
               &lsaquo; Home
             </a>
           </div>
@@ -382,50 +380,63 @@ const AceHomepage: React.FC = () => {
         </main>
       ) : (
         <main>
-          {/* Hero — Exact Uploaded Kalahari Image Without Corner Notch */}
-          <section className="ace-hero">
-            <div className="ace-hero-inner">
-              <div className="ace-hero-kicker">
+          {/* Hero — Exact Lossless Kalahari Art, No Corner Notch */}
+          <section className="lp-hero">
+            <div className="lp-hero-media">
+              <img src="/images/landing/hero-bg.webp" alt="Free Fire Kalahari match banner" />
+              <div className="lp-hero-fade" aria-hidden="true" />
+            </div>
+            <div className="lp-hero-inner">
+              <div className="lp-kicker lp-kicker--gold">
                 <i className="bi bi-trophy-fill" /> Multi-Org Tournament Platform
               </div>
               <h1>
-                Host matches{' '}
-                <span className="ace-hero-accent">under your own name</span>
+                Host matches <span className="lp-gold">under your own name</span>
               </h1>
-              <p className="ace-hero-sub">
+              <p className="lp-hero-sub">
                 Ace Esports gives your organisation a player app for joining, paying and results,
                 and an admin console to run it all.
               </p>
-              <div className="ace-hero-btns">
+              <div className="lp-hero-btns">
                 <a
                   href={DEMO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ace-btn-gold"
+                  className="lp-btn-gold"
                 >
                   <i className="bi bi-play-circle-fill" /> Visit demo
                 </a>
-                <a href="#enquire" className="ace-btn-sec">
+                <a href="#enquire" className="lp-btn-sec">
                   Enquire
                 </a>
               </div>
             </div>
           </section>
 
-          {/* Player Carousel — Unaltered Native Size Screenshots */}
-          <section className="ace-sec ace-ambient-section">
-            <h2 className="ace-center">What your players see</h2>
-            <p className="ace-center ace-sec-sub">
-              Real screens from the player portal across matches, wallet, results and rewards.
-            </p>
+          {/* Player Carousel — Fixed Unaltered Native Phone Screenshots */}
+          <section className="lp-sec lp-ambient-spotlight">
+            <div className="lp-center">
+              <div className="lp-kicker">Player App</div>
+              <h2>
+                What your <span className="lp-gold">players see</span>
+              </h2>
+              <p className="lp-sec-sub">
+                Real screens from the player portal across matches, wallet, results and rewards.
+              </p>
+            </div>
             <DepthCarousel items={PLAYER_SLIDES} kind="player" />
           </section>
 
           {/* Organisations Marquee */}
-          <section className="ace-sec">
-            <h2 className="ace-center">Organisations on Ace Esports</h2>
-            <div className="ace-marquee">
-              <div className="ace-marquee-track">
+          <section className="lp-sec">
+            <div className="lp-center">
+              <div className="lp-kicker lp-kicker--gold">Live Portals</div>
+              <h2>
+                Organisations on <span className="lp-gold">Ace Esports</span>
+              </h2>
+            </div>
+            <div className="lp-marquee">
+              <div className="lp-marquee-track">
                 {[0, 1].map((dupIdx) => (
                   <React.Fragment key={dupIdx}>
                     {ORGS.map((org) => (
@@ -436,9 +447,9 @@ const AceHomepage: React.FC = () => {
                         rel={org.external ? 'noopener noreferrer' : undefined}
                         aria-hidden={dupIdx === 1 ? true : undefined}
                         tabIndex={dupIdx === 1 ? -1 : undefined}
-                        className="ace-org-chip"
+                        className="lp-org-chip"
                       >
-                        <span className="ace-org-sq">
+                        <span className="lp-org-sq">
                           {org.logo ? <img src={org.logo} alt="" /> : org.letter}
                         </span>
                         <span>{org.name}</span>
@@ -450,53 +461,57 @@ const AceHomepage: React.FC = () => {
             </div>
           </section>
 
-          {/* Feature Details */}
-          <section className="ace-sec">
-            <h2>Built for players and hosts</h2>
-            <div className="ace-feat-grid">
-              <div className="ace-feat-col">
-                <div className="ace-feat-head">
-                  <span className="ace-feat-head-icon">
+          {/* Feature Lists */}
+          <section className="lp-sec">
+            <div className="lp-kicker">Core Features</div>
+            <h2>
+              Built for <span className="lp-gold">players</span> and{' '}
+              <span className="lp-cyan">hosts</span>
+            </h2>
+            <div className="lp-feat-grid">
+              <div>
+                <div className="lp-feat-head">
+                  <span className="lp-feat-head-icon">
                     <i className="bi bi-controller" />
                   </span>
                   <h3>For players</h3>
                 </div>
-                <ul className="ace-feat-list">
+                <ul className="lp-feat-list">
                   <li>
-                    <i className="bi bi-people-fill ace-feat-bullet" />
+                    <i className="bi bi-people-fill lp-feat-bullet" />
                     <span>
                       <strong>Solo, Duo and Squad matches</strong> with live spot counts and timed
                       Room ID and password unlock
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-wallet2 ace-feat-bullet" />
+                    <i className="bi bi-wallet2 lp-feat-bullet" />
                     <span>
                       <strong>Three-part wallet</strong> showing deposit, winning and bonus
                       balances, with UPI top-up and withdrawal requests
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-chat-dots-fill ace-feat-bullet" />
+                    <i className="bi bi-chat-dots-fill lp-feat-bullet" />
                     <span>
                       <strong>Lobby chat</strong> with replies, reactions and images
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-trophy-fill ace-feat-bullet" />
+                    <i className="bi bi-trophy-fill lp-feat-bullet" />
                     <span>
                       <strong>Results and leaderboards</strong> with team kills and clear
                       disqualification reasons
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-stars ace-feat-bullet" />
+                    <i className="bi bi-stars lp-feat-bullet" />
                     <span>
                       <strong>Missions, milestones, reward wheel and vouchers</strong>
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-diagram-3-fill ace-feat-bullet" />
+                    <i className="bi bi-diagram-3-fill lp-feat-bullet" />
                     <span>
                       <strong>LAN tournaments</strong> with teams, rounds and live points
                     </span>
@@ -504,41 +519,41 @@ const AceHomepage: React.FC = () => {
                 </ul>
               </div>
 
-              <div className="ace-feat-col">
-                <div className="ace-feat-head">
-                  <span className="ace-feat-head-icon">
+              <div>
+                <div className="lp-feat-head lp-feat-head--admin">
+                  <span className="lp-feat-head-icon">
                     <i className="bi bi-shield-lock-fill" />
                   </span>
                   <h3>For admins</h3>
                 </div>
-                <ul className="ace-feat-list">
+                <ul className="lp-feat-list lp-feat-list--admin">
                   <li>
-                    <i className="bi bi-grid-1x2-fill ace-feat-bullet" />
+                    <i className="bi bi-grid-1x2-fill lp-feat-bullet" />
                     <span>
                       <strong>21-section console</strong> from dashboard to audit logs
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-calculator-fill ace-feat-bullet" />
+                    <i className="bi bi-calculator-fill lp-feat-bullet" />
                     <span>
                       <strong>One-screen scoring</strong> with automatic prize calculation,
                       crediting and full-match refunds
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-person-badge-fill ace-feat-bullet" />
+                    <i className="bi bi-person-badge-fill lp-feat-bullet" />
                     <span>
                       <strong>Staff accounts</strong> with permissions for each menu and action
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-inboxes-fill ace-feat-bullet" />
+                    <i className="bi bi-inboxes-fill lp-feat-bullet" />
                     <span>
                       <strong>Deposit, withdrawal, referral and dispute queues</strong>
                     </span>
                   </li>
                   <li>
-                    <i className="bi bi-megaphone-fill ace-feat-bullet" />
+                    <i className="bi bi-megaphone-fill lp-feat-bullet" />
                     <span>
                       <strong>Bans, badges, coupons, promotions and notifications</strong>
                     </span>
@@ -548,134 +563,145 @@ const AceHomepage: React.FC = () => {
             </div>
           </section>
 
-          {/* What Makes It Different — Exact User Site Components + Real Match Scoring SS */}
-          <section className="ace-sec">
-            <h2>What makes it different</h2>
-            <div className="ace-diff-rows">
-              <div className="ace-diff-row">
-                <div className="ace-diff-copy">
+          {/* What Makes It Different — Exact User Site Components + Full Match Scoring SS */}
+          <section className="lp-sec">
+            <div className="lp-kicker lp-kicker--gold">Platform Edge</div>
+            <h2>
+              What makes it <span className="lp-gold">different</span>
+            </h2>
+            <div className="lp-diff-rows">
+              <div className="lp-diff-row">
+                <div className="lp-diff-copy">
                   <h3>Ban items with pictures</h3>
                   <p>
                     No more arguments about what was allowed. Players see each banned weapon and
                     vehicle before they join.
                   </p>
                 </div>
-                <div className="ace-diff-media">
+                <div className="lp-diff-media">
                   <BannedItemsUserWidget />
                 </div>
               </div>
 
-              <div className="ace-diff-row ace-diff-row--flip">
-                <div className="ace-diff-copy">
+              <div className="lp-diff-row lp-diff-row--flip">
+                <div className="lp-diff-copy">
                   <h3>Three balances, kept apart</h3>
                   <p>
                     Deposits, winnings and bonus money are shown separately, so players know what
                     they can withdraw.
                   </p>
                 </div>
-                <div className="ace-diff-media">
+                <div className="lp-diff-media">
                   <WalletCardUserWidget />
                 </div>
               </div>
 
-              <div className="ace-diff-row">
-                <div className="ace-diff-copy">
+              <div className="lp-diff-row">
+                <div className="lp-diff-copy">
                   <h3>Images are already there</h3>
                   <p>
                     Pick from the built-in avatar and banner library. Organisations can upload their
                     own too.
                   </p>
                 </div>
-                <div className="ace-diff-media">
+                <div className="lp-diff-media">
                   <AvatarLibraryUserWidget />
                 </div>
               </div>
 
-              <div className="ace-diff-row ace-diff-row--flip">
-                <div className="ace-diff-copy">
+              <div className="lp-diff-row lp-diff-row--flip">
+                <div className="lp-diff-copy">
                   <h3>Score a match on one screen</h3>
                   <p>
                     Enter kills and ranks, and prizes are calculated for you. Credit everyone, or
                     refund the whole match.
                   </p>
                 </div>
-                <div className="ace-diff-media">
+                <div className="lp-diff-media">
                   <img
-                    className="ace-diff-ss"
-                    src="/images/landing/diff-scoring.webp"
+                    className="lp-diff-ss"
+                    src="/images/landing/admin-scoring.webp"
                     alt="Match Scores admin scoring panel"
                   />
                 </div>
               </div>
             </div>
 
-            <p className="ace-diff-closing">
+            <p className="lp-diff-closing">
               Also included: 12 theme presets, rupee or diamond currency, a separate space for each
               organisation, maintenance screens, forced updates, photo evidence reports, player
               analytics and host support chat.
             </p>
           </section>
 
-          {/* Admin Console Carousel — Real Screenshots */}
-          <section className="ace-sec ace-ambient-section">
-            <h2 className="ace-center">See the admin console</h2>
-            <p className="ace-center ace-sec-sub">
-              Swipe through the screens your team will use every day.
-            </p>
+          {/* Admin Console Carousel — Full Uncropped Screenshots */}
+          <section className="lp-sec lp-ambient-spotlight">
+            <div className="lp-center">
+              <div className="lp-kicker">Admin Console</div>
+              <h2>
+                See the <span className="lp-cyan">admin console</span>
+              </h2>
+              <p className="lp-sec-sub">
+                Swipe through the screens your team will use every day.
+              </p>
+            </div>
             <DepthCarousel items={ADMIN_SLIDES} kind="admin" />
           </section>
 
-          {/* Comparison Table — Borderless, Fits on Phone Screen, Tick Icons */}
-          <section className="ace-sec">
-            <h2>How we compare</h2>
-            <p className="ace-muted">
+          {/* Comparison Table — Borderless, Fits Mobile, Icons */}
+          <section className="lp-sec">
+            <div className="lp-kicker lp-kicker--gold">Comparison</div>
+            <h2>
+              How we <span className="lp-gold">compare</span>
+            </h2>
+            <p className="lp-muted">
               Against common ways of running tournaments. Features vary between apps.
             </p>
-            <div className="ace-cmp-legend">
+            <div className="lp-cmp-legend">
               <span>
-                <i className="bi bi-check-circle-fill ace-ico-yes" /> Included
+                <i className="bi bi-check-circle-fill lp-ico-yes" /> Included
               </span>
               <span>
-                <i className="bi bi-dash-circle-fill ace-ico-some" /> Some
+                <i className="bi bi-dash-circle-fill lp-ico-some" /> Some
               </span>
               <span>
-                <i className="bi bi-x-circle-fill ace-ico-no" /> Not included
+                <i className="bi bi-x-circle-fill lp-ico-no" /> Not included
               </span>
             </div>
-            <div className="ace-cmp-wrap">
-              <table className="ace-cmp-table">
+            <div className="lp-cmp-wrap">
+              <table className="lp-cmp-table">
                 <thead>
                   <tr>
-                    <th className="ace-cmp-col-feat">Feature</th>
-                    <th className="ace-cmp-col-val ace-col-ace">
-                      <span className="ace-cmp-th-full">Ace Esports</span>
-                      <span className="ace-cmp-th-short">Ace</span>
+                    <th className="lp-cmp-col-feat">Feature</th>
+                    <th className="lp-cmp-col-val lp-col-ace">
+                      <span className="lp-cmp-th-full">Ace Esports</span>
+                      <span className="lp-cmp-th-short">Ace</span>
                     </th>
-                    <th className="ace-cmp-col-val">
-                      <span className="ace-cmp-th-full">Typical app</span>
-                      <span className="ace-cmp-th-short">Apps</span>
+                    <th className="lp-cmp-col-val">
+                      <span className="lp-cmp-th-full">Typical app</span>
+                      <span className="lp-cmp-th-short">Apps</span>
                     </th>
-                    <th className="ace-cmp-col-val">
-                      <span className="ace-cmp-th-full">WhatsApp &amp; forms</span>
-                      <span className="ace-cmp-th-short">WA</span>
+                    <th className="lp-cmp-col-val">
+                      <span className="lp-cmp-th-full">WhatsApp &amp; forms</span>
+                      <span className="lp-cmp-th-short">WA</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {COMPARISON_GROUPS.map((grp) => (
                     <React.Fragment key={grp.group}>
-                      <tr className="ace-cmp-group">
+                      <tr className="lp-cmp-group">
                         <td>{grp.group}</td>
-                        <td className="ace-col-ace" />
+                        <td className="lp-col-ace" />
                         <td />
                         <td />
                       </tr>
                       {grp.rows.map((r) => (
                         <tr key={r.feature}>
                           <td>{r.feature}</td>
-                          <td className="ace-col-ace">{renderCellIcon(r.ace)}</td>
-                          <td className="ace-cmp-col-val">{renderCellIcon(r.typical)}</td>
-                          <td className="ace-cmp-col-val">{renderCellIcon(r.whatsapp)}</td>
+                          <td className="lp-col-ace">{renderCellIcon(r.ace)}</td>
+                          <td className="lp-cmp-col-val">{renderCellIcon(r.typical)}</td>
+                          <td className="lp-cmp-col-val">{renderCellIcon(r.whatsapp)}</td>
                         </tr>
                       ))}
                     </React.Fragment>
@@ -686,13 +712,16 @@ const AceHomepage: React.FC = () => {
           </section>
 
           {/* Enquiry */}
-          <section id="enquire" className="ace-sec">
-            <h2>Get your own portal</h2>
-            <p className="ace-muted">Fill this in and send it to us on WhatsApp or email.</p>
+          <section id="enquire" className="lp-sec">
+            <div className="lp-kicker">Start Now</div>
+            <h2>
+              Get your <span className="lp-gold">own portal</span>
+            </h2>
+            <p className="lp-muted">Fill this in and send it to us on WhatsApp or email.</p>
 
-            <div className="ace-enq-card">
-              <div className="ace-enq-grid">
-                <div className="ace-field">
+            <div className="lp-enq-card">
+              <div className="lp-enq-grid">
+                <div className="lp-field">
                   <label htmlFor="enq-org">Organisation name</label>
                   <input
                     id="enq-org"
@@ -702,7 +731,7 @@ const AceHomepage: React.FC = () => {
                     placeholder="e.g. Budh Vihar Esports"
                   />
                 </div>
-                <div className="ace-field">
+                <div className="lp-field">
                   <label htmlFor="enq-name">Your name</label>
                   <input
                     id="enq-name"
@@ -712,7 +741,7 @@ const AceHomepage: React.FC = () => {
                     placeholder="Your name"
                   />
                 </div>
-                <div className="ace-field ace-enq-full">
+                <div className="lp-field lp-enq-full">
                   <label htmlFor="enq-wa">WhatsApp number</label>
                   <input
                     id="enq-wa"
@@ -722,7 +751,7 @@ const AceHomepage: React.FC = () => {
                     placeholder="+91 9876543210"
                   />
                 </div>
-                <div className="ace-field ace-enq-full">
+                <div className="lp-field lp-enq-full">
                   <label htmlFor="enq-need">What do you need?</label>
                   <textarea
                     id="enq-need"
@@ -734,16 +763,16 @@ const AceHomepage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="ace-enq-actions">
+              <div className="lp-enq-actions">
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ace-btn-gold"
+                  className="lp-btn-gold"
                 >
                   <i className="bi bi-whatsapp" /> Send on WhatsApp
                 </a>
-                <a href={emailHref} className="ace-btn-sec">
+                <a href={emailHref} className="lp-btn-sec">
                   <i className="bi bi-envelope-fill" /> Send by email
                 </a>
               </div>
@@ -753,9 +782,9 @@ const AceHomepage: React.FC = () => {
       )}
 
       {/* Footer */}
-      <footer className="ace-footer">
-        <div className="ace-footer-in">
-          <div className="ace-footer-links">
+      <footer className="lp-footer">
+        <div className="lp-footer-in">
+          <div className="lp-footer-links">
             <a href="#terms" onClick={(e) => openLegal(e, 'terms')}>
               Terms
             </a>
@@ -775,11 +804,11 @@ const AceHomepage: React.FC = () => {
 
       {/* Fixed Mobile Bottom Bar (<= 700px) */}
       {!legalView && (
-        <div className="ace-mobile-bar">
-          <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="ace-btn-sec">
+        <div className="lp-mobile-bar">
+          <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="lp-btn-sec">
             <i className="bi bi-play-circle-fill" /> Visit demo
           </a>
-          <a href="#enquire" className="ace-btn-gold">
+          <a href="#enquire" className="lp-btn-gold">
             Enquire
           </a>
         </div>
