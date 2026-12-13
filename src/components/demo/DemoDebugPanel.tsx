@@ -2,17 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { push, ref, runTransaction, set, update } from 'firebase/database';
 import { db } from '../../firebase';
 import { resetDemoDatabase } from '../../firebase-database-wrapper';
-import { DEFAULT_ORG_LOGO, DEMO_UID } from '../../demo/demoSeedData';
+import { DEMO_BADGE_LIBRARY, DEMO_UID } from '../../demo/demoSeedData';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { MAINTENANCE_TEMPLATES, getMaintenanceTemplate } from '../../utils/maintenancePresets';
 
-const LOGO_PRESETS = [
-  { label: 'Default Org', url: DEFAULT_ORG_LOGO },
-  { label: 'Trophy', url: '/images/landing/trophy_badge.png' },
-  { label: 'Bloodmoon', url: 'https://i.ibb.co/kVf7xdR6/Icon-face-Bloodmoonmk2-FP.png' },
-  { label: 'Fire Pass', url: 'https://i.ibb.co/wNgYQ4k2/Icon-face-fire-pass.png' },
-];
+const BADGE_EFFECTS = [
+  { id: 'light-sweep', label: 'Sweep' },
+  { id: 'glow', label: 'Glow' },
+  { id: 'glitter-shine', label: 'Glitter' },
+  { id: 'sparkle', label: 'Sparkle' },
+] as const;
 
 const DemoDebugPanel: React.FC = () => {
   const { userProfile } = useAuth();
@@ -22,8 +22,7 @@ const DemoDebugPanel: React.FC = () => {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [moneyInput, setMoneyInput] = useState('1000');
-  const [orgNameInput, setOrgNameInput] = useState(settings.appName || 'BUDH VIHAR ESP');
-  const [logoUrlInput, setLogoUrlInput] = useState(settings.logoUrl || DEFAULT_ORG_LOGO);
+  const [orgNameInput, setOrgNameInput] = useState(settings.appName || 'PHEONIX ESPORTS');
 
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 16, y: 420 };
@@ -37,12 +36,10 @@ const DemoDebugPanel: React.FC = () => {
     origY: number;
     moved: boolean;
   } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setOrgNameInput(settings.appName || 'BUDH VIHAR ESP');
-    setLogoUrlInput(settings.logoUrl || DEFAULT_ORG_LOGO);
-  }, [settings.appName, settings.logoUrl]);
+    setOrgNameInput(settings.appName || 'PHEONIX ESPORTS');
+  }, [settings.appName]);
 
   const flashToast = (msg: string) => {
     setToastMsg(msg);
@@ -161,7 +158,7 @@ const DemoDebugPanel: React.FC = () => {
         status: 'blocked',
         banType: 'temporary',
         blockUntil: Date.now() + 2 * 60 * 60 * 1000,
-        blockReason: 'Temporary restriction triggered via Demo Debug Panel.',
+        blockReason: 'Temporary restriction triggered via Debug Panel.',
         blockedAt: Date.now(),
       });
       flashToast('Temporary Ban Active');
@@ -170,14 +167,14 @@ const DemoDebugPanel: React.FC = () => {
         status: 'blocked',
         banType: 'permanent',
         blockUntil: null,
-        blockReason: 'Permanent ban simulation triggered via Demo Debug Panel.',
+        blockReason: 'Permanent ban simulation triggered via Debug Panel.',
         blockedAt: Date.now(),
       });
       flashToast('Permanent Ban Active');
     }
   };
 
-  // 4. Change ESP Org Name / Logo
+  // 4. Change ESP Org Name
   const handleSaveOrgName = async () => {
     const trimmed = orgNameInput.trim();
     if (!trimmed) return;
@@ -185,24 +182,30 @@ const DemoDebugPanel: React.FC = () => {
     flashToast('Org name updated');
   };
 
-  const handleApplyLogo = async (url: string) => {
-    const clean = url.trim();
-    if (!clean) return;
-    setLogoUrlInput(clean);
-    await update(ref(db, 'settings'), { logoUrl: clean });
-    flashToast('Org logo updated');
+  // 5. Change Profile Badge & Effect
+  const handleSelectBadge = async (
+    badge: { imageUrl: string; name: string; effect: string; effectColor: string } | null
+  ) => {
+    if (!badge) {
+      await update(ref(db, `users/${DEMO_UID}`), {
+        appliedBadgeUrl: '',
+        appliedBadgeEffect: 'none',
+        appliedBadgeColor: '#FFFFFF',
+      });
+      flashToast('Badge removed');
+      return;
+    }
+    await update(ref(db, `users/${DEMO_UID}`), {
+      appliedBadgeUrl: badge.imageUrl,
+      appliedBadgeEffect: badge.effect || 'light-sweep',
+      appliedBadgeColor: badge.effectColor || '#FFFFFF',
+    });
+    flashToast(`Badge: ${badge.name}`);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        handleApplyLogo(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+  const handleSelectBadgeEffect = async (effect: string) => {
+    await update(ref(db, `users/${DEMO_UID}`), { appliedBadgeEffect: effect });
+    flashToast(`Effect: ${effect}`);
   };
 
   const isMaintenanceOn = Boolean(settings.maintenance?.isActive ?? settings.maintenanceMode);
@@ -212,6 +215,8 @@ const DemoDebugPanel: React.FC = () => {
         ? 'temporary'
         : 'permanent'
       : 'active';
+  const currentBadgeUrl = (userProfile as any)?.appliedBadgeUrl || '';
+  const currentBadgeEffect = (userProfile as any)?.appliedBadgeEffect || 'light-sweep';
 
   // ── Collapsed State: Minimal Black Floating Circle ──────────────────────────
   if (!expanded) {
@@ -221,8 +226,8 @@ const DemoDebugPanel: React.FC = () => {
         onPointerDown={handleOrbPointerDown}
         onPointerMove={handleOrbPointerMove}
         onPointerUp={handleOrbPointerUp}
-        aria-label="Open Demo Controls"
-        title="Demo Admin Controls"
+        aria-label="Open Debug Panel"
+        title="Debug Panel"
         style={{
           position: 'fixed',
           left: `${pos.x}px`,
@@ -318,7 +323,7 @@ const DemoDebugPanel: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
           <i className="bi bi-sliders2" style={{ fontSize: '0.85rem', color: '#FFFFFF' }} />
           <span style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', color: '#FFFFFF' }}>
-            ADMIN CONTROLS
+            DEBUG PANEL
           </span>
         </div>
 
@@ -377,7 +382,7 @@ const DemoDebugPanel: React.FC = () => {
         </div>
       )}
 
-      {/* Body — ONLY the 4 requested controls */}
+      {/* Body */}
       <div
         style={{
           padding: '12px',
@@ -505,11 +510,10 @@ const DemoDebugPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. Change ESP Org Logo or Name */}
+        {/* 4. Change ESP Org Name */}
         <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
-          <div style={sectionTitleStyle}>Esports Org Name &amp; Logo</div>
-
-          <div style={{ display: 'flex', gap: '5px', marginBottom: '6px' }}>
+          <div style={sectionTitleStyle}>Esports Org Name</div>
+          <div style={{ display: 'flex', gap: '5px' }}>
             <input
               type="text"
               value={orgNameInput}
@@ -525,70 +529,86 @@ const DemoDebugPanel: React.FC = () => {
               Save
             </button>
           </div>
+        </div>
 
-          <div style={{ display: 'flex', gap: '5px', marginBottom: '7px' }}>
-            <input
-              type="text"
-              value={logoUrlInput}
-              onChange={(e) => setLogoUrlInput(e.target.value)}
-              placeholder="Logo URL"
-              style={inputBase}
-            />
+        {/* 5. Badge Changer */}
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
+          <div style={sectionTitleStyle}>Profile Badge</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '7px' }}>
             <button
               type="button"
-              onClick={() => handleApplyLogo(logoUrlInput)}
-              style={btnBase}
+              onClick={() => handleSelectBadge(null)}
+              title="No Badge"
+              style={{
+                ...btnBase,
+                width: '36px',
+                height: '36px',
+                padding: 0,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: !currentBadgeUrl ? '#FFFFFF' : '#111114',
+                color: !currentBadgeUrl ? '#050507' : '#A1A1AA',
+                borderColor: !currentBadgeUrl ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
+                fontSize: '0.6rem',
+              }}
             >
-              Set
+              None
             </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Upload image file"
-              style={btnBase}
-            >
-              Upload
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileUpload}
-              style={{ display: 'none' }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            {LOGO_PRESETS.map((preset) => {
-              const isSelected = settings.logoUrl === preset.url;
+            {DEMO_BADGE_LIBRARY.map((b) => {
+              const active = currentBadgeUrl === b.imageUrl;
               return (
                 <button
-                  key={preset.label}
+                  key={b.name}
                   type="button"
-                  onClick={() => handleApplyLogo(preset.url)}
-                  title={preset.label}
+                  onClick={() => handleSelectBadge(b)}
+                  title={b.name}
                   style={{
-                    width: '34px',
-                    height: '34px',
-                    padding: '2px',
+                    width: '36px',
+                    height: '36px',
+                    padding: '3px',
                     borderRadius: '6px',
-                    border: isSelected
-                      ? '2px solid #FFFFFF'
-                      : '1px solid rgba(255,255,255,0.16)',
+                    border: active ? '2px solid #FFFFFF' : '1px solid rgba(255,255,255,0.16)',
                     background: '#111114',
-                    overflow: 'hidden',
                     cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
                   <img
-                    src={preset.url}
-                    alt={preset.label}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
+                    src={b.imageUrl}
+                    alt={b.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   />
                 </button>
               );
             })}
           </div>
+          {currentBadgeUrl && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
+              {BADGE_EFFECTS.map((eff) => {
+                const active = currentBadgeEffect === eff.id;
+                return (
+                  <button
+                    key={eff.id}
+                    type="button"
+                    onClick={() => handleSelectBadgeEffect(eff.id)}
+                    style={{
+                      ...btnBase,
+                      padding: '4px 5px',
+                      fontSize: '0.6rem',
+                      background: active ? '#FFFFFF' : '#111114',
+                      color: active ? '#050507' : '#A1A1AA',
+                      borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.12)',
+                    }}
+                  >
+                    {eff.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

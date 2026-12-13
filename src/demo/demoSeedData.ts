@@ -116,7 +116,8 @@ const REAL_BADGES = {
   },
 };
 
-const BADGE_LIST = Object.values(REAL_BADGES);
+export const DEMO_BADGE_LIBRARY = Object.values(REAL_BADGES);
+const BADGE_LIST = DEMO_BADGE_LIBRARY;
 
 // Real /default banned items
 const DEFAULT_BANNED_ITEMS = [
@@ -143,7 +144,7 @@ const DEFAULT_BANNED_ITEMS = [
 
 // Realistic player roster pool (56 active players + 6 banned players)
 const ROSTER_NAMES = [
-  'KIRA_GG',
+  'ACE|ADARSH',
   'RUDRA_FF',
   'SHADOW_X9',
   'APEX_ARJUN',
@@ -154,7 +155,7 @@ const ROSTER_NAMES = [
   'PHOENIX_IN',
   'COBRA_GG',
   'REAPER_X',
-  'AS_ADARSH',
+  'RUDRA_OP',
   'LOVE_OP',
   'SIMRAN_JI',
   'CREX_ESP',
@@ -262,8 +263,8 @@ const TEAMMATE_POOL = [
 
 export const DEMO_AUTH_USER = {
   uid: DEMO_UID,
-  email: 'demo@budhviharesports.gg',
-  displayName: 'KIRA_GG',
+  email: 'demo@pheonixesports.gg',
+  displayName: 'ACE|ADARSH',
   emailVerified: true,
   photoURL: REAL_AVATARS[0],
   providerData: [{ providerId: 'google.com' }],
@@ -292,7 +293,7 @@ export function createDemoSeedData() {
       uid,
       displayName: name,
       inGameUsername: name,
-      email: isDemoUser ? 'demo@budhviharesports.gg' : `${name.toLowerCase()}@bvesp.demo`,
+      email: isDemoUser ? 'demo@pheonixesports.gg' : `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@pheonixesports.demo`,
       gameUid: String(248910000 + i * 1379),
       balance: isDemoUser ? 143380 : Math.max(350, 12500 - i * 190),
       winningCash: isDemoUser ? 68380 : Math.max(150, 6800 - i * 100),
@@ -613,7 +614,7 @@ export function createDemoSeedData() {
     name: string;
     mode: 'Solo' | 'Duo' | 'Squad';
     map: string;
-    status: 'upcoming' | 'live' | 'result';
+    status: 'upcoming' | 'ongoing' | 'result';
     entryFee: number;
     prizePool: number;
     perKillPrize: number;
@@ -630,24 +631,46 @@ export function createDemoSeedData() {
 
   const specs: TourneySpec[] = [
     // 1. FF | KILL TO WIN (-OWlF-qyri6yhiNegGo9)
+    // Top upcoming match: Squad, full 12/12 squads (48 players), ACE|ADARSH already joined + room chat active
     {
-      id: 'tourney-ff-ktw-live-solo',
+      id: 'tourney-ff-ktw-top-squad-joined',
       gameId: '-OWlF-qyri6yhiNegGo9',
-      name: 'Bermuda Kill To Win #101',
+      name: 'Bermuda Squad Kill To Win #101',
+      mode: 'Squad',
+      map: 'Bermuda',
+      status: 'upcoming',
+      entryFee: 80,
+      prizePool: 2400,
+      perKillPrize: 25,
+      maxPlayers: 12,
+      filledCount: 12,
+      includeDemo: true,
+      bannerIdx: 0,
+      offsetMs: 12 * 60000,
+      roomId: '88492014',
+      roomPass: 'PHX26',
+      tags: ['Squad', 'Full Lobby', 'Joined'],
+      prizeDistribution: [null, 1000, 600, 350],
+    },
+    // Ongoing Solo inside FF | KILL TO WIN
+    {
+      id: 'tourney-ff-ktw-ongoing-solo',
+      gameId: '-OWlF-qyri6yhiNegGo9',
+      name: 'Bermuda Kill To Win LIVE #100',
       mode: 'Solo',
       map: 'Bermuda',
-      status: 'live',
+      status: 'ongoing',
       entryFee: 20,
       prizePool: 800,
       perKillPrize: 15,
       maxPlayers: 48,
       filledCount: 48,
       includeDemo: true,
-      bannerIdx: 0,
-      offsetMs: 18 * 60000,
-      roomId: '88492014',
-      roomPass: 'BV4420',
-      tags: ['Mobile', 'Classic', 'Live Room'],
+      bannerIdx: 4,
+      offsetMs: -10 * 60000,
+      roomId: '55192831',
+      roomPass: 'LIVE99',
+      tags: ['Solo', 'Ongoing'],
       prizeDistribution: [null, 250, 150, 100],
     },
     {
@@ -732,7 +755,7 @@ export function createDemoSeedData() {
       name: 'Booyah War Squad Finale #31',
       mode: 'Squad',
       map: 'Bermuda',
-      status: 'live',
+      status: 'ongoing',
       entryFee: 100,
       prizePool: 2500,
       perKillPrize: 25,
@@ -740,10 +763,10 @@ export function createDemoSeedData() {
       filledCount: 12,
       includeDemo: true,
       bannerIdx: 4,
-      offsetMs: 12 * 60000,
+      offsetMs: -15 * 60000,
       roomId: '77410293',
       roomPass: 'BW999',
-      tags: ['Squad', 'High Stakes'],
+      tags: ['Squad', 'Ongoing'],
       prizeDistribution: [null, 1000, 600, 350],
     },
     {
@@ -764,6 +787,7 @@ export function createDemoSeedData() {
       tags: ['Mobile', 'Booyah'],
       prizeDistribution: [null, 500, 300, 150],
     },
+    // Most recent completed match (-2h) -> Squad shows FIRST in Match History with full 12 squads (48 players)
     {
       id: 'tourney-ff-bw-res-squad',
       gameId: '-OWlGBIzsmDwEePZmgjb',
@@ -778,12 +802,32 @@ export function createDemoSeedData() {
       filledCount: 12,
       includeDemo: true,
       bannerIdx: 7,
-      offsetMs: -2 * 86400000,
+      offsetMs: -2 * 3600000,
       tags: ['Squad', 'Championship'],
       prizeDistribution: [null, 900, 500, 250],
     },
 
     // 3. FF | TOP 10 RANK (-OXOibgJcFqvxwzRg4fb)
+    {
+      id: 'tourney-ff-top10-ongoing-duo',
+      gameId: '-OXOibgJcFqvxwzRg4fb',
+      name: 'Bermuda Top 10 Duo LIVE #18',
+      mode: 'Duo',
+      map: 'Bermuda',
+      status: 'ongoing',
+      entryFee: 50,
+      prizePool: 1500,
+      perKillPrize: 10,
+      maxPlayers: 24,
+      filledCount: 24,
+      includeDemo: true,
+      bannerIdx: 8,
+      offsetMs: -8 * 60000,
+      roomId: '66418201',
+      roomPass: 'TOP10',
+      tags: ['Duo', 'Ongoing'],
+      prizeDistribution: [null, 400, 250, 180, 120, 90],
+    },
     {
       id: 'tourney-ff-top10-up-solo',
       gameId: '-OXOibgJcFqvxwzRg4fb',
@@ -840,6 +884,26 @@ export function createDemoSeedData() {
     },
 
     // 4. BGMI | KILL TO WIN (-OWnyv37bEE98HE6FEZs)
+    {
+      id: 'tourney-bgmi-ktw-ongoing-squad',
+      gameId: '-OWnyv37bEE98HE6FEZs',
+      name: 'Erangel Kill To Win LIVE #50',
+      mode: 'Squad',
+      map: 'Erangel',
+      status: 'ongoing',
+      entryFee: 100,
+      prizePool: 3200,
+      perKillPrize: 30,
+      maxPlayers: 16,
+      filledCount: 16,
+      includeDemo: true,
+      bannerIdx: 1,
+      offsetMs: -14 * 60000,
+      roomId: '33910421',
+      roomPass: 'BGMI16',
+      tags: ['BGMI', 'Squad', 'Ongoing'],
+      prizeDistribution: [null, 1200, 700, 400],
+    },
     {
       id: 'tourney-bgmi-ktw-up-squad',
       gameId: '-OWnyv37bEE98HE6FEZs',
@@ -1145,7 +1209,7 @@ export function createDemoSeedData() {
 
   const orgData = {
     settings: {
-      appName: 'BUDH VIHAR ESP',
+      appName: 'PHEONIX ESPORTS',
       supportContact: '9876543210',
       minWithdraw: 50,
       signupBonus: 10,
@@ -1154,12 +1218,12 @@ export function createDemoSeedData() {
       upiDetails: '8383090874@fa',
       qrCodeUrl: DEFAULT_QR_URL,
       logoUrl: DEFAULT_ORG_LOGO,
-      announcementText: 'Welcome to Budh Vihar Esports',
+      announcementText: 'Welcome to PHEONIX ESPORTS',
       headline: {
         isActive: true,
         speed: 10,
         content: {
-          '-OXXejOIHkUk1krj7Vyo': 'BUDH VIHAR ESPORTS · LIVE DEMO SANDBOX · BALANCE ₹1,43,380',
+          '-OXXejOIHkUk1krj7Vyo': 'PHEONIX ESPORTS · LIVE DEMO SANDBOX · BALANCE ₹1,43,380',
           '-OXXfNaTFI8i7spxLrO-':
             'ALL MODES ACTIVE: SOLO · DUO · SQUAD · CLASH SQUAD · LONE WOLF · SPIN & WIN',
         },
@@ -1272,8 +1336,8 @@ export function createDemoSeedData() {
     deposits: {
       'dep-1': {
         userId: DEMO_UID,
-        userName: 'KIRA_GG',
-        userEmail: 'demo@budhviharesports.gg',
+        userName: 'ACE|ADARSH',
+        userEmail: 'demo@pheonixesports.gg',
         amount: 1000,
         utr: '529384710928',
         paymentMethod: 'GPay',
@@ -1283,8 +1347,8 @@ export function createDemoSeedData() {
       },
       'dep-2': {
         userId: DEMO_UID,
-        userName: 'KIRA_GG',
-        userEmail: 'demo@budhviharesports.gg',
+        userName: 'ACE|ADARSH',
+        userEmail: 'demo@pheonixesports.gg',
         amount: 50000,
         utr: '519284710293',
         paymentMethod: 'PhonePe',
@@ -1298,19 +1362,19 @@ export function createDemoSeedData() {
     withdrawals: {
       'wd-1': {
         userId: DEMO_UID,
-        userName: 'KIRA_GG',
-        userEmail: 'demo@budhviharesports.gg',
+        userName: 'ACE|ADARSH',
+        userEmail: 'demo@pheonixesports.gg',
         amount: 500,
-        methodDetails: { methodName: 'UPI', accountInfo: 'kira@fam' },
+        methodDetails: { methodName: 'UPI', accountInfo: 'adarsh@fam' },
         status: 'pending',
         requestTimestamp: now - 35 * 60000,
       },
       'wd-2': {
         userId: DEMO_UID,
-        userName: 'KIRA_GG',
-        userEmail: 'demo@budhviharesports.gg',
+        userName: 'ACE|ADARSH',
+        userEmail: 'demo@pheonixesports.gg',
         amount: 2500,
-        methodDetails: { methodName: 'UPI', accountInfo: 'kira@fam' },
+        methodDetails: { methodName: 'UPI', accountInfo: 'adarsh@fam' },
         status: 'completed',
         adminNote: 'Instant Demo Payout',
         requestTimestamp: now - 4 * 86400000,
@@ -1363,32 +1427,52 @@ export function createDemoSeedData() {
     },
 
     chats: {
-      'tourney-ff-ktw-live-solo': {
+      'tourney-ff-ktw-top-squad-joined': {
         'c-1': {
           senderUid: 'demo-p02',
           senderName: 'RUDRA_FF',
-          message: 'Room ID aur Password aa gaya bhai log, slot check krlo!',
-          timestamp: now - 9 * 60000,
+          message: 'All 12 squads full in Bermuda Squad #101! Room ID & Pass unlocked.',
+          timestamp: now - 11 * 60000,
         },
         'c-2': {
           senderUid: 'demo-p03',
           senderName: 'SHADOW_X9',
-          message: 'Joined Lobby #101, Clock Tower drop fixed.',
-          timestamp: now - 6 * 60000,
+          message: 'Clock Tower drop booked guys, all players ready!',
+          timestamp: now - 8 * 60000,
         },
         'c-3': {
           senderUid: DEMO_UID,
-          senderName: 'KIRA_GG',
-          message: 'GLHF squad! Full 48 lobby packed hai.',
-          timestamp: now - 3 * 60000,
+          senderName: 'ACE|ADARSH',
+          message: 'Our squad joined slot #1 — GG everyone, see you in Peak!',
+          timestamp: now - 5 * 60000,
+        },
+        'c-4': {
+          senderUid: 'demo-p04',
+          senderName: 'APEX_ARJUN',
+          message: 'No Double Vector / No Vehicle guys, check Banned Items.',
+          timestamp: now - 2 * 60000,
+        },
+      },
+      'tourney-ff-ktw-ongoing-solo': {
+        'c-1': {
+          senderUid: 'demo-p02',
+          senderName: 'RUDRA_FF',
+          message: 'Match is live right now, 48/48 players landed!',
+          timestamp: now - 6 * 60000,
+        },
+        'c-2': {
+          senderUid: DEMO_UID,
+          senderName: 'ACE|ADARSH',
+          message: 'GLHF lobby! 6 kills already in Zone 2.',
+          timestamp: now - 2 * 60000,
         },
       },
       'tourney-ff-bw-live-squad': {
         'c-1': {
           senderUid: 'demo-p04',
           senderName: 'APEX_ARJUN',
-          message: 'All 12 squads in room, match starting soon.',
-          timestamp: now - 5 * 60000,
+          message: 'All 12 squads ongoing in room #31.',
+          timestamp: now - 4 * 60000,
         },
       },
     },
@@ -1501,7 +1585,7 @@ export function createDemoSeedData() {
     earningZoneClaims: {
       'claim-1': {
         userId: DEMO_UID,
-        userName: 'KIRA_GG',
+        userName: 'ACE|ADARSH',
         label: '50 Diamonds Pack',
         type: 'diamond',
         value: 50,
@@ -1510,11 +1594,11 @@ export function createDemoSeedData() {
       },
       'claim-2': {
         userId: DEMO_UID,
-        userName: 'KIRA_GG',
+        userName: 'ACE|ADARSH',
         label: 'Amazon ₹500 Voucher',
         type: 'amazon',
         value: 500,
-        redeemCode: 'AMZN-BV94-K882-DEMO',
+        redeemCode: 'AMZN-PHX9-K882-DEMO',
         status: 'approved',
         timestamp: now - 2 * 86400000,
       },
@@ -1522,13 +1606,13 @@ export function createDemoSeedData() {
 
     notifications: {
       'notif-1': {
-        title: 'Budh Vihar Esports Demo Ready',
+        title: 'PHEONIX ESPORTS Demo Ready',
         message: '₹1,43,380 wallet balance loaded. Solo, Duo & Squad full lobbies are live.',
         timestamp: now - 15 * 60 * 1000,
       },
       'notif-2': {
         title: 'Room ID & Pass Released',
-        message: 'Bermuda Kill To Win #101 & Booyah War Squad #31 room IDs are live in My Battles.',
+        message: 'Bermuda Squad #101 & Kill To Win LIVE #100 room IDs are live in My Battles.',
         imageUrl: MASTER_MATCH_BANNERS[0],
         timestamp: now - 5 * 60 * 1000,
       },
@@ -1539,7 +1623,7 @@ export function createDemoSeedData() {
         tournamentId: 'tourney-ff-ktw-res-solo',
         tournamentName: 'Bermuda Pro Scrims Solo #98',
         reporterUid: DEMO_UID,
-        reporterName: 'KIRA_GG',
+        reporterName: 'ACE|ADARSH',
         accusedUid: 'demo-banned-02',
         accusedName: 'HACKER_ZEX',
         reason: 'Suspected aimbot panel usage',
@@ -1553,7 +1637,7 @@ export function createDemoSeedData() {
     orgs: { demo: orgData },
     organisations: {
       demo: {
-        name: 'BUDH VIHAR ESP',
+        name: 'PHEONIX ESPORTS',
         subClosed: false,
         subExpiry: now + 365 * 86400000,
         masterMaintenance: { enabled: false, title: '', description: '' },
@@ -1623,13 +1707,13 @@ export function createDemoSeedData() {
     },
     lanTeams: {
       'lan-bv-1': {
-        'lan-team-1': { teamName: 'BUDH VIHAR ALPHA', leaderUid: DEMO_UID, leaderName: 'KIRA_GG' },
+        'lan-team-1': { teamName: 'PHEONIX ALPHA', leaderUid: DEMO_UID, leaderName: 'ACE|ADARSH' },
         'lan-team-2': { teamName: 'CREX ESPORTS', leaderUid: 'demo-p02', leaderName: 'RUDRA_FF' },
       },
     },
     lanPoints: {
       'lan-m-1': {
-        'lan-team-1': { teamName: 'BUDH VIHAR ALPHA', rank: 1, kills: 18, totalPoints: 30 },
+        'lan-team-1': { teamName: 'PHEONIX ALPHA', rank: 1, kills: 18, totalPoints: 30 },
         'lan-team-2': { teamName: 'CREX ESPORTS', rank: 2, kills: 14, totalPoints: 24 },
       },
     },
