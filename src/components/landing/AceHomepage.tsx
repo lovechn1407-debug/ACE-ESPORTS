@@ -138,7 +138,7 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
   const prev = () => setActive((i) => (i - 1 + total) % total);
   const next = () => setActive((i) => (i + 1) % total);
 
-  const slideWidth = kind === 'player' ? 230 : adminSlideWidth;
+  const slideWidth = kind === 'player' ? 246 : adminSlideWidth;
   const spacingFactor = kind === 'player' ? 0.52 : 0.22;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -380,14 +380,10 @@ const AceHomepage: React.FC = () => {
         </main>
       ) : (
         <main>
-          {/* Hero — Exact Lossless Kalahari Art, No Corner Notch */}
+          {/* Hero — Full-Bleed Kalahari Artwork with Text Overlay (Previous Style) */}
           <section className="lp-hero">
-            <div className="lp-hero-media">
-              <img src="/images/landing/hero-bg.webp" alt="Free Fire Kalahari match banner" />
-              <div className="lp-hero-fade" aria-hidden="true" />
-            </div>
             <div className="lp-hero-inner">
-              <div className="lp-kicker lp-kicker--gold">
+              <div className="lp-hero-kicker">
                 <i className="bi bi-trophy-fill" /> Multi-Org Tournament Platform
               </div>
               <h1>

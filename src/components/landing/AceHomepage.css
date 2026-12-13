@@ -2,11 +2,11 @@ body.saas-landing-body {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   margin: 0 !important;
-  background-color: #0f172a !important;
+  background-color: #0b1120 !important;
 }
 
 .lp-root {
-  --bg: #0f172a;
+  --bg: #0b1120;
   --surface: #162033;
   --surface-deep: #0b1120;
   --text: #f8fafc;
@@ -17,7 +17,11 @@ body.saas-landing-body {
   --green: #10b981;
 
   min-height: 100vh;
-  background: #0f172a;
+  background-color: #0b1120;
+  background-image:
+    radial-gradient(ellipse 90% 40% at 50% 24%, rgba(56, 189, 248, 0.045) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 45% at 50% 64%, rgba(250, 204, 21, 0.035) 0%, transparent 72%),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 36%, #131d33 72%, #0a0f1c 100%);
   color: var(--body);
   font-family: 'Poppins', system-ui, -apple-system, sans-serif;
   font-size: 15px;
@@ -264,63 +268,78 @@ body.saas-landing-body {
   font-size: 0.86rem;
 }
 
-/* Hero — Unaltered Uploaded Kalahari Image + Clean Bottom Seam Blend + No Notch */
+/* Hero — Previous Full-Bleed Atmospheric Style with Unaltered Kalahari Art */
 .lp-hero {
   position: relative;
   width: 100%;
-  background: #0f172a;
-  overflow: hidden;
-}
-
-.lp-hero-media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1000 / 563;
-  max-height: 540px;
-  overflow: hidden;
-}
-
-.lp-hero-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
-  display: block;
-}
-
-.lp-hero-fade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 45%, #0f172a 100%);
-  pointer-events: none;
+  min-height: 540px;
+  display: flex;
+  align-items: flex-end;
+  background-color: #0b1120;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(11, 17, 32, 0.14) 0%,
+      rgba(11, 17, 32, 0.58) 54%,
+      #0b1120 98%
+    ),
+    linear-gradient(90deg, rgba(11, 17, 32, 0.78) 0%, rgba(11, 17, 32, 0.14) 68%),
+    url('/images/landing/hero-bg.webp');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
 }
 
 .lp-hero-inner {
-  position: relative;
+  width: 100%;
   max-width: 1040px;
-  margin: -92px auto 0;
-  padding: 0 18px 44px;
-  z-index: 2;
+  margin: 0 auto;
+  padding: 96px 18px 50px;
 }
 
-@media (max-width: 640px) {
-  .lp-hero-inner {
-    margin-top: -36px;
-    padding-bottom: 34px;
-  }
+.lp-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+  font-family: 'Chakra Petch', 'Poppins', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.lp-hero h1 {
+  max-width: 15ch;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
 }
 
 .lp-hero-sub {
-  margin: 14px 0 24px;
+  margin: 14px 0 26px;
   max-width: 44ch;
   color: #cbd5e1;
-  font-size: 0.98rem;
+  font-size: 1rem;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .lp-hero-btns {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .lp-hero {
+    min-height: 460px;
+  }
+
+  .lp-hero-inner {
+    padding: 84px 18px 36px;
+  }
 }
 
 /* Carousels */
@@ -355,14 +374,17 @@ body.saas-landing-body {
   cursor: default;
 }
 
-/* Fixed size strictly matching native 460:1024 screenshot ratio (230x512) */
+/* Fixed Phone Frame strictly fitting unaltered 460:1024 screenshot (230x512 inner viewport) */
 .lp-phone-frame {
-  width: 230px;
-  height: 512px;
-  border-radius: 12px;
-  background: #070b14;
-  border: none;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
+  width: 246px;
+  height: 528px;
+  padding: 6px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #1b253b 0%, #060913 55%, #111827 100%);
+  border: 2px solid #334155;
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   overflow: hidden;
 }
 
@@ -376,11 +398,13 @@ body.saas-landing-body {
 /* Laptop frame matching 1024:498 uncropped screenshot ratio */
 .lp-laptop-frame {
   width: min(82vw, 600px);
-  padding: 4px 4px 10px;
-  border-radius: 10px;
-  background: #070b14;
-  border: none;
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.7);
+  padding: 6px 6px 14px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1b253b 0%, #060913 65%);
+  border: 2px solid #334155;
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
 
