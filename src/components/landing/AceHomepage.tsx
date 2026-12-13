@@ -21,17 +21,6 @@ interface SupportSettings {
   email?: string;
 }
 
-const FEATURES = [
-  { title: 'Tournament Hosting', desc: 'Solo, Duo, Squad & LAN brackets.', icon: 'bi-trophy-fill', accent: '#FACC15', glow: 'rgba(250, 204, 21, 0.14)' },
-  { title: 'Auto ID & Password', desc: 'Reveals to joined squads on time.', icon: 'bi-key-fill', accent: '#38BDF8', glow: 'rgba(56, 189, 248, 0.14)' },
-  { title: 'UPI Wallet & Payouts', desc: 'UTR deposits & instant approvals.', icon: 'bi-wallet2', accent: '#34D399', glow: 'rgba(16, 185, 129, 0.14)' },
-  { title: 'Fair Play & Bans', desc: 'Visual banned items & player bans.', icon: 'bi-shield-check', accent: '#F87171', glow: 'rgba(239, 68, 68, 0.14)' },
-  { title: 'Spin & Milestones', desc: 'Lucky Wheel, missions & vouchers.', icon: 'bi-stars', accent: '#C084FC', glow: 'rgba(168, 85, 247, 0.14)' },
-  { title: 'White-Label Brand', desc: 'Your logo, colours, ₹ or Diamond UI.', icon: 'bi-palette-fill', accent: '#FB923C', glow: 'rgba(251, 146, 60, 0.14)' },
-  { title: 'Admin & Staff Panel', desc: 'Role permissions & live analytics.', icon: 'bi-speedometer2', accent: '#60A5FA', glow: 'rgba(96, 165, 250, 0.14)' },
-  { title: 'Mobile PWA Ready', desc: 'Fast native feel on every phone.', icon: 'bi-phone-fill', accent: '#2DD4BF', glow: 'rgba(45, 212, 191, 0.14)' },
-];
-
 const normalizePhoneDigits = (raw?: string) => (raw || '').replace(/[^\d]/g, '');
 
 const getOrgInitials = (name: string) => {
@@ -47,7 +36,6 @@ const AceHomepage: React.FC = () => {
   const [orgSearch, setOrgSearch] = useState('');
   const [support, setSupport] = useState<SupportSettings>({});
 
-  // Enquiry Modal
   const [showEnquireModal, setShowEnquireModal] = useState(false);
   const [enqOrgName, setEnqOrgName] = useState('');
   const [enqContactName, setEnqContactName] = useState('');
@@ -125,12 +113,15 @@ const AceHomepage: React.FC = () => {
                 return {
                   ...orgItem,
                   name: String(s.appName || orgItem.name || orgItem.slug),
-                  logoUrl: typeof s.logoUrl === 'string' && s.logoUrl.trim() ? s.logoUrl.trim() : orgItem.logoUrl,
+                  logoUrl:
+                    typeof s.logoUrl === 'string' && s.logoUrl.trim()
+                      ? s.logoUrl.trim()
+                      : orgItem.logoUrl,
                   accentColor: accent,
                 };
               }
             } catch {
-              // Ignore permission-restricted org settings
+              // Keep base metadata if tenant settings are restricted
             }
             return orgItem;
           })
@@ -185,7 +176,7 @@ const AceHomepage: React.FC = () => {
         createdAt: Date.now(),
       });
     } catch {
-      // Handled via direct WhatsApp / Email fallback
+      // Fallback via direct WhatsApp / Email buttons
     } finally {
       setEnqSubmitting(false);
       setEnqSubmitted(true);
@@ -196,12 +187,14 @@ const AceHomepage: React.FC = () => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const openEnquiry = () => {
+    setEnqSubmitted(false);
+    setShowEnquireModal(true);
+  };
+
   return (
     <div className="ace-page">
-      <div className="ace-bg-orb ace-bg-orb-gold" aria-hidden="true" />
-      <div className="ace-bg-orb ace-bg-orb-cyan" aria-hidden="true" />
-
-      {/* ── Top Bar ── */}
+      {/* Sticky Header */}
       <header className="ace-nav-bar">
         <div className="ace-container ace-nav-inner">
           <div className="ace-brand-link">
@@ -215,17 +208,13 @@ const AceHomepage: React.FC = () => {
           </div>
 
           <div className="ace-nav-cta-wrap">
-            <button type="button" onClick={() => scrollTo('orgs')} className="ace-nav-text-btn">
-              Organisations
+            <button type="button" onClick={() => scrollTo('preview')} className="ace-nav-text-btn">
+              UI Preview
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEnqSubmitted(false);
-                setShowEnquireModal(true);
-              }}
-              className="ace-btn-gold sm"
-            >
+            <button type="button" onClick={() => scrollTo('orgs')} className="ace-nav-text-btn">
+              Orgs
+            </button>
+            <button type="button" onClick={openEnquiry} className="ace-btn-gold sm">
               Enquire
             </button>
           </div>
@@ -233,84 +222,192 @@ const AceHomepage: React.FC = () => {
       </header>
 
       <main>
-        {/* ── Concise Hero ── */}
+        {/* ── Atmospheric Hero + 9:16 Showcase ── */}
         <section className="ace-hero">
-          <div className="ace-container ace-hero-center">
+          <div className="ace-hero-backdrop" aria-hidden="true">
+            <img src="/images/landing/tourney_banner_bermuda.jpg" alt="" />
+            <div className="ace-hero-backdrop-fade" />
+          </div>
+
+          <div className="ace-container ace-hero-content">
             <div className="ace-eyebrow">
               <span className="ace-pulse-dot" />
               WHITE-LABEL ESPORTS SAAS
             </div>
 
             <h1>
-              Your Own <span className="ace-gold-text">Esports Platform.</span>
+              Launch Your Own <span className="ace-gold-text">Esports Arena.</span>
             </h1>
 
             <p className="ace-hero-sub">
-              We build the tournament ecosystem. You brand it, run the matches, and keep every player.
+              Complete tournament app, UPI wallet &amp; admin console built for organisations.
             </p>
 
-            <div className="ace-hero-actions center">
-              <button
-                type="button"
-                onClick={() => {
-                  setEnqSubmitted(false);
-                  setShowEnquireModal(true);
-                }}
-                className="ace-btn-gold lg"
-              >
-                <i className="bi bi-rocket-takeoff-fill" /> Enquire Now
+            <div className="ace-hero-actions">
+              <button type="button" onClick={openEnquiry} className="ace-btn-gold lg">
+                <i className="bi bi-rocket-takeoff-fill" /> Launch Portal
               </button>
-              <button
-                type="button"
-                onClick={() => scrollTo('orgs')}
-                className="ace-btn-outline lg"
-              >
-                Explore Organisations
+              <button type="button" onClick={() => scrollTo('orgs')} className="ace-btn-glass lg">
+                Explore Orgs <i className="bi bi-arrow-down" />
               </button>
             </div>
           </div>
 
-          {/* ── Real 9:16 Non-Interactive Phone Carousel ── */}
           <div className="ace-showcase-band" id="preview">
             <AcePhoneShowcase />
           </div>
         </section>
 
-        {/* ── Features (Enhanced Borderless Ambient Cards) ── */}
+        {/* ── Visual Bento Ecosystem Features ── */}
         <section className="ace-section" id="features">
           <div className="ace-container">
             <div className="ace-section-head center">
-              <span className="ace-tag">ECOSYSTEM MODULES</span>
-              <h2>Everything Built In</h2>
+              <span className="ace-tag">PLATFORM STACK</span>
+              <h2>Built to Scale Organisations</h2>
             </div>
 
-            <div className="ace-features-grid">
-              {FEATURES.map((f) => (
-                <div
-                  key={f.title}
-                  className="ace-feature-card"
-                  style={{
-                    background: `radial-gradient(ellipse 85% 90% at 0% 0%, ${f.glow} 0%, transparent 58%), linear-gradient(170deg, rgba(24, 34, 54, 0.88) 0%, rgba(10, 15, 28, 0.96) 100%)`,
-                  }}
-                >
-                  <div className="ace-feature-icon" style={{ color: f.accent, background: f.glow }}>
-                    <i className={`bi ${f.icon}`} />
-                  </div>
-                  <h3>{f.title}</h3>
-                  <p>{f.desc}</p>
+            <div className="ace-bento-grid">
+              {/* Bento 1: Tournaments & Auto ID/Pass */}
+              <div className="ace-bento-card span-2 gold-glow">
+                <div className="ace-bento-top">
+                  <span className="ace-bento-badge gold">
+                    <i className="bi bi-key-fill" /> Match Ops
+                  </span>
+                  <h3>Automated Lobbies &amp; Room Pass</h3>
                 </div>
-              ))}
+                <div className="ace-micro-ui room">
+                  <div className="micro-row">
+                    <span>ROOM ID</span>
+                    <strong>7849 2015</strong>
+                  </div>
+                  <div className="micro-row">
+                    <span>PASSWORD</span>
+                    <strong>ACE99</strong>
+                  </div>
+                  <div className="micro-bar-wrap">
+                    <small>44 / 48 Squads</small>
+                    <div>
+                      <i style={{ width: '91%' }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bento 2: UPI Wallet */}
+              <div className="ace-bento-card emerald-glow">
+                <div className="ace-bento-top">
+                  <span className="ace-bento-badge emerald">
+                    <i className="bi bi-wallet2" /> Ledger
+                  </span>
+                  <h3>UPI &amp; 3-Wallet Payouts</h3>
+                </div>
+                <div className="ace-micro-ui wallet">
+                  <div className="bal">₹24,850</div>
+                  <div className="pills">
+                    <span>Deposit</span>
+                    <span>Winning</span>
+                    <span>Bonus</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bento 3: White Label & Dual Currency */}
+              <div className="ace-bento-card cyan-glow">
+                <div className="ace-bento-top">
+                  <span className="ace-bento-badge cyan">
+                    <i className="bi bi-palette-fill" /> Brand
+                  </span>
+                  <h3>Dual Currency &amp; Themes</h3>
+                </div>
+                <div className="ace-micro-ui theme">
+                  <span className="curr">₹ INR</span>
+                  <span className="curr">
+                    <img src="/images/diamond.png" alt="" /> Diamond
+                  </span>
+                  <div className="swatches">
+                    <i style={{ background: '#FACC15' }} />
+                    <i style={{ background: '#38BDF8' }} />
+                    <i style={{ background: '#A855F7' }} />
+                    <i style={{ background: '#22C55E' }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bento 4: Fair Play & Banned Items */}
+              <div className="ace-bento-card red-glow">
+                <div className="ace-bento-top">
+                  <span className="ace-bento-badge red">
+                    <i className="bi bi-shield-exclamation" /> Anti-Cheat
+                  </span>
+                  <h3>Visual Item Bans &amp; Rules</h3>
+                </div>
+                <div className="ace-micro-ui bans">
+                  <img src="/images/landing/ban_gun1.png" alt="" />
+                  <img src="/images/landing/ban_vehicle.jpg" alt="" />
+                  <img src="/images/landing/ban_grenade.jpg" alt="" />
+                </div>
+              </div>
+
+              {/* Bento 5: Earning Zone & Vouchers */}
+              <div className="ace-bento-card purple-glow">
+                <div className="ace-bento-top">
+                  <span className="ace-bento-badge purple">
+                    <i className="bi bi-stars" /> Retention
+                  </span>
+                  <h3>Spin, Missions &amp; Vouchers</h3>
+                </div>
+                <div className="ace-micro-ui vouchers">
+                  <img src="/voucher_img/Amazon_icon.png" alt="Amazon" />
+                  <img src="/voucher_img/google-play.png" alt="Google Play" />
+                  <img src="/voucher_img/myntra-logo.webp" alt="Myntra" />
+                </div>
+              </div>
+
+              {/* Bento 6: Admin + Staff Ops */}
+              <div className="ace-bento-card span-2 blue-glow">
+                <div className="ace-bento-top">
+                  <span className="ace-bento-badge blue">
+                    <i className="bi bi-speedometer2" /> Control
+                  </span>
+                  <h3>Admin Console &amp; Staff Permissions</h3>
+                </div>
+                <div className="ace-micro-ui chart">
+                  <svg viewBox="0 0 220 46" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="aceSpark" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.4" />
+                        <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M0,38 L35,30 L70,33 L105,19 L140,22 L180,9 L220,4 L220,46 L0,46 Z"
+                      fill="url(#aceSpark)"
+                    />
+                    <polyline
+                      fill="none"
+                      stroke="#38BDF8"
+                      strokeWidth="2.5"
+                      points="0,38 35,30 70,33 105,19 140,22 180,9 220,4"
+                    />
+                  </svg>
+                  <div className="tags">
+                    <span>UTR Queue</span>
+                    <span>Analytics</span>
+                    <span>Maintenance Mode</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ── Partners & Explore Organisations ── */}
+        {/* ── Live Partner Organisations ── */}
         <section className="ace-section" id="orgs">
           <div className="ace-container">
             <div className="ace-orgs-header">
               <div className="ace-section-head tight">
                 <span className="ace-tag">PARTNER ORGANISATIONS</span>
-                <h2>Explore Live Portals</h2>
+                <h2>Explore Live Arenas</h2>
               </div>
 
               {orgs.length > 3 && (
@@ -320,23 +417,19 @@ const AceHomepage: React.FC = () => {
                     type="text"
                     value={orgSearch}
                     onChange={(e) => setOrgSearch(e.target.value)}
-                    placeholder="Search partner org..."
+                    placeholder="Find organisation..."
                   />
                 </div>
               )}
             </div>
 
             {loadingOrgs ? (
-              <div className="ace-empty-box">Loading partner organisations...</div>
+              <div className="ace-empty-box">Loading organisations...</div>
             ) : filteredOrgs.length === 0 ? (
               <div className="ace-empty-box">
-                No active organisations listed yet.{' '}
-                <button
-                  type="button"
-                  onClick={() => setShowEnquireModal(true)}
-                  className="ace-inline-link"
-                >
-                  Launch yours
+                No active organisations yet.{' '}
+                <button type="button" onClick={openEnquiry} className="ace-inline-link">
+                  Become a partner
                 </button>
               </div>
             ) : (
@@ -377,46 +470,46 @@ const AceHomepage: React.FC = () => {
           </div>
         </section>
 
-        {/* ── Compact SaaS Enquire Banner ── */}
+        {/* ── Enquire Banner ── */}
         <section className="ace-section">
           <div className="ace-container">
             <div className="ace-cta-banner">
-              <div>
-                <span className="ace-tag">LAUNCH YOUR BRAND</span>
-                <h2>Start Your Esports Ecosystem</h2>
+              <div className="ace-cta-bg" aria-hidden="true">
+                <img src="/images/landing/tourney_banner_clash.jpg" alt="" />
               </div>
-              <div className="ace-cta-btns">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEnqSubmitted(false);
-                    setShowEnquireModal(true);
-                  }}
-                  className="ace-btn-gold lg"
-                >
-                  <i className="bi bi-send-fill" /> Enquire Now
-                </button>
-                {whatsappNumber && (
-                  <button
-                    type="button"
-                    onClick={() => openWhatsapp('Hi ACE ESPORTS, I want to enquire about your tournament platform.')}
-                    className="ace-btn-outline lg"
-                  >
-                    <i className="bi bi-whatsapp" /> WhatsApp
+              <div className="ace-cta-inner">
+                <div>
+                  <span className="ace-tag">GO LIVE TODAY</span>
+                  <h2>Ready to Launch Your Organisation?</h2>
+                </div>
+                <div className="ace-cta-btns">
+                  <button type="button" onClick={openEnquiry} className="ace-btn-gold lg">
+                    <i className="bi bi-send-fill" /> Enquire Now
                   </button>
-                )}
+                  {whatsappNumber && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openWhatsapp('Hi ACE ESPORTS, I want to enquire about your SaaS portal.')
+                      }
+                      className="ace-btn-glass lg"
+                    >
+                      <i className="bi bi-whatsapp" /> WhatsApp
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* ── Minimal Footer ── */}
+      {/* ── Footer ── */}
       <footer className="ace-footer">
         <div className="ace-container ace-footer-compact">
           <div>
             <strong>ACE ESPORTS</strong>
-            <span> · B2B SaaS Tournament Ecosystem</span>
+            <span> · B2B Tournament SaaS</span>
           </div>
           <div className="ace-footer-policy-links">
             <Link to="/privacy">Privacy Policy</Link>
@@ -426,7 +519,7 @@ const AceHomepage: React.FC = () => {
         </div>
       </footer>
 
-      {/* ── Enquire Sheet / Modal ── */}
+      {/* ── Enquire Modal ── */}
       {showEnquireModal && (
         <div
           className="ace-modal-backdrop"
@@ -456,14 +549,14 @@ const AceHomepage: React.FC = () => {
                   <i className="bi bi-check-lg" />
                 </div>
                 <h4>Request Submitted</h4>
-                <p>Send directly for instant activation:</p>
+                <p>Connect directly for instant setup:</p>
                 <div className="ace-enq-handoff">
                   <button type="button" onClick={() => openWhatsapp()} className="ace-btn-gold lg full">
                     <i className="bi bi-whatsapp" /> Send on WhatsApp
                   </button>
                   <a
                     href={`mailto:${supportEmail}?subject=${encodeURIComponent(`ACE ESPORTS Enquiry - ${enqOrgName}`)}`}
-                    className="ace-btn-outline full"
+                    className="ace-btn-glass full"
                   >
                     <i className="bi bi-envelope-fill" /> Send Email
                   </a>
@@ -488,7 +581,7 @@ const AceHomepage: React.FC = () => {
                     required
                     value={enqContactName}
                     onChange={(e) => setEnqContactName(e.target.value)}
-                    placeholder="Your full name"
+                    placeholder="Full name"
                   />
                 </label>
                 <label>
@@ -502,12 +595,12 @@ const AceHomepage: React.FC = () => {
                   />
                 </label>
                 <label>
-                  <span>Message</span>
+                  <span>Notes</span>
                   <textarea
                     rows={2}
                     value={enqNotes}
                     onChange={(e) => setEnqNotes(e.target.value)}
-                    placeholder="Custom domain, ₹ or Diamond UI..."
+                    placeholder="Games, custom domain, ₹ or Diamond UI..."
                   />
                 </label>
                 <button type="submit" disabled={enqSubmitting} className="ace-btn-gold lg full">
