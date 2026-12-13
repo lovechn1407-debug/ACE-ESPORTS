@@ -1,371 +1,390 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { get } from 'firebase/database';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Pagination } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+import { db } from '../../firebase';
+import { rawRef } from '../../firebase-database-wrapper';
+import walletChipBg from '../../assets/wallet_chip_bg.png';
+import heroBannerImg from '../../assets/hero.png';
 
-type PreviewTab = 'tournaments' | 'matches' | 'history' | 'profile' | 'rules';
+import 'swiper/css';
+import 'swiper/css/pagination';
 
-const TAB_ITEMS: { id: PreviewTab; label: string; icon: string }[] = [
-  { id: 'tournaments', label: 'Tournaments', icon: 'bi-trophy-fill' },
-  { id: 'matches', label: 'Matches', icon: 'bi-controller' },
-  { id: 'history', label: 'Match History', icon: 'bi-clock-history' },
-  { id: 'profile', label: 'Profile', icon: 'bi-person-badge-fill' },
-  { id: 'rules', label: 'Rules', icon: 'bi-shield-exclamation' },
+interface ShowcaseScreen {
+  id: string;
+  label: string;
+}
+
+const SCREENS: ShowcaseScreen[] = [
+  { id: 'tournaments', label: 'Tournaments' },
+  { id: 'matches', label: 'Matches' },
+  { id: 'history', label: 'Match History' },
+  { id: 'profile', label: 'Profile' },
+  { id: 'rules', label: 'Rules' },
 ];
 
-const BANNED_PREVIEW_ITEMS = [
-  {
-    id: 'vector',
-    name: 'Double Vector',
-    info: 'Dual-wield SMGs disabled in all Solo/Squad clash brackets.',
-    accent: '#FACC15',
-    badgeIcon: 'bi-crosshair',
-  },
-  {
-    id: 'grenade',
-    name: 'Frag Grenade',
-    info: 'Explosives restricted until Zone 3 in custom room matches.',
-    accent: '#F87171',
-    badgeIcon: 'bi-lightning-charge-fill',
-  },
-  {
-    id: 'vehicle',
-    name: 'All Vehicles',
-    info: 'Vehicles locked to enforce pure gunfight rotations.',
-    accent: '#38BDF8',
-    badgeIcon: 'bi-car-front-fill',
-  },
-];
+const FAKE_ORG_LOGO =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FACC15"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs><rect width="64" height="64" fill="#0F172A"/><path d="M32 10L50 48H41L36.5 38H27.5L23 48H14L32 10ZM32 23L29 31H35L32 23Z" fill="url(#g)"/></svg>'
+  );
 
-const HISTORY_PREVIEW = [
-  {
-    id: 'h1',
-    title: 'Bermuda Pro Scrim #48',
-    date: '12 Dec · 08:30 PM',
-    rank: '#1 BOOYAH',
-    isWin: true,
-    kills: 11,
-    earnings: '620.00',
-  },
-  {
-    id: 'h2',
-    title: 'Clash Squad Rush Cup',
-    date: '11 Dec · 06:00 PM',
-    rank: '#2 RUNNER UP',
-    isWin: false,
-    kills: 8,
-    earnings: '240.00',
-  },
-  {
-    id: 'h3',
-    title: 'Midnight Kill To Win',
-    date: '10 Dec · 10:15 PM',
-    rank: '#4 FINISHED',
-    isWin: false,
-    kills: 6,
-    earnings: '120.00',
-  },
+const BANNED_PREVIEW = [
+  { name: 'Double Vector', icon: 'bi-crosshair', color: '#FACC15', hasInfo: true },
+  { name: 'Frag Grenade', icon: 'bi-fire', color: '#F87171', hasInfo: true },
+  { name: 'All Vehicles', icon: 'bi-car-front-fill', color: '#38BDF8', hasInfo: false },
+  { name: 'Smoke Bomb', icon: 'bi-cloud-fog2-fill', color: '#94A3B8', hasInfo: true },
+  { name: 'Flashbang', icon: 'bi-brightness-high-fill', color: '#FDE047', hasInfo: false },
+  { name: 'Landmine', icon: 'bi-bullseye', color: '#FB923C', hasInfo: true },
 ];
 
 const AcePhoneShowcase: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<PreviewTab>('tournaments');
-  const [currencyMode, setCurrencyMode] = useState<'rupee' | 'diamond'>('rupee');
-  const [selectedBannedId, setSelectedBannedId] = useState<string | null>('vector');
-  const [showIdPass, setShowIdPass] = useState<boolean>(true);
+  const swiperRef = useRef<SwiperType | null>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [realBanner, setRealBanner] = useState<string>(heroBannerImg);
+  const [realLogo, setRealLogo] = useState<string>(FAKE_ORG_LOGO);
 
-  const renderCurrency = (value: string | number) => {
-    if (currencyMode === 'rupee') return <>₹{value}</>;
-    return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', lineHeight: 1 }}>
-        <img
-          src="/images/diamond.png"
-          alt=""
-          aria-hidden="true"
-          style={{ width: '0.92em', height: 'auto', display: 'inline-block', flexShrink: 0 }}
-        />
-        {value}
-      </span>
-    );
-  };
+  useEffect(() => {
+    get(rawRef(db, 'masterLibrary'))
+      .then((snap) => {
+        if (!snap.exists() || !snap.val()) return;
+        const val = snap.val();
+        const matchPool = val.matchBanners ? Object.values(val.matchBanners) as any[] : [];
+        const promoPool = val.promotions ? Object.values(val.promotions) as any[] : [];
+        const firstBanner =
+          matchPool.find((x) => x?.url)?.url || promoPool.find((x) => x?.url)?.url;
+        if (firstBanner) setRealBanner(firstBanner);
+      })
+      .catch(() => {});
 
-  const activeBanned = BANNED_PREVIEW_ITEMS.find((b) => b.id === selectedBannedId) || null;
+    get(rawRef(db, 'organisations'))
+      .then(async (snap) => {
+        if (!snap.exists() || !snap.val()) return;
+        const entries = Object.keys(snap.val()).filter((k) => k !== 'supportSettings');
+        for (const slug of entries.slice(0, 4)) {
+          try {
+            const sSnap = await get(rawRef(db, `orgs/${slug}/settings/logoUrl`));
+            if (sSnap.exists() && typeof sSnap.val() === 'string' && sSnap.val().trim()) {
+              setRealLogo(sSnap.val().trim());
+              break;
+            }
+          } catch {
+            // Skip unreadable org
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
-  return (
-    <div className="ace-showcase-wrap">
-      {/* Controls Bar: 5 Interactive Component Tabs + Live Currency Toggle */}
-      <div className="ace-showcase-controls">
-        <div className="ace-preview-tabs" role="tablist" aria-label="App Screen Preview Tabs">
-          {TAB_ITEMS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`ace-preview-tab-btn ${isActive ? 'active' : ''}`}
-              >
-                <i className={`bi ${tab.icon}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="ace-currency-toggle" aria-label="Preview Currency Display">
-          <button
-            type="button"
-            className={currencyMode === 'rupee' ? 'active' : ''}
-            onClick={() => setCurrencyMode('rupee')}
-          >
-            ₹ Rupee UI
-          </button>
-          <button
-            type="button"
-            className={currencyMode === 'diamond' ? 'active' : ''}
-            onClick={() => setCurrencyMode('diamond')}
-          >
-            <img src="/images/diamond.png" alt="" style={{ width: '13px', height: 'auto' }} />
-            Diamond UI
-          </button>
+  const renderRealHeader = (playerName: string, balance: string) => (
+    <div className="app-header ace-shot-header">
+      <div className="header-logo-glow" aria-hidden="true">
+        <img src={realLogo} alt="" />
+      </div>
+      <div className="header-left">
+        <img src={realLogo} alt="" className="header-logo" />
+        <div className="header-title">
+          <span className="header-brand-name">ACE ARENA</span>
+          <span className="header-user-name">{playerName}</span>
         </div>
       </div>
+      <div className="header-right">
+        <span className="notification-icon">
+          <i className="bi bi-bell-fill" />
+          <span className="notification-badge">2</span>
+        </span>
+        <span
+          className="wallet-chip"
+          style={{ backgroundImage: `url(${walletChipBg})` }}
+        >
+          <span className="wallet-chip-amount">₹{balance}</span>
+        </span>
+      </div>
+    </div>
+  );
 
-      {/* Realistic Mobile Phone Mockup Frame */}
-      <div className="ace-phone-stage">
-        <div className="ace-phone-glow" aria-hidden="true" />
-        <div className="ace-phone-frame">
-          {/* Top Speaker / Camera Notch */}
-          <div className="ace-phone-bezel-top">
-            <span className="ace-phone-time">9:41</span>
-            <div className="ace-phone-notch">
-              <span className="ace-phone-speaker" />
-              <span className="ace-phone-cam" />
-            </div>
-            <div className="ace-phone-status-icons">
-              <i className="bi bi-reception-4" />
-              <i className="bi bi-wifi" />
-              <i className="bi bi-battery-full" />
-            </div>
-          </div>
+  const renderRealBottomNav = (activeKey: 'home' | 'leaderboard' | 'profile') => (
+    <div className="bottom-nav ace-shot-bottom-nav">
+      <div className="bottom-nav-glass" />
+      <span className={`nav-item ${activeKey === 'home' ? 'active' : ''}`}>
+        <i className="bi bi-house-door-fill" />
+        <span>Home</span>
+      </span>
+      <span className="nav-item">
+        <i className="bi bi-wallet-fill" />
+        <span>Wallet</span>
+      </span>
+      <span className={`nav-item nav-item-center ${activeKey === 'leaderboard' ? 'active' : ''}`}>
+        <span className="nav-center-orb">
+          <i className="bi bi-trophy-fill" />
+        </span>
+      </span>
+      <span className="nav-item">
+        <i className="bi bi-coin" />
+        <span>Earnings</span>
+      </span>
+      <span className={`nav-item ${activeKey === 'profile' ? 'active' : ''}`}>
+        <i className="bi bi-person-fill" />
+        <span>Profile</span>
+      </span>
+    </div>
+  );
 
-          {/* Live App Header Bar (Matches User Portal Header) */}
-          <div className="ace-mock-header">
-            <div className="ace-mock-brand">
-              <div className="ace-mock-logo-sq">
-                <i className="bi bi-controller" />
+  return (
+    <div className="ace-carousel-section">
+      {/* Screen indicator pills above */}
+      <div className="ace-slide-pills">
+        {SCREENS.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            className={activeIdx === i ? 'active' : ''}
+            onClick={() => swiperRef.current?.slideTo(i)}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Swipeable Left/Right 9:16 Phone Carousel */}
+      <div className="ace-swiper-outer">
+        <Swiper
+          modules={[Pagination]}
+          onSwiper={(sw) => {
+            swiperRef.current = sw;
+          }}
+          onSlideChange={(sw) => setActiveIdx(sw.activeIndex)}
+          slidesPerView="auto"
+          centeredSlides
+          spaceBetween={18}
+          grabCursor
+          pagination={{ clickable: true }}
+          className="ace-phone-swiper"
+        >
+          {/* SLIDE 1: TOURNAMENTS (Exact org UI) */}
+          <SwiperSlide className="ace-phone-slide">
+            <div className="ace-phone-916">
+              <div className="ace-phone-speaker-notch">
+                <span />
               </div>
-              <div className="ace-mock-brand-text">
-                <strong>YOUR ORG ARENA</strong>
-                <span>POWERED BY ACE</span>
-              </div>
-            </div>
-            <div className="ace-mock-header-actions">
-              <span className="ace-mock-bell">
-                <i className="bi bi-bell-fill" />
-                <span className="ace-mock-dot" />
-              </span>
-              <span className="ace-mock-wallet">
-                {renderCurrency('480.00')}
-              </span>
-            </div>
-          </div>
-
-          {/* Phone Screen Body */}
-          <div className="ace-phone-screen">
-            {/* 1. TOURNAMENTS SCREEN */}
-            {activeTab === 'tournaments' && (
-              <div className="ace-mock-pane">
-                <div className="ace-mock-section-bar">
-                  <span>
-                    <i className="bi bi-trophy-fill" style={{ color: '#FACC15' }} /> Free Fire · Squad
-                  </span>
-                  <div className="ace-mock-subpills">
+              <div className="ace-shot-screen" aria-hidden="true">
+                {renderRealHeader('RUDRA_FF', '1,480.00')}
+                <div className="ace-shot-body">
+                  <div className="ace-shot-tabs-row">
                     <span className="active">Upcoming</span>
                     <span>Ongoing</span>
-                    <span>Results</span>
+                    <span>Completed</span>
                   </div>
-                </div>
 
-                {/* Card 1: Real Tournament Card UI */}
-                <div className="ace-mock-tourney-card">
-                  <div className="ace-mock-tourney-banner">
-                    <div className="ace-mock-banner-art">
-                      <span className="ace-mock-map-strip">BERMUDA · FULL MAP</span>
-                      <span className="ace-mock-mode-strip">SQUAD</span>
-                      <span className="ace-mock-time-badge">
-                        <i className="bi bi-clock-fill" /> 24m left
-                      </span>
+                  {/* Tournament Card 1 */}
+                  <div className="tournament-card mb-2">
+                    <div className="tournament-banner-section">
+                      <img src={realBanner} alt="" className="tournament-banner-image" />
+                      <div className="tournament-banner-fade" />
+                      <div className="match-map-strip">BERMUDA</div>
+                      <div className="match-mode-strip">SQUAD</div>
+                    </div>
+                    <div className="tournament-card-content">
+                      <div className="tournament-content-reflection">
+                        <img src={realBanner} alt="" />
+                      </div>
+                      <div className="tournament-card-header">
+                        <h3 className="tournament-card-title m-0">
+                          <i className="bi bi-joystick text-accent" />
+                          <span>Bermuda Pro Scrims #14</span>
+                        </h3>
+                      </div>
+                      <div className="tournament-date-row">
+                        <p className="tournament-card-date">
+                          <i className="bi bi-calendar-event" />
+                          <span>Today, 9:00 PM</span>
+                        </p>
+                        <div className="tournament-card-timer">18m 40s</div>
+                      </div>
+                      <div className="tournament-card-tags mb-2">
+                        <span>Full Map</span>
+                        <span>Anti-Cheat</span>
+                      </div>
+                      <div className="tournament-card-info">
+                        <div className="info-item">
+                          <span>Prize Pool</span>
+                          <strong>
+                            <span className="prize-pool-sweep">₹2,500</span>
+                          </strong>
+                        </div>
+                        <div className="info-item">
+                          <span>Per Kill</span>
+                          <strong>₹35</strong>
+                        </div>
+                        <div className="info-item">
+                          <span>Entry Fee</span>
+                          <strong className="text-info">₹40</strong>
+                        </div>
+                      </div>
+                      <div className="tournament-card-spots">
+                        <div className="d-flex justify-content-between mb-1">
+                          <span>7 Spots Left (41/48)</span>
+                        </div>
+                        <div className="progress">
+                          <div className="progress-bar" style={{ width: '85%' }} />
+                        </div>
+                      </div>
+                      <div className="tournament-card-actions">
+                        <span className="btn-custom btn-custom-secondary btn-sm">Rules</span>
+                        <span className="btn-custom btn-custom-accent btn-sm btn-join">₹40 Join</span>
+                      </div>
                     </div>
                   </div>
-                  <div className="ace-mock-tourney-body">
-                    <div className="ace-mock-tourney-title">ACE Grand Scrims #104</div>
-                    <div className="ace-mock-tourney-date">
-                      <i className="bi bi-calendar-event" /> Today · 09:00 PM IST
-                    </div>
-                    <div className="ace-mock-tags">
-                      <span>Knockout</span>
-                      <span>2x Points</span>
-                      <span>Anti-Cheat</span>
-                    </div>
-                    <div className="ace-mock-info-grid">
-                      <div>
-                        <small>Prize Pool</small>
-                        <strong className="gold">{renderCurrency('1,500')}</strong>
-                      </div>
-                      <div>
-                        <small>Per Kill</small>
-                        <strong>{renderCurrency('25')}</strong>
-                      </div>
-                      <div>
-                        <small>Entry Fee</small>
-                        <strong className="cyan">{renderCurrency('30')}</strong>
-                      </div>
-                    </div>
-                    <div className="ace-mock-spots">
-                      <div className="ace-mock-spots-row">
-                        <span>42 / 48 Joined</span>
-                        <span>6 slots left</span>
-                      </div>
-                      <div className="ace-mock-progress">
-                        <div style={{ width: '87%' }} />
-                      </div>
-                    </div>
-                    <div className="ace-mock-actions">
-                      <button type="button" className="sec" onClick={() => setActiveTab('rules')}>
-                        Rules
-                      </button>
-                      <button type="button" className="acc">
-                        {renderCurrency('30')} Join
-                      </button>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Card 2 Compact */}
-                <div className="ace-mock-tourney-card compact">
-                  <div className="ace-mock-tourney-body">
-                    <div className="ace-mock-compact-top">
-                      <div className="ace-mock-tourney-title">Clash Squad 4v4 Rush</div>
-                      <span className="ace-mock-live-pill">LIVE</span>
-                    </div>
-                    <div className="ace-mock-info-grid">
-                      <div>
-                        <small>Prize Pool</small>
-                        <strong className="gold">{renderCurrency('800')}</strong>
+                  {/* Tournament Card 2 Peek */}
+                  <div className="tournament-card">
+                    <div className="tournament-card-content">
+                      <div className="tournament-card-header">
+                        <h3 className="tournament-card-title m-0">
+                          <i className="bi bi-joystick text-accent" />
+                          <span>Clash Squad 4v4 Rush</span>
+                        </h3>
                       </div>
-                      <div>
-                        <small>Per Kill</small>
-                        <strong>{renderCurrency('15')}</strong>
-                      </div>
-                      <div>
-                        <small>Entry Fee</small>
-                        <strong className="cyan">{renderCurrency('20')}</strong>
+                      <div className="tournament-card-info mb-0">
+                        <div className="info-item">
+                          <span>Prize Pool</span>
+                          <strong>
+                            <span className="prize-pool-sweep">₹1,200</span>
+                          </strong>
+                        </div>
+                        <div className="info-item">
+                          <span>Per Kill</span>
+                          <strong>₹20</strong>
+                        </div>
+                        <div className="info-item">
+                          <span>Entry Fee</span>
+                          <strong className="text-info">₹30</strong>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
+                {renderRealBottomNav('home')}
               </div>
-            )}
+            </div>
+          </SwiperSlide>
 
-            {/* 2. MATCHES SCREEN (My Battles + Room ID/Pass) */}
-            {activeTab === 'matches' && (
-              <div className="ace-mock-pane">
-                <div className="ace-mock-section-bar">
-                  <span>
-                    <i className="bi bi-controller" style={{ color: '#FACC15' }} /> My Battles
-                  </span>
-                  <span className="ace-mock-count-pill">2 ACTIVE</span>
-                </div>
-
-                <div className="ace-mock-ticket-card">
-                  <div className="ace-mock-ticket-top">
-                    <span className="ace-mock-live-pill">LIVE NOW</span>
-                    <span className="ace-mock-joined-pill">
-                      <i className="bi bi-check-circle-fill" /> JOINED
+          {/* SLIDE 2: MATCHES (My Battles + Room ID/Pass + Fake Joined Squad) */}
+          <SwiperSlide className="ace-phone-slide">
+            <div className="ace-phone-916">
+              <div className="ace-phone-speaker-notch">
+                <span />
+              </div>
+              <div className="ace-shot-screen" aria-hidden="true">
+                {renderRealHeader('SHADOW_X9', '2,340.00')}
+                <div className="ace-shot-body">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="section-title m-0" style={{ fontSize: '0.88rem' }}>
+                      <i className="bi bi-controller text-accent me-1" /> My Battles
                     </span>
-                  </div>
-                  <div className="ace-mock-tourney-title">ACE Championship · Match #19</div>
-                  <div className="ace-mock-tourney-date">
-                    <i className="bi bi-geo-alt-fill" /> Purgatory · Squad · Slot #07
+                    <span className="ace-shot-pill">1 ACTIVE</span>
                   </div>
 
-                  <div className="ace-mock-info-grid ticket">
-                    <div>
-                      <small>Pool</small>
-                      <strong className="gold">{renderCurrency('2,500')}</strong>
-                    </div>
-                    <div>
-                      <small>Per Kill</small>
-                      <strong>{renderCurrency('40')}</strong>
-                    </div>
-                    <div>
-                      <small>Entry</small>
-                      <strong className="cyan">{renderCurrency('50')}</strong>
-                    </div>
-                  </div>
-
-                  {/* Enhanced Yellowish-Dark Room ID & Pass Card */}
-                  <div className="ace-mock-idpass-box">
-                    <div className="ace-mock-idpass-head">
-                      <span>
-                        <i className="bi bi-key-fill" /> Room ID &amp; Password
+                  <div className="ticket-match-card w-100 mb-2">
+                    <div className="ticket-banner-section" style={{ height: '74px' }}>
+                      <img src={realBanner} alt="" className="ticket-banner-image" />
+                      <div className="ticket-banner-overlay" />
+                      <div className="match-map-strip">PURGATORY</div>
+                      <div className="match-mode-strip">SQUAD</div>
+                      <span className="ticket-badge-live">LIVE</span>
+                      <span className="ticket-joined-stamp">
+                        <i className="bi bi-check-circle-fill" /> JOINED
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowIdPass((s) => !s)}
-                        className="ace-mock-toggle-eye"
-                      >
-                        {showIdPass ? 'Hide' : 'Reveal'}
-                      </button>
                     </div>
-                    {showIdPass ? (
-                      <div className="ace-mock-idpass-creds">
+                    <div className="ticket-info-section">
+                      <h5 className="ticket-title text-white mb-1">ACE Championship #19</h5>
+                      <div className="ticket-stats-grid mb-2">
                         <div>
-                          <small>ROOM ID</small>
-                          <strong>7849 2015</strong>
+                          <small className="label">Pool</small>
+                          <strong className="value prize-pool-sweep">₹3,000</strong>
                         </div>
                         <div>
-                          <small>PASSWORD</small>
-                          <strong>ACE99</strong>
+                          <small className="label">Per Kill</small>
+                          <strong className="value text-light">₹50</strong>
+                        </div>
+                        <div>
+                          <small className="label">Entry</small>
+                          <strong className="value text-info">₹60</strong>
                         </div>
                       </div>
-                    ) : (
-                      <div className="ace-mock-idpass-hidden">
-                        Credentials unlocked for joined players 15 min before start
+                      <div className="d-flex gap-2">
+                        <span className="btn-custom btn-custom-primary btn-sm flex-grow-1">
+                          <i className="bi bi-key-fill" /> View ID/Pass
+                        </span>
+                        <span className="btn-custom btn-custom-secondary btn-sm">
+                          <i className="bi bi-chat-dots-fill" /> Chat
+                        </span>
                       </div>
-                    )}
+                    </div>
                   </div>
 
-                  <div className="ace-mock-actions">
-                    <button type="button" className="pri">
-                      <i className="bi bi-eye-fill" /> View Players
-                    </button>
-                    <button type="button" className="sec">
-                      <i className="bi bi-chat-dots-fill" /> Match Chat
-                    </button>
+                  {/* Yellowish Dark Room ID / Pass Panel + Joined Squad */}
+                  <div className="ace-shot-idpass">
+                    <div className="ace-shot-idpass-title">
+                      <i className="bi bi-key-fill" /> Room Credentials
+                    </div>
+                    <div className="ace-shot-creds-row">
+                      <div>
+                        <span>ROOM ID</span>
+                        <strong>7849 2015</strong>
+                      </div>
+                      <div>
+                        <span>PASSWORD</span>
+                        <strong>ACE99</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="ace-shot-squad-box">
+                    <div className="ace-shot-squad-head">Joined Players (44/48)</div>
+                    {[
+                      { name: 'APEX_ARJUN', uid: '248910421', slot: 'Slot #01' },
+                      { name: 'SHADOW_X9', uid: '198472310', slot: 'Slot #02' },
+                      { name: 'TOXIC_DEV', uid: '558291044', slot: 'Slot #03' },
+                    ].map((p) => (
+                      <div key={p.uid} className="ace-shot-player-row">
+                        <span className="ign">{p.name}</span>
+                        <span className="meta">
+                          UID {p.uid} · <b>{p.slot}</b>
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
+                {renderRealBottomNav('home')}
               </div>
-            )}
+            </div>
+          </SwiperSlide>
 
-            {/* 3. MATCH HISTORY SCREEN */}
-            {activeTab === 'history' && (
-              <div className="ace-mock-pane">
-                <div className="ace-mock-section-bar">
+          {/* SLIDE 3: MATCH HISTORY (Exact MatchHistoryModal UI) */}
+          <SwiperSlide className="ace-phone-slide">
+            <div className="ace-phone-916">
+              <div className="ace-phone-speaker-notch">
+                <span />
+              </div>
+              <div className="ace-shot-screen" aria-hidden="true">
+                <div className="ace-shot-modal-head">
                   <span>
-                    <i className="bi bi-clock-history" style={{ color: '#FACC15' }} /> Match History
+                    <i className="bi bi-clock-history text-accent me-1" /> Match History
                   </span>
-                  <span className="ace-mock-count-pill">3 MATCHES</span>
+                  <span className="ace-shot-pill">4 PLAYED</span>
                 </div>
 
-                {/* Summary Strip (Matches MatchHistoryModal.tsx) */}
-                <div className="ace-mock-history-summary">
+                {/* Real 3-column summary strip */}
+                <div className="ace-shot-summary-grid">
                   <div>
                     <small>TOTAL EARNED</small>
-                    <strong style={{ color: '#4ADE80' }}>{renderCurrency('980.00')}</strong>
+                    <strong style={{ color: '#4ADE80' }}>₹4,820.00</strong>
                   </div>
                   <div>
                     <small>TOTAL KILLS</small>
-                    <strong style={{ color: '#F87171' }}>25</strong>
+                    <strong style={{ color: '#F87171' }}>94</strong>
                   </div>
                   <div>
                     <small>BEST RANK</small>
@@ -373,193 +392,148 @@ const AcePhoneShowcase: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="ace-mock-history-list">
-                  {HISTORY_PREVIEW.map((item) => (
+                <div className="ace-shot-body pt-2">
+                  {[
+                    { name: 'Bermuda Pro Scrim #11', date: '12 Dec · 08:30 PM', rank: '#1 BOOYAH', win: true, kills: 11, earn: '750.00' },
+                    { name: 'Clash Squad Rush Cup', date: '11 Dec · 06:00 PM', rank: '#2 RUNNER UP', win: false, kills: 8, earn: '320.00' },
+                    { name: 'Purgatory Night Lobby', date: '10 Dec · 10:15 PM', rank: '#1 BOOYAH', win: true, kills: 14, earn: '920.00' },
+                    { name: 'Solo Kill To Win #08', date: '09 Dec · 07:00 PM', rank: '#4 FINISHED', win: false, kills: 6, earn: '180.00' },
+                  ].map((m) => (
                     <div
-                      key={item.id}
-                      className="ace-mock-history-item"
+                      key={m.name}
+                      className="ace-shot-history-card"
                       style={{
-                        backgroundImage: 'url(/images/match_history_item_bg.webp)',
+                        background: 'url(/images/match_history_item_bg.webp) no-repeat center center',
                         backgroundSize: 'cover',
-                        backgroundPosition: 'center',
                       }}
                     >
-                      {item.isWin && <div className="ace-mock-win-line" />}
-                      <div className="ace-mock-history-top">
-                        <div>
-                          <div className="ace-mock-h-title">{item.title}</div>
-                          <div className="ace-mock-h-date">
-                            <i className="bi bi-calendar3" /> {item.date}
-                          </div>
+                      {m.win && <div className="ace-shot-win-line" />}
+                      <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div style={{ minWidth: 0 }}>
+                          <div className="ace-shot-h-name">{m.name}</div>
+                          <div className="ace-shot-h-date">{m.date}</div>
                         </div>
-                        <span className="ace-mock-rank-tag">
-                          <i className={`bi ${item.isWin ? 'bi-trophy-fill' : 'bi-award-fill'}`} />{' '}
-                          {item.rank}
+                        <span className="ace-shot-h-rank">
+                          <i className={`bi ${m.win ? 'bi-trophy-fill' : 'bi-award-fill'}`} /> {m.rank}
                         </span>
                       </div>
-                      <div className="ace-mock-history-bottom">
-                        <span className="kills">
-                          <i className="bi bi-crosshair2" /> {item.kills} kills
-                        </span>
-                        <span className="earned">
-                          <i className="bi bi-coin" /> {renderCurrency(item.earnings)}
-                        </span>
-                        <span className="res-btn">
-                          <i className="bi bi-graph-up" /> Results
+                      <div className="d-flex align-items-center gap-1">
+                        <span className="ace-shot-h-kills">{m.kills} kills</span>
+                        <span className="ace-shot-h-earn">₹{m.earn}</span>
+                        <span className="btn-custom btn-custom-accent btn-sm ms-auto" style={{ padding: '2px 8px', fontSize: '0.6rem' }}>
+                          Results
                         </span>
                       </div>
                     </div>
                   ))}
                 </div>
+                {renderRealBottomNav('leaderboard')}
               </div>
-            )}
+            </div>
+          </SwiperSlide>
 
-            {/* 4. PROFILE SCREEN */}
-            {activeTab === 'profile' && (
-              <div className="ace-mock-pane">
-                {/* FF Style Profile Banner Card */}
-                <div className="ace-mock-profile-card">
-                  <img
-                    src="/images/profile_card_bg.webp"
-                    alt="Profile Banner"
-                    className="ace-mock-profile-bg"
-                  />
-                  <div className="ace-mock-profile-avatar">
-                    <i className="bi bi-person-fill" />
-                    <span className="ace-mock-badge-dot">
-                      <i className="bi bi-patch-check-fill" />
-                    </span>
-                  </div>
-                  <div className="ace-mock-profile-name">SHADOW_X9</div>
-                  <div className="ace-mock-profile-email">player@aceesports.gg</div>
-                  <div className="ace-mock-profile-won">{renderCurrency('4,250.00')}</div>
-                  <div className="ace-mock-profile-counters">
-                    <span>PLAYED: 124</span>
-                    <span>WIN: 38</span>
-                  </div>
-                </div>
-
-                {/* Account Settings Group (Matches Profile.tsx) */}
-                <div className="ace-mock-settings-label">Account Settings</div>
-                <div className="ace-mock-settings-card">
-                  <div className="ace-mock-setting-row">
-                    <span>
-                      <i className="bi bi-stars" style={{ color: '#FACC15' }} /> Earning Zone &amp; Spin
-                    </span>
-                    <i className="bi bi-chevron-right" />
-                  </div>
-                  <div className="ace-mock-setting-row">
-                    <span>
-                      <i className="bi bi-clock-history" style={{ color: '#38BDF8' }} /> Match History
-                    </span>
-                    <i className="bi bi-chevron-right" />
-                  </div>
-                  <div className="ace-mock-setting-row">
-                    <span>
-                      <i className="bi bi-shield-slash-fill" style={{ color: '#F87171' }} /> Banned Players
-                    </span>
-                    <i className="bi bi-chevron-right" />
-                  </div>
-                  <div className="ace-mock-setting-row">
-                    <span>
-                      <i className="bi bi-headset" style={{ color: '#34D399' }} /> Support &amp; Policies
-                    </span>
-                    <i className="bi bi-chevron-right" />
-                  </div>
-                </div>
+          {/* SLIDE 4: PROFILE (Exact org FF Profile Banner Card + Clean List) */}
+          <SwiperSlide className="ace-phone-slide">
+            <div className="ace-phone-916">
+              <div className="ace-phone-speaker-notch">
+                <span />
               </div>
-            )}
+              <div className="ace-shot-screen" aria-hidden="true">
+                {renderRealHeader('KIRA_GG', '6,450.00')}
+                <div className="ace-shot-body">
+                  {/* Real Profile Banner Card */}
+                  <div className="ace-shot-profile-card mb-2">
+                    <img src="/images/profile_card_bg.webp" alt="" className="bg" />
+                    <div className="avatar">
+                      <img src={realLogo} alt="" />
+                      <span className="badge-dot">
+                        <i className="bi bi-patch-check-fill" />
+                      </span>
+                    </div>
+                    <div className="name">KIRA_GG</div>
+                    <div className="email">kira.esports@gmail.com</div>
+                    <div className="won">₹6,450.00</div>
+                    <div className="counters">
+                      <span>PLAYED:148</span>
+                      <span>WIN:42</span>
+                    </div>
+                  </div>
 
-            {/* 5. RULES & BANNED ITEMS SCREEN */}
-            {activeTab === 'rules' && (
-              <div className="ace-mock-pane">
-                <div className="ace-mock-rules-heading">
-                  <i className="bi bi-file-earmark-ruled" style={{ color: '#FACC15' }} /> Rules &amp;
-                  Regulations
-                </div>
-                <div className="ace-mock-rules-box">
-                  1. Hackers / emulators are permanently banned.
-                  {'\n'}2. Teaming up in solo/duo matches forfeits prizes.
-                  {'\n'}3. Upload match result screenshot if disputed.
-                </div>
-
-                <div className="ace-mock-rules-heading banned">
-                  <i className="bi bi-slash-circle-fill" style={{ color: '#EF4444' }} /> Banned Items
-                  (3)
-                </div>
-                <div className="ace-mock-banned-grid">
-                  {BANNED_PREVIEW_ITEMS.map((item) => {
-                    const isInfo = selectedBannedId === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSelectedBannedId(isInfo ? null : item.id)}
-                        className={`ace-mock-banned-card ${isInfo ? 'selected' : ''}`}
-                      >
-                        <span className="ace-mock-info-btn">
-                          <i className="bi bi-info-lg" />
+                  <div className="profile-clean-section-title" style={{ fontSize: '0.78rem', margin: '8px 2px 6px' }}>
+                    Account Settings
+                  </div>
+                  <div className="profile-clean-card mb-2">
+                    {[
+                      { icon: 'bi-stars', color: '#FACC15', label: 'Earning Zone & Spin' },
+                      { icon: 'bi-clock-history', color: '#38BDF8', label: 'Match History' },
+                      { icon: 'bi-shield-slash-fill', color: '#F87171', label: 'Banned Players' },
+                      { icon: 'bi-people-fill', color: '#34D399', label: 'My Referrals' },
+                      { icon: 'bi-headset', color: '#C084FC', label: 'Support & Policies' },
+                    ].map((row) => (
+                      <div key={row.label} className="profile-clean-row" style={{ padding: '9px 11px' }}>
+                        <span className="d-flex align-items-center gap-2" style={{ fontSize: '0.72rem', color: '#E2E8F0', fontWeight: 600 }}>
+                          <i className={`bi ${row.icon}`} style={{ color: row.color }} />
+                          {row.label}
                         </span>
-                        <div className="ace-mock-banned-art" style={{ color: item.accent }}>
-                          <i className={`bi ${item.badgeIcon}`} />
-                        </div>
-                        <span className="ace-mock-banned-name">{item.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {activeBanned && (
-                  <div className="ace-mock-banned-tooltip">
-                    <strong>{activeBanned.name}:</strong> {activeBanned.info}
+                        <i className="bi bi-chevron-right text-secondary" style={{ fontSize: '0.68rem' }} />
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
+                {renderRealBottomNav('profile')}
               </div>
-            )}
-          </div>
+            </div>
+          </SwiperSlide>
 
-          {/* Floating Bottom Nav Bar (Matches BottomNav.tsx) */}
-          <div className="ace-mock-bottom-nav">
-            <button
-              type="button"
-              className={activeTab === 'matches' ? 'active' : ''}
-              onClick={() => setActiveTab('matches')}
-            >
-              <i className="bi bi-house-door-fill" />
-              <span>Matches</span>
-            </button>
-            <button
-              type="button"
-              className={activeTab === 'history' ? 'active' : ''}
-              onClick={() => setActiveTab('history')}
-            >
-              <i className="bi bi-clock-history" />
-              <span>History</span>
-            </button>
-            <button
-              type="button"
-              className={`center ${activeTab === 'tournaments' ? 'active' : ''}`}
-              onClick={() => setActiveTab('tournaments')}
-            >
-              <i className="bi bi-trophy-fill" />
-            </button>
-            <button
-              type="button"
-              className={activeTab === 'rules' ? 'active' : ''}
-              onClick={() => setActiveTab('rules')}
-            >
-              <i className="bi bi-shield-fill-exclamation" />
-              <span>Rules</span>
-            </button>
-            <button
-              type="button"
-              className={activeTab === 'profile' ? 'active' : ''}
-              onClick={() => setActiveTab('profile')}
-            >
-              <i className="bi bi-person-fill" />
-              <span>Profile</span>
-            </button>
-          </div>
-        </div>
+          {/* SLIDE 5: RULES & BANNED ITEMS (Exact Tournaments Factsheet Rules + 3xN Grid) */}
+          <SwiperSlide className="ace-phone-slide">
+            <div className="ace-phone-916">
+              <div className="ace-phone-speaker-notch">
+                <span />
+              </div>
+              <div className="ace-shot-screen" aria-hidden="true">
+                <div className="ace-shot-factsheet-hero">
+                  <img src={realBanner} alt="" />
+                  <div className="fade-overlay" />
+                  <div className="caption">
+                    <small>MATCH FACTSHEET</small>
+                    <strong>Bermuda Pro Scrims #14</strong>
+                  </div>
+                </div>
+
+                <div className="ace-shot-body pt-2">
+                  <div className="ace-shot-rule-title">
+                    <i className="bi bi-file-earmark-ruled text-accent" /> Rules &amp; Regulations
+                  </div>
+                  <div className="ace-shot-rule-box">
+                    1. Hackers / emulators are permanently banned.{'\n'}
+                    2. Team-up leads to disqualification without refund.{'\n'}
+                    3. Take screenshot of final match result.
+                  </div>
+
+                  <div className="ace-shot-rule-title red">
+                    <i className="bi bi-slash-circle-fill" /> Banned Items (6)
+                  </div>
+                  <div className="ace-shot-banned-grid">
+                    {BANNED_PREVIEW.map((item) => (
+                      <div key={item.name} className="ace-shot-banned-item">
+                        {item.hasInfo && (
+                          <span className="info-dot">
+                            <i className="bi bi-info-lg" />
+                          </span>
+                        )}
+                        <div className="art" style={{ color: item.color }}>
+                          <i className={`bi ${item.icon}`} />
+                        </div>
+                        <span className="label">{item.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </SwiperSlide>
+        </Swiper>
       </div>
     </div>
   );
