@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { updateProfile } from 'firebase/auth';
 import { ref, get, update } from 'firebase/database';
+import { isDemoMode } from '../../firebase-database-wrapper';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -136,7 +137,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     setAvatarSaving(true);
     try {
       await update(ref(db, `users/${currentUser.uid}`), { photoURL: selectedAvatar });
-      await updateProfile(currentUser, { photoURL: selectedAvatar });
+      if (!isDemoMode()) {
+        await updateProfile(currentUser, { photoURL: selectedAvatar });
+      }
       avatarPickerModal.close();
       setSelectedAvatar(null);
     } catch (err: any) { alert('Failed: ' + err.message); }
@@ -176,7 +179,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     try {
       const url = await uploadImageOptimized(file, { maxDimension: 512 });
       await update(ref(db, `users/${currentUser.uid}`), { photoURL: url });
-      await updateProfile(currentUser, { photoURL: url });
+      if (!isDemoMode()) {
+        await updateProfile(currentUser, { photoURL: url });
+      }
       alert('Avatar updated!');
     } catch (err: any) { alert('Error: ' + err.message); }
     finally { setAvatarLoading(false); if (avatarFileRef.current) avatarFileRef.current.value = ''; }
@@ -207,7 +212,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
     if (!newName.trim() || !currentUser) return;
     setNameLoading(true); setNameError('');
     try {
-      await updateProfile(currentUser, { displayName: newName.trim() });
+      if (!isDemoMode()) {
+        await updateProfile(currentUser, { displayName: newName.trim() });
+      }
       await update(ref(db, `users/${currentUser.uid}`), { displayName: newName.trim() });
       editNameModal.close();
       alert('Name updated!');

@@ -14,6 +14,7 @@ function buildScopedKey(key: string): string {
 }
 
 export function getCachedRtdb<T>(key: string, maxAgeMs = 15 * 60 * 1000): T | null {
+  if (getCurrentOrg() === 'demo') return null;
   const scopedKey = buildScopedKey(key);
   const now = Date.now();
 
@@ -40,6 +41,7 @@ export function getCachedRtdb<T>(key: string, maxAgeMs = 15 * 60 * 1000): T | nu
 }
 
 export function setCachedRtdb<T>(key: string, data: T): void {
+  if (getCurrentOrg() === 'demo') return;
   const scopedKey = buildScopedKey(key);
   const envelope: CacheEnvelope<T> = { ts: Date.now(), data };
   memoryStore.set(scopedKey, envelope);

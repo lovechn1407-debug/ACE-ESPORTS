@@ -214,6 +214,13 @@ const AceHomepage: React.FC = () => {
             <button type="button" onClick={() => scrollTo('orgs')} className="ace-nav-text-btn">
               Orgs
             </button>
+            <a
+              href="/demo"
+              className="ace-nav-text-btn"
+              style={{ textDecoration: 'none', color: '#FACC15', fontWeight: 700 }}
+            >
+              Demo
+            </a>
             <button type="button" onClick={openEnquiry} className="ace-btn-gold sm">
               Enquire
             </button>
@@ -247,6 +254,13 @@ const AceHomepage: React.FC = () => {
               <button type="button" onClick={openEnquiry} className="ace-btn-gold lg">
                 <i className="bi bi-rocket-takeoff-fill" /> Launch Portal
               </button>
+              <a
+                href="/demo"
+                className="ace-btn-glass lg"
+                style={{ textDecoration: 'none' }}
+              >
+                <i className="bi bi-play-circle-fill" /> Try Live Demo
+              </a>
               <button type="button" onClick={() => scrollTo('orgs')} className="ace-btn-glass lg">
                 Explore Orgs <i className="bi bi-arrow-down" />
               </button>
@@ -486,6 +500,13 @@ const AceHomepage: React.FC = () => {
                   <button type="button" onClick={openEnquiry} className="ace-btn-gold lg">
                     <i className="bi bi-send-fill" /> Enquire Now
                   </button>
+                  <a
+                    href="/demo"
+                    className="ace-btn-glass lg"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <i className="bi bi-play-circle-fill" /> Try Live Demo
+                  </a>
                   {whatsappNumber && (
                     <button
                       type="button"

@@ -10,6 +10,8 @@ import { invalidateBackStep, popBackStep, pushBackStep } from './utils/navigatio
 import MasterPanel from './components/admin/MasterPanel';
 import AceHomepage from './components/landing/AceHomepage';
 import AceLegalPage from './components/landing/AceLegalPage';
+import DemoDebugPanel from './components/demo/DemoDebugPanel';
+import { isDemoMode, resetDemoDatabase } from './firebase-database-wrapper';
 
 // Common Components
 import Loader from './components/common/Loader';
@@ -45,7 +47,8 @@ const Marquee = 'marquee' as any;
 
 // App Layout for Players
 const PlayerApp: React.FC = () => {
-  const { org } = useParams<{ org: string }>();
+  const { org: routeOrg } = useParams<{ org: string }>();
+  const org = routeOrg || (isDemoMode() ? 'demo' : undefined);
   const { currentUser, loading, isAdmin, userProfile, emailVerified, signupVerificationUid } = useAuth();
   const { settings, loading: settingsLoading } = useSettings();
   const [masterMaintenance, setMasterMaintenance] = useState<{
@@ -796,7 +799,12 @@ const PlayerApp: React.FC = () => {
                 cancelLabel: 'Cancel',
               });
               if (confirmed) {
-                auth.signOut();
+                if (isDemoMode()) {
+                  resetDemoDatabase();
+                  window.location.href = '/';
+                } else {
+                  auth.signOut();
+                }
               }
             }}
             onNavigateToView={(view) =>
@@ -1246,7 +1254,8 @@ const AdminApp: React.FC = () => {
   const { currentUser, isAdmin, loading } = useAuth();
   const loggedInStaffStr = sessionStorage.getItem('loggedInStaff');
   const loggedInStaff = loggedInStaffStr ? JSON.parse(loggedInStaffStr) : null;
-  const { org } = useParams<{ org: string }>();
+  const { org: routeOrg } = useParams<{ org: string }>();
+  const org = routeOrg || (isDemoMode() ? 'demo' : undefined);
   const [isVerifiedStaff, setIsVerifiedStaff] = useState<boolean | null>(null);
   const [staffVerifyLoading, setStaffVerifyLoading] = useState(false);
 
@@ -1313,7 +1322,8 @@ interface TenantGuardProps {
 }
 
 const TenantGuard: React.FC<TenantGuardProps> = ({ children, isAdminView }) => {
-  const { org } = useParams<{ org: string }>();
+  const { org: routeOrg } = useParams<{ org: string }>();
+  const org = routeOrg || (isDemoMode() ? 'demo' : undefined);
   const [orgDetails, setOrgDetails] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [supportSettings, setSupportSettings] = useState<any>(null);
@@ -1658,6 +1668,17 @@ function App() {
 
         {/* Master Console Route */}
         <Route path="/master" element={<MasterPanel />} />
+
+        {/* Interactive No-Login Demo Sandbox Route */}
+        <Route
+          path="/demo"
+          element={
+            <>
+              <TenantGuard><PlayerApp /></TenantGuard>
+              <DemoDebugPanel />
+            </>
+          }
+        />
 
         {/* Admin Console Route */}
         <Route path="/:org/admin" element={<TenantGuard isAdminView><AdminApp /></TenantGuard>} />

@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { ref, onValue, get, set, update } from 'firebase/database';
+import { isDemoMode } from '../firebase-database-wrapper';
+import { DEMO_AUTH_USER } from '../demo/demoSeedData';
 import { auth, db } from '../firebase';
 
 export interface UserProfile {
@@ -103,6 +105,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const refreshUser = async (): Promise<boolean> => {
+    if (isDemoMode()) {
+      setEmailVerified(true);
+      return true;
+    }
     if (!auth.currentUser) {
       setEmailVerified(false);
       return false;
@@ -123,6 +129,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    if (isDemoMode()) {
+      const demoUser = DEMO_AUTH_USER as unknown as User;
+      setCurrentUser(demoUser);
+      setEmailVerified(true);
+      setSignupVerificationUid(null);
+      setIsAdmin(false);
+
+      const unsubDemoProfile = onValue(ref(db, `users/${DEMO_AUTH_USER.uid}`), (snapshot) => {
+        if (snapshot.exists()) {
+          setUserProfile({
+            uid: DEMO_AUTH_USER.uid,
+            ...snapshot.val(),
+          } as UserProfile);
+        } else {
+          setUserProfile(null);
+        }
+        setLoading(false);
+      });
+
+      return () => {
+        unsubDemoProfile();
+      };
+    }
+
     let unsubscribeProfile: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
