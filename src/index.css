@@ -627,6 +627,7 @@ body.header-style-gradient .app-header {
   align-items: center;
   gap: clamp(4px, 1.2vw, 6px);
   font-size: clamp(0.88rem, 3.4vw, 1.02rem);
+  line-height: 1;
   letter-spacing: 0.2px;
 }
 
@@ -2119,8 +2120,13 @@ button.profile-clean-row:active {
 }
 
 .podium-earnings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   font-size: 0.8rem;
   font-weight: 700;
+  line-height: 1.1;
   color: var(--accent-color);
   margin-top: 2px;
 }
@@ -3144,21 +3150,36 @@ button.profile-clean-row:active {
 /* ── Inline diamond currency glyph ── */
 .diamond-icon {
   display: inline-block;
+  height: auto;
   object-fit: contain;
   flex-shrink: 0;
-  vertical-align: -0.125em;
-  margin-right: 0.26em;
+  vertical-align: -0.055em;
+  margin-right: 0.22em;
 }
 
-/* Flex containers already space their children, so suppress the inline margin there */
-.info-item strong .diamond-icon,
-.ticket-stats-grid .value .diamond-icon,
-.btn-custom .diamond-icon,
-.wa-callout-chip .diamond-icon,
+.currency-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  line-height: 1;
+}
+
+/* Flex containers already space their children via gap; optically center diamond against numeral cap-height */
+.info-item strong > .diamond-icon,
+.ticket-stats-grid .value > .diamond-icon,
+.btn-custom > .diamond-icon,
+.podium-earnings > .diamond-icon,
 .total-balance-figure .diamond-icon,
-.breakdown-value-diamond .diamond-icon,
-.app-header .wallet-chip .diamond-icon {
+.breakdown-value-diamond > .diamond-icon,
+.app-header .wallet-chip .diamond-icon,
+.currency-inline > .diamond-icon {
   margin-right: 0;
+  vertical-align: middle;
+  transform: translateY(-0.055em);
+}
+
+.info-item .prize-pool-sweep .diamond-icon {
+  margin-right: 4px;
 }
 
 .total-balance-display {
@@ -3198,6 +3219,7 @@ button.profile-clean-row:active {
   width: clamp(30px, 9vw, 38px);
   height: auto;
   object-fit: contain;
+  transform: translateY(-0.08em);
   filter: drop-shadow(0 2px 8px rgba(56, 198, 255, 0.45));
 }
 
@@ -3294,6 +3316,7 @@ button.profile-clean-row:active {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  line-height: 1;
 }
 
 .breakdown-diamond-icon {

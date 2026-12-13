@@ -495,6 +495,9 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               left: '37%',
               top: '56%',
               zIndex: 5,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
               fontWeight: 800,
               fontSize: 'clamp(0.85rem, 3.4vw, 1.15rem)',
               color: '#FFB300',
@@ -506,7 +509,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               borderRadius: '0px'
             }}
           >
-            <DiamondIcon />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
+            <DiamondIcon size="0.82em" style={{ marginRight: 0 }} />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}
           </div>
 
           {/* PLAYED:{N} & WIN:{N} */}
@@ -622,7 +625,7 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               <span>Matches Won</span>
             </div>
             <div className="stat-item">
-              <strong><DiamondIcon />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}</strong>
+              <strong className="currency-inline"><DiamondIcon />{userProfile?.totalEarnings != null ? userProfile.totalEarnings.toFixed(2) : '0.00'}</strong>
               <span>Total Earnings</span>
             </div>
           </div>

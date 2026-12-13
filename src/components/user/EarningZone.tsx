@@ -1087,9 +1087,9 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                     />
                                   )}
                                   <span
+                                    className="currency-inline"
                                     style={{
                                       fontSize: '0.66rem',
-                                      lineHeight: 1,
                                       fontWeight: 800,
                                       color: '#FDE047',
                                       textShadow: '0 1px 3px rgba(0, 0, 0, 0.95)',
@@ -1305,7 +1305,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                               >
                                 {limitFinished
                                   ? 'Limit Over'
-                                  : <>Spin <DiamondIcon />{config.spinCoinCost}</>}
+                                  : <><span>Spin</span><span className="currency-inline"><DiamondIcon />{config.spinCoinCost}</span></>}
                               </span>
                             </button>
                           </div>
@@ -1439,7 +1439,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                 <div style={{ fontSize: '0.68rem', color: '#94A3B8', marginTop: '2px' }}>
                                   Reward:{' '}
                                   <span style={{ color: '#34D399', fontWeight: 700 }}>
-                                    <DiamondIcon />{m.rewardAmount} {m.rewardType.toUpperCase()}
+                                    <span className="currency-inline"><DiamondIcon />{m.rewardAmount}</span> {m.rewardType.toUpperCase()}
                                   </span>
                                 </div>
                               </div>
@@ -1780,7 +1780,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                     <div style={{ marginTop: '8px' }}>
                                       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isReached ? '#F8FAFC' : '#64748B' }}>
                                         {track.key === 'withdraw' || track.key === 'deposit'
-                                          ? <><DiamondIcon />{amt}</>
+                                          ? <span className="currency-inline"><DiamondIcon />{amt}</span>
                                           : `${amt} ${track.key === 'wins' ? 'Wins' : 'Matches'}`}
                                       </div>
                                       <div
@@ -2020,6 +2020,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                                 style={{
                                   fontSize: '1.65rem',
                                   fontWeight: 900,
+                                  lineHeight: 1.15,
                                   background: `linear-gradient(135deg, ${b.accent} 0%, #FFFFFF 100%)`,
                                   WebkitBackgroundClip: 'text',
                                   WebkitTextFillColor: 'transparent',
@@ -2392,7 +2393,7 @@ const EarningZone: React.FC<EarningZoneProps> = ({ onBack: _onBack }) => {
                       wordBreak: 'break-word',
                     }}
                   >
-                    {wonSector.type === 'coin' ? <><DiamondIcon />{wonSector.value} Coins</> : wonSector.label}
+                    {wonSector.type === 'coin' ? <><span className="currency-inline"><DiamondIcon />{wonSector.value}</span> Coins</> : wonSector.label}
                   </div>
                   {wonSector.type !== 'coin' && (
                     <div

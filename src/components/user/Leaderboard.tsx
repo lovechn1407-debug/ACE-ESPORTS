@@ -278,7 +278,7 @@ const Leaderboard: React.FC = () => {
                       <div className="leaderboard-name marquee-hover" style={{ color: '#FACC15', fontWeight: 600, fontSize: '0.78rem' }}>
                         <span>{user.displayName}</span>
                       </div>
-                      <div style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '0.92rem', opacity: 0.98 }}>
+                      <div className="currency-inline" style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '0.92rem', opacity: 0.98 }}>
                         <DiamondIcon />{user.leaderboardDisplayEarnings.toLocaleString('en-IN')}
                       </div>
                     </div>

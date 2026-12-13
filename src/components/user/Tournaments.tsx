@@ -886,12 +886,12 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               {isBlocked ? (
                                 <>
                                   <i className="bi bi-lock-fill me-1"></i>
-                                  <><DiamondIcon />{t.entryFee} Join</>
+                                  <span className="currency-inline"><DiamondIcon />{t.entryFee}</span> Join
                                 </>
                               ) : isFull ? (
                                 'Match Full'
                               ) : (
-                                <><DiamondIcon />{t.entryFee} Join</>
+                                <><span className="currency-inline"><DiamondIcon />{t.entryFee}</span> Join</>
                               )}
                             </button>
                           ) : (
@@ -1060,7 +1060,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <i className="bi bi-ticket-perforated" style={{ color: '#FACC15', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}></i>
                     <div style={{ fontSize: '0.62rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 600 }}>Entry Fee</div>
                     <strong style={{ fontSize: '0.78rem', color: '#FDE68A', display: 'block', marginTop: '2px' }}>
-                      {selectedTourney.entryFee > 0 ? <><DiamondIcon />{selectedTourney.entryFee}</> : 'Free'}
+                      {selectedTourney.entryFee > 0 ? <span className="currency-inline"><DiamondIcon />{selectedTourney.entryFee}</span> : 'Free'}
                     </strong>
                   </div>
                 </div>
@@ -1078,7 +1078,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <i className="bi bi-crosshair" style={{ color: '#F87171', fontSize: '1.2rem' }}></i>
                     <div>
                       <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block' }}>Per Kill Reward</span>
-                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F87171', lineHeight: '1.2', display: 'block' }}><DiamondIcon />{selectedTourney.perKillPrize}</strong>
+                      <strong className="currency-inline" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#F87171' }}><DiamondIcon />{selectedTourney.perKillPrize}</strong>
                     </div>
                   </div>
                   <div style={{
@@ -1089,7 +1089,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                     <i className="bi bi-wallet2" style={{ color: '#4ADE80', fontSize: '1.2rem' }}></i>
                     <div>
                       <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block' }}>Total Prize Pool</span>
-                      <strong style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4ADE80', lineHeight: '1.2', display: 'block' }}><DiamondIcon />{selectedTourney.prizePool}</strong>
+                      <strong className="currency-inline" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#4ADE80' }}><DiamondIcon />{selectedTourney.prizePool}</strong>
                     </div>
                   </div>
                 </div>
@@ -1156,7 +1156,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 Rank {rankStr}
                               </span>
                             </div>
-                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: (parsedNum === 1 || isRange) ? '#FACC15' : '#E2E8F0' }}><DiamondIcon />{Number(prize).toFixed(0)}</span>
+                            <span className="currency-inline" style={{ fontSize: '0.82rem', fontWeight: 700, color: (parsedNum === 1 || isRange) ? '#FACC15' : '#E2E8F0' }}><DiamondIcon />{Number(prize).toFixed(0)}</span>
                           </div>
                         );
                       });
@@ -2415,7 +2415,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                         <span style={{ fontSize: '0.62rem', color: '#94A3B8', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                           Your Balance
                         </span>
-                        <strong style={{ fontSize: '0.94rem', color: '#F8FAFC', fontVariantNumeric: 'tabular-nums' }}>
+                        <strong className="currency-inline" style={{ fontSize: '0.94rem', color: '#F8FAFC', fontVariantNumeric: 'tabular-nums' }}>
                           <DiamondIcon />{userProfile?.balance?.toFixed(2) || '0.00'}
                         </strong>
                       </div>
@@ -2433,11 +2433,11 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           Entry Fee
                         </span>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                          <strong style={{ fontSize: '1.02rem', color: '#FACC15', fontVariantNumeric: 'tabular-nums' }}>
+                          <strong className="currency-inline" style={{ fontSize: '1.02rem', color: '#FACC15', fontVariantNumeric: 'tabular-nums' }}>
                             <DiamondIcon />{finalFee.toFixed(0)}
                           </strong>
                           {appliedCoupon && finalFee < baseFee && (
-                            <span style={{ fontSize: '0.7rem', color: '#64748B', textDecoration: 'line-through' }}>
+                            <span className="currency-inline" style={{ fontSize: '0.7rem', color: '#64748B', textDecoration: 'line-through' }}>
                               <DiamondIcon />{baseFee.toFixed(0)}
                             </span>
                           )}
@@ -2452,7 +2452,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                           background: 'rgba(16, 185, 129, 0.16)',
                           color: '#34D399',
                         }}>
-                          Saved <DiamondIcon />{appliedCoupon.discount}
+                          Saved <span className="currency-inline"><DiamondIcon />{appliedCoupon.discount}</span>
                         </span>
                       )}
                     </div>

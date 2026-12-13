@@ -14,7 +14,7 @@ interface DiamondIconProps {
  * In rupee mode this renders the plain ₹ character so it inherits the exact
  * font, size, weight and colour of the amount it sits next to.
  */
-const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '1em', className, style }) => {
+const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '0.96em', className, style }) => {
   const { settings } = useSettings();
 
   if (settings?.currencySymbol === 'rupee') {
@@ -28,7 +28,7 @@ const DiamondIcon: React.FC<DiamondIconProps> = ({ size = '1em', className, styl
       aria-hidden="true"
       draggable={false}
       className={className ? `diamond-icon ${className}` : 'diamond-icon'}
-      style={{ ...(size ? { width: size, height: size } : null), ...style }}
+      style={{ ...(size ? { width: size, height: 'auto' } : null), ...style }}
     />
   );
 };
