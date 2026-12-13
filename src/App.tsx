@@ -8,6 +8,8 @@ import { syncPortalStylesheets } from './utils/stylesheetManager';
 import { isBanActive, isTemporaryBanActive, formatBanCountdown } from './utils/banStatus';
 import { invalidateBackStep, popBackStep, pushBackStep } from './utils/navigationHistory';
 import MasterPanel from './components/admin/MasterPanel';
+import AceHomepage from './components/landing/AceHomepage';
+import AceLegalPage from './components/landing/AceLegalPage';
 
 // Common Components
 import Loader from './components/common/Loader';
@@ -1646,6 +1648,14 @@ function App() {
   return (
     <Router>
       <Routes>
+        {/* ACE ESPORTS SaaS Homepage & Legal Routes */}
+        <Route path="/" element={<AceHomepage />} />
+        <Route path="/privacy" element={<AceLegalPage doc="privacy" />} />
+        <Route path="/privacy-policy" element={<AceLegalPage doc="privacy" />} />
+        <Route path="/refund-policy" element={<AceLegalPage doc="refund" />} />
+        <Route path="/terms" element={<AceLegalPage doc="terms" />} />
+        <Route path="/terms-and-conditions" element={<AceLegalPage doc="terms" />} />
+
         {/* Master Console Route */}
         <Route path="/master" element={<MasterPanel />} />
 
@@ -1656,7 +1666,7 @@ function App() {
         <Route path="/:org" element={<TenantGuard><PlayerApp /></TenantGuard>} />
 
         {/* Catch-all redirect */}
-        <Route path="*" element={<Navigate to="/master" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );

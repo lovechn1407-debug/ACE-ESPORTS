@@ -7,7 +7,18 @@ export function getCurrentOrg(): string | null {
   const segments = path.split('/').filter(Boolean);
   if (segments.length === 0) return null;
   const firstSegment = segments[0];
-  if (firstSegment === 'master' || firstSegment === 'index.html' || firstSegment === 'admin') return null;
+  if (
+    firstSegment === 'master' ||
+    firstSegment === 'index.html' ||
+    firstSegment === 'admin' ||
+    firstSegment === 'privacy' ||
+    firstSegment === 'privacy-policy' ||
+    firstSegment === 'refund-policy' ||
+    firstSegment === 'terms' ||
+    firstSegment === 'terms-and-conditions'
+  ) {
+    return null;
+  }
   return firstSegment;
 }
 
