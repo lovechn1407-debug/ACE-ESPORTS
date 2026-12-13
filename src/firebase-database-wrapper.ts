@@ -190,20 +190,28 @@ function makeSnapshot(refObj: DemoRef): any {
   const exists = filtered !== undefined && filtered !== null;
   const value = exists ? cloneVal(filtered) : null;
 
+  const size =
+    exists && value && typeof value === 'object' ? Object.keys(value).length : 0;
+
   return {
     key: refObj.key,
     ref: refObj,
+    size,
     exists: () => exists,
     val: () => value,
     forEach: (cb: (childSnap: any) => boolean | void) => {
       if (!value || typeof value !== 'object') return false;
       for (const [k, childVal] of Object.entries(value)) {
         const childRef = makeDemoRef(refObj.path ? `${refObj.path}/${k}` : k);
+        const clonedChild = cloneVal(childVal);
+        const childSize =
+          clonedChild && typeof clonedChild === 'object' ? Object.keys(clonedChild).length : 0;
         const childSnap = {
           key: k,
           ref: childRef,
+          size: childSize,
           exists: () => childVal !== undefined && childVal !== null,
-          val: () => cloneVal(childVal),
+          val: () => clonedChild,
           forEach: () => false,
         };
         if (cb(childSnap) === true) return true;
