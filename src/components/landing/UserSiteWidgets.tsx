@@ -17,7 +17,7 @@ const BANNED_ITEMS_DEMO = [
     id: 'vector',
     name: 'Double Vector',
     imageUrl: 'https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/907102935.png',
-    description: 'All types of Double Vector are prohibited in this lobby.',
+    description: 'All types of Double Vector',
   },
 ];
 
@@ -29,92 +29,100 @@ const AVATAR_SAMPLES = [
   'https://i.ibb.co/99ZYdVmn/Icon-face-VN-CW.png',
   'https://i.ibb.co/2Dw9cRt/Icon-face-16-Manual-02.png',
   'https://i.ibb.co/7tgRyKfC/Icon-face-rank-match.png',
+  'https://i.ibb.co/JWXSnLhk/Icon-face-16-Manual-01.png',
   'https://i.ibb.co/zTsX1ZCK/Icon-face-male-head-sc-hayato-B.png',
+  'https://i.ibb.co/kVh2KqQb/Icon-face-cny2019.png',
+  'https://i.ibb.co/JWk5Rr8j/Icon-face-male-head-sc-monkeygod-B.png',
+  'https://i.ibb.co/DPPr3hDg/Icon-face-male-head-sc-foodieboy-B.png',
 ];
 
 export const BannedItemsUserWidget: React.FC = () => {
-  const [activeInfo, setActiveInfo] = useState<string | null>(null);
+  const [activeInfoId, setActiveInfoId] = useState<string | null>(null);
+  const activeItem = BANNED_ITEMS_DEMO.find((i) => i.id === activeInfoId);
 
   return (
-    <div
-      style={{
-        background: '#111827',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        borderRadius: '14px',
-        padding: '16px',
-      }}
-    >
-      <div
+    <div style={{ width: '100%' }}>
+      <h6
         style={{
-          fontSize: '0.82rem',
+          fontSize: '0.78rem',
           fontWeight: 700,
           color: '#FCA5A5',
           textTransform: 'uppercase',
           letterSpacing: '0.04em',
-          margin: '0 0 12px',
+          margin: '0 0 10px',
           display: 'flex',
           alignItems: 'center',
-          gap: '7px',
+          gap: '6px',
         }}
       >
-        <i className="bi bi-slash-circle-fill" style={{ color: '#EF4444', fontSize: '0.92rem' }} />
-        <span>Banned Items (3)</span>
-      </div>
+        <i className="bi bi-slash-circle-fill" style={{ color: '#EF4444', fontSize: '0.85rem' }} />
+        Banned Items (3)
+      </h6>
 
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: '10px',
+          gap: '8px',
         }}
       >
         {BANNED_ITEMS_DEMO.map((item) => {
-          const isActive = activeInfo === item.id;
+          const hasDesc = Boolean(item.description);
+          const isInfoActive = activeInfoId === item.id;
           return (
             <div
               key={item.id}
               onClick={() => {
-                if (item.description) setActiveInfo((p) => (p === item.id ? null : item.id));
+                if (hasDesc) {
+                  setActiveInfoId((prev) => (prev === item.id ? null : item.id));
+                }
               }}
               style={{
                 position: 'relative',
                 aspectRatio: '132 / 169',
-                padding: '8px 6px 10px',
+                padding: '8px 6px 9px',
                 borderRadius: '10px',
-                background: isActive ? 'rgba(239,68,68,0.16)' : 'rgba(239,68,68,0.08)',
-                boxShadow: isActive ? '0 0 0 2px #FACC15' : 'none',
+                background: isInfoActive ? 'rgba(239,68,68,0.16)' : 'rgba(239,68,68,0.08)',
+                border: 'none',
+                boxShadow: isInfoActive ? '0 0 0 2px #FACC15' : 'none',
+                overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                gap: '4px',
                 textAlign: 'center',
-                cursor: item.description ? 'pointer' : 'default',
+                cursor: hasDesc ? 'pointer' : 'default',
               }}
             >
-              {item.description && (
+              {hasDesc && (
                 <button
                   type="button"
                   aria-label={`View info for ${item.name}`}
+                  title={item.description}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveInfo((p) => (p === item.id ? null : item.id));
+                    setActiveInfoId((prev) => (prev === item.id ? null : item.id));
                   }}
                   style={{
                     position: 'absolute',
-                    top: '6px',
-                    right: '6px',
-                    width: '20px',
-                    height: '20px',
+                    top: '5px',
+                    right: '5px',
+                    zIndex: 2,
+                    width: '19px',
+                    height: '19px',
                     borderRadius: '999px',
-                    background: isActive ? '#FACC15' : '#FEF08A',
+                    background: isInfoActive ? '#FACC15' : '#FEF08A',
                     border: 'none',
                     color: '#0F172A',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '0.7rem',
-                    fontWeight: 800,
+                    padding: 0,
                     cursor: 'pointer',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
                   }}
                 >
                   <i className="bi bi-info-lg" />
@@ -129,7 +137,7 @@ export const BannedItemsUserWidget: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: '6px',
+                  padding: '4px 4px 2px',
                 }}
               >
                 <img
@@ -138,295 +146,224 @@ export const BannedItemsUserWidget: React.FC = () => {
                   style={{
                     width: '88%',
                     height: '88%',
-                    maxWidth: '88px',
-                    maxHeight: '88px',
+                    maxWidth: '94px',
+                    maxHeight: '94px',
                     objectFit: 'contain',
                   }}
                 />
               </div>
 
-              <span
+              <div
                 style={{
-                  fontSize: '0.82rem',
+                  width: '100%',
+                  fontSize: '0.8rem',
                   fontWeight: 700,
                   color: '#FFFFFF',
-                  lineHeight: 1.2,
+                  textShadow: '0 1px 4px rgba(0, 0, 0, 0.85)',
+                  lineHeight: 1.15,
                 }}
               >
                 {item.name}
-              </span>
+              </div>
             </div>
           );
         })}
       </div>
 
-      {activeInfo && (
+      {activeItem && activeItem.description && (
         <div
           style={{
             marginTop: '10px',
-            padding: '8px 10px',
-            borderRadius: '8px',
-            background: 'rgba(250, 204, 21, 0.1)',
-            color: '#FDE68A',
-            fontSize: '0.78rem',
-            fontWeight: 600,
+            padding: '10px 12px',
+            borderRadius: '10px',
+            background: 'rgba(239,68,68,0.12)',
+            border: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
           }}
         >
-          {BANNED_ITEMS_DEMO.find((i) => i.id === activeInfo)?.description}
+          <img
+            src={activeItem.imageUrl}
+            alt={activeItem.name}
+            style={{
+              width: '34px',
+              height: '34px',
+              objectFit: 'contain',
+              borderRadius: '6px',
+              background: 'rgba(15,23,42,0.6)',
+              padding: '3px',
+            }}
+          />
+          <div>
+            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#FCA5A5' }}>
+              {activeItem.name}
+            </div>
+            <div style={{ fontSize: '0.74rem', color: '#E2E8F0' }}>{activeItem.description}</div>
+          </div>
         </div>
       )}
     </div>
   );
 };
 
+// Uses exact classes from src/index.css (.premium-wallet-card, .wallet-card-gloss, .balance-amount, etc.)
 export const WalletCardUserWidget: React.FC = () => (
-  <div
-    style={{
-      position: 'relative',
-      borderRadius: '16px',
-      padding: '20px 18px 16px',
-      background: 'linear-gradient(145deg, #1E293B 0%, #0F172A 100%)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
-      color: '#F8FAFC',
-    }}
-  >
-    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
-      <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#F8FAFC' }}>
-        <i className="bi bi-wallet2" style={{ marginRight: '8px', color: '#FACC15' }} />
+  <div className="premium-wallet-card" style={{ marginBottom: 0 }}>
+    <div className="wallet-card-gloss" />
+
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: '18px',
+        position: 'relative',
+        zIndex: 2,
+      }}
+    >
+      <span className="wallet-glow-title">
+        <i className="bi bi-wallet2" style={{ marginRight: '8px' }} />
         My Balance
       </span>
     </div>
 
-    <div style={{ textAlign: 'center', marginBottom: '18px' }}>
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '8px',
-        }}
-      >
-        <img
-          src="/images/diamond.png"
-          alt=""
-          style={{ width: '28px', height: '28px', objectFit: 'contain' }}
-        />
-        <span
-          style={{
-            fontFamily: "'Chakra Petch', sans-serif",
-            fontSize: '2.1rem',
-            fontWeight: 700,
-            color: '#FFFFFF',
-            letterSpacing: '-0.02em',
-            lineHeight: 1,
-          }}
-        >
-          177342.00
+    <div
+      className="total-balance-display"
+      style={{ position: 'relative', zIndex: 2, marginBottom: '20px' }}
+    >
+      <div className="total-balance-figure">
+        <span className="balance-currency">
+          <img
+            src="/images/diamond.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="diamond-icon balance-diamond-icon"
+          />
         </span>
+        <span className="balance-amount">177342.00</span>
       </div>
-      <div style={{ fontSize: '0.76rem', color: '#94A3B8', marginTop: '4px' }}>
-        Combined Account Balance
-      </div>
-    </div>
-
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
-      <div
-        style={{
-          background: '#FACC15',
-          color: '#0F172A',
-          borderRadius: '10px',
-          padding: '10px 12px',
-          fontWeight: 800,
-          fontSize: '0.86rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '6px',
-        }}
-      >
-        <i className="bi bi-plus-circle-fill" /> Add Cash
-      </div>
-      <div
-        style={{
-          background: 'rgba(255, 255, 255, 0.08)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          color: '#F1F5F9',
-          borderRadius: '10px',
-          padding: '10px 12px',
-          fontWeight: 700,
-          fontSize: '0.86rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '6px',
-        }}
-      >
-        <i className="bi bi-cash-stack" /> Withdraw
-      </div>
+      <small className="total-balance-label">Combined Account Balance</small>
     </div>
 
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gap: '8px',
-        background: 'rgba(15, 23, 42, 0.65)',
-        border: '1px solid rgba(255, 255, 255, 0.07)',
-        borderRadius: '12px',
-        padding: '10px 8px',
-        textAlign: 'center',
+        display: 'flex',
+        gap: '12px',
+        position: 'relative',
+        zIndex: 2,
+        marginBottom: '18px',
       }}
     >
-      <div>
-        <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>
-          Deposit Cash
-        </div>
-        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#F1F5F9', marginTop: '2px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <img src="/images/diamond.png" alt="" style={{ width: '12px', height: '12px' }} />
+      <button type="button" className="wallet-action-btn add-money-btn" style={{ flex: 1 }}>
+        <i className="bi bi-plus-circle-fill" /> Add Cash
+      </button>
+      <button type="button" className="wallet-action-btn withdraw-btn" style={{ flex: 1 }}>
+        <i className="bi bi-cash-stack" /> Withdraw
+      </button>
+    </div>
+
+    <div className="balance-breakdown-row" style={{ position: 'relative', zIndex: 2 }}>
+      <div className="breakdown-col">
+        <span className="breakdown-label">Deposit Cash</span>
+        <span className="breakdown-value breakdown-value-diamond">
+          <img
+            src="/images/diamond.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="diamond-icon breakdown-diamond-icon"
+          />
           127883.00
-        </div>
+        </span>
       </div>
-      <div>
-        <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#10B981', textTransform: 'uppercase' }}>
+      <div className="breakdown-col">
+        <span className="breakdown-label" style={{ color: '#10B981' }}>
           Winning Cash
-        </div>
-        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#10B981', marginTop: '2px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <img src="/images/diamond.png" alt="" style={{ width: '12px', height: '12px' }} />
+        </span>
+        <span className="breakdown-value breakdown-value-diamond" style={{ color: '#10B981' }}>
+          <img
+            src="/images/diamond.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="diamond-icon breakdown-diamond-icon"
+          />
           45635.00
-        </div>
+        </span>
       </div>
-      <div>
-        <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#FACC15', textTransform: 'uppercase' }}>
+      <div className="breakdown-col">
+        <span className="breakdown-label" style={{ color: '#FACC15' }}>
           Bonus Cash
-        </div>
-        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#FACC15', marginTop: '2px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <img src="/images/diamond.png" alt="" style={{ width: '12px', height: '12px' }} />
+        </span>
+        <span className="breakdown-value breakdown-value-diamond" style={{ color: '#FACC15' }}>
+          <img
+            src="/images/diamond.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="diamond-icon breakdown-diamond-icon"
+          />
           3824.00
-        </div>
+        </span>
       </div>
     </div>
   </div>
 );
 
+// Uses exact classes from src/index.css (.avatar-picker-modal, .avatar-upload-btn, .avatar-preset-grid, etc.)
 export const AvatarLibraryUserWidget: React.FC = () => {
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(AVATAR_SAMPLES[0]);
 
   return (
     <div
+      className="avatar-picker-modal"
       style={{
-        background: '#111827',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        borderRadius: '14px',
-        padding: '16px',
+        maxWidth: '100%',
+        maxHeight: 'none',
+        border: 'none',
+        borderRadius: '16px',
+        animation: 'none',
+        boxShadow: '0 14px 34px rgba(0, 0, 0, 0.44)',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '12px',
-        }}
-      >
+      <div className="avatar-picker-header">
         <div>
-          <div style={{ fontWeight: 700, fontSize: '0.96rem', color: '#F8FAFC' }}>Choose Avatar</div>
-          <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>
+          <h5 style={{ margin: 0, fontWeight: 700, color: '#F8FAFC' }}>Choose Avatar</h5>
+          <p style={{ margin: 0, color: '#94A3B8', fontSize: '0.8rem' }}>
             Pick from library or upload your own
-          </div>
+          </p>
         </div>
-        <div
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.06)',
-            color: '#94A3B8',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '0.78rem',
-          }}
-        >
+        <div className="avatar-picker-close" aria-hidden="true">
           <i className="bi bi-x-lg" />
         </div>
       </div>
 
-      <div
-        style={{
-          width: '100%',
-          padding: '10px 12px',
-          borderRadius: '10px',
-          border: '1px dashed rgba(250, 204, 21, 0.6)',
-          background: 'rgba(250, 204, 21, 0.05)',
-          color: '#FACC15',
-          fontWeight: 700,
-          fontSize: '0.82rem',
-          textAlign: 'center',
-          marginBottom: '10px',
-        }}
-      >
+      <button type="button" className="avatar-upload-btn">
         <i className="bi bi-cloud-upload-fill" style={{ marginRight: '8px' }} />
         Upload Your Own Photo
+      </button>
+
+      <div className="avatar-picker-divider">
+        <span>or choose from library</span>
       </div>
 
-      <div
-        style={{
-          textAlign: 'center',
-          fontSize: '0.66rem',
-          fontWeight: 700,
-          letterSpacing: '0.08em',
-          color: '#64748B',
-          textTransform: 'uppercase',
-          marginBottom: '10px',
-        }}
-      >
-        or choose from library
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8px' }}>
-        {AVATAR_SAMPLES.map((url, idx) => {
-          const isSel = selected === idx;
+      <div className="avatar-preset-grid" style={{ marginBottom: 0 }}>
+        {AVATAR_SAMPLES.map((url) => {
+          const isSel = selected === url;
           return (
             <button
               key={url}
               type="button"
-              onClick={() => setSelected(idx)}
-              style={{
-                position: 'relative',
-                aspectRatio: '1 / 1',
-                padding: 0,
-                borderRadius: '8px',
-                overflow: 'hidden',
-                border: isSel ? '2px solid #FACC15' : '1px solid rgba(255,255,255,0.1)',
-                background: '#0F172A',
-                cursor: 'pointer',
-              }}
+              className={`avatar-preset-item ${isSel ? 'selected' : ''}`}
+              onClick={() => setSelected(url)}
             >
-              <img
-                src={url}
-                alt={`Avatar option ${idx + 1}`}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-              />
+              <img src={url} alt="Avatar" />
               {isSel && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '4px',
-                    right: '4px',
-                    width: '18px',
-                    height: '18px',
-                    borderRadius: '50%',
-                    background: '#FACC15',
-                    color: '#0F172A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '0.68rem',
-                    fontWeight: 800,
-                  }}
-                >
+                <div className="avatar-preset-check">
                   <i className="bi bi-check2" />
-                </span>
+                </div>
               )}
             </button>
           );

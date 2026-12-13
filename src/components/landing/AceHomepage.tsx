@@ -14,7 +14,7 @@ const DEFAULT_ORG_URL = 'https://ace-esports.vercel.app/default';
 
 type LegalHashView = 'terms' | 'refund-policy' | 'privacy';
 
-// Uncropped native mobile screenshots (460x1024)
+// Unaltered full-resolution native mobile screenshots (460x1024)
 const PLAYER_SLIDES = [
   { src: '/images/landing/player-1.webp', caption: 'Home: quick actions and My Battles' },
   { src: '/images/landing/player-2.webp', caption: 'Upcoming matches' },
@@ -138,7 +138,7 @@ const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
   const prev = () => setActive((i) => (i - 1 + total) % total);
   const next = () => setActive((i) => (i + 1) % total);
 
-  const slideWidth = kind === 'player' ? 250 : adminSlideWidth;
+  const slideWidth = kind === 'player' ? 242 : adminSlideWidth;
   const spacingFactor = kind === 'player' ? 0.52 : 0.22;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -231,7 +231,11 @@ const AceHomepage: React.FC = () => {
     document.documentElement.classList.remove('dark');
     document.documentElement.removeAttribute('data-theme');
     document.body.classList.remove('admin-body', 'dark');
+    document.body.classList.add('saas-landing-body');
     syncPortalStylesheets(false);
+    return () => {
+      document.body.classList.remove('saas-landing-body');
+    };
   }, []);
 
   useEffect(() => {
@@ -283,7 +287,7 @@ const AceHomepage: React.FC = () => {
 
   return (
     <div className={`ace-lp ${legalView ? '' : 'ace-lp--home'}`}>
-      {/* Sticky Header with Logo */}
+      {/* Flush Sticky Header with Crest Logo */}
       <header className="ace-hdr">
         <div className="ace-hdr-in">
           <a href="#" onClick={(e) => goHome(e)} className="ace-brand">
@@ -378,14 +382,16 @@ const AceHomepage: React.FC = () => {
         </main>
       ) : (
         <main>
-          {/* Hero — Official Master Match Banner Backdrop */}
+          {/* Hero — Exact Uploaded Kalahari Image Without Corner Notch */}
           <section className="ace-hero">
-            <div className="ace-hero-tag">Free Fire &middot; BGMI</div>
             <div className="ace-hero-inner">
               <div className="ace-hero-kicker">
                 <i className="bi bi-trophy-fill" /> Multi-Org Tournament Platform
               </div>
-              <h1>Host matches under your own name</h1>
+              <h1>
+                Host matches{' '}
+                <span className="ace-hero-accent">under your own name</span>
+              </h1>
               <p className="ace-hero-sub">
                 Ace Esports gives your organisation a player app for joining, paying and results,
                 and an admin console to run it all.
@@ -406,8 +412,8 @@ const AceHomepage: React.FC = () => {
             </div>
           </section>
 
-          {/* Player Carousel — Uncropped Real Mobile Screenshots */}
-          <section className="ace-sec">
+          {/* Player Carousel — Unaltered Native Size Screenshots */}
+          <section className="ace-sec ace-ambient-section">
             <h2 className="ace-center">What your players see</h2>
             <p className="ace-center ace-sec-sub">
               Real screens from the player portal across matches, wallet, results and rewards.
@@ -444,11 +450,11 @@ const AceHomepage: React.FC = () => {
             </div>
           </section>
 
-          {/* Enhanced Feature Details */}
+          {/* Feature Details */}
           <section className="ace-sec">
             <h2>Built for players and hosts</h2>
             <div className="ace-feat-grid">
-              <div className="ace-feat-card">
+              <div className="ace-feat-col">
                 <div className="ace-feat-head">
                   <span className="ace-feat-head-icon">
                     <i className="bi bi-controller" />
@@ -498,7 +504,7 @@ const AceHomepage: React.FC = () => {
                 </ul>
               </div>
 
-              <div className="ace-feat-card">
+              <div className="ace-feat-col">
                 <div className="ace-feat-head">
                   <span className="ace-feat-head-icon">
                     <i className="bi bi-shield-lock-fill" />
@@ -542,7 +548,7 @@ const AceHomepage: React.FC = () => {
             </div>
           </section>
 
-          {/* What Makes It Different — Live User Components + Real Match Scoring SS */}
+          {/* What Makes It Different — Exact User Site Components + Real Match Scoring SS */}
           <section className="ace-sec">
             <h2>What makes it different</h2>
             <div className="ace-diff-rows">
@@ -611,7 +617,7 @@ const AceHomepage: React.FC = () => {
           </section>
 
           {/* Admin Console Carousel — Real Screenshots */}
-          <section className="ace-sec">
+          <section className="ace-sec ace-ambient-section">
             <h2 className="ace-center">See the admin console</h2>
             <p className="ace-center ace-sec-sub">
               Swipe through the screens your team will use every day.
@@ -619,7 +625,7 @@ const AceHomepage: React.FC = () => {
             <DepthCarousel items={ADMIN_SLIDES} kind="admin" />
           </section>
 
-          {/* Comparison Table — Fits on Phone Screen, Zero Sideways Scroll, Tick Icons */}
+          {/* Comparison Table — Borderless, Fits on Phone Screen, Tick Icons */}
           <section className="ace-sec">
             <h2>How we compare</h2>
             <p className="ace-muted">
