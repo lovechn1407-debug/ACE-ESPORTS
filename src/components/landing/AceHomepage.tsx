@@ -1,635 +1,734 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { get, onValue, push, set } from 'firebase/database';
-import { db } from '../../firebase';
-import { rawRef } from '../../firebase-database-wrapper';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { syncPortalStylesheets } from '../../utils/stylesheetManager';
-import AcePhoneShowcase from './AcePhoneShowcase';
+import { AdminPreviewFrame } from './AdminPreviewFrames';
+import './AceHomepage.css';
 
-interface PublicOrg {
-  slug: string;
-  name: string;
-  logoUrl?: string;
-  subExpiry?: number;
-  subClosed?: boolean;
-  accentColor?: string;
-}
+const WHATSAPP = '918383090874';
+const EMAIL = 'lovechn1407@gmail.com';
+const DEMO_URL = 'https://ace-esports.vercel.app/demo';
+const DEFAULT_ORG_URL = 'https://ace-esports.vercel.app/default';
 
-interface SupportSettings {
-  whatsapp?: string;
-  mobile?: string;
-  email?: string;
-}
+type LegalHashView = 'terms' | 'refund-policy' | 'privacy';
 
-const normalizePhoneDigits = (raw?: string) => (raw || '').replace(/[^\d]/g, '');
+const PLAYER_SLIDES = [
+  { src: '/images/landing/player-1.webp', caption: 'Home: quick actions and My Battles' },
+  { src: '/images/landing/player-2.webp', caption: 'Upcoming matches' },
+  { src: '/images/landing/player-3.webp', caption: 'Match factsheet with banned items' },
+  { src: '/images/landing/player-4.webp', caption: 'Join a match in seconds' },
+  { src: '/images/landing/player-5.webp', caption: 'Wallet with three balances' },
+  { src: '/images/landing/player-6.webp', caption: 'Match results and disqualifications' },
+  { src: '/images/landing/player-7.webp', caption: 'Leaderboard' },
+  { src: '/images/landing/player-8.webp', caption: 'Player profile' },
+  { src: '/images/landing/player-9.webp', caption: 'Built-in avatar library' },
+];
 
-const getOrgInitials = (name: string) => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'AE';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+type AdminSlide = {
+  caption: string;
+  image?: string;
+  frame?: 'dashboard' | 'scoring' | 'editor';
 };
 
-const AceHomepage: React.FC = () => {
-  const [orgs, setOrgs] = useState<PublicOrg[]>([]);
-  const [loadingOrgs, setLoadingOrgs] = useState(true);
-  const [orgSearch, setOrgSearch] = useState('');
-  const [support, setSupport] = useState<SupportSettings>({});
+const ADMIN_SLIDES: AdminSlide[] = [
+  { caption: 'Dashboard', frame: 'dashboard' },
+  { caption: 'Match scoring and prizes', frame: 'scoring' },
+  { caption: 'Tournament editor', frame: 'editor' },
+  { caption: 'Banned item search', image: '/images/landing/admin-banned-search.webp' },
+  { caption: 'Game categories', image: '/images/landing/admin-games.webp' },
+  { caption: 'Player badges', image: '/images/landing/admin-badges.webp' },
+];
 
-  const [showEnquireModal, setShowEnquireModal] = useState(false);
-  const [enqOrgName, setEnqOrgName] = useState('');
-  const [enqContactName, setEnqContactName] = useState('');
-  const [enqPhone, setEnqPhone] = useState('');
-  const [enqNotes, setEnqNotes] = useState('');
-  const [enqSubmitting, setEnqSubmitting] = useState(false);
-  const [enqSubmitted, setEnqSubmitted] = useState(false);
+const ORGS = [
+  {
+    name: 'Budh Vihar Esports',
+    href: DEFAULT_ORG_URL,
+    external: true,
+    logo: '/images/landing/org-budh-vihar.webp',
+  },
+  {
+    name: 'Demo Arena',
+    href: DEMO_URL,
+    external: true,
+    letter: 'D',
+  },
+  {
+    name: 'Your organisation',
+    href: '#enquire',
+    external: false,
+    letter: 'Y',
+  },
+];
+
+type CellVal = 'Y' | 'N' | 'S';
+
+const COMPARISON_GROUPS: {
+  group: string;
+  rows: { feature: string; ace: CellVal; typical: CellVal; whatsapp: CellVal }[];
+}[] = [
+  {
+    group: 'For players',
+    rows: [
+      { feature: 'Automatic Room ID unlock', ace: 'Y', typical: 'S', whatsapp: 'N' },
+      { feature: 'Separate winning and bonus balance', ace: 'Y', typical: 'S', whatsapp: 'N' },
+      { feature: 'Picture list of banned items', ace: 'Y', typical: 'N', whatsapp: 'N' },
+      { feature: 'Match lobby chat', ace: 'Y', typical: 'S', whatsapp: 'S' },
+      { feature: 'Missions and rewards', ace: 'Y', typical: 'S', whatsapp: 'N' },
+    ],
+  },
+  {
+    group: 'For admins',
+    rows: [
+      { feature: 'Your own branded portal', ace: 'Y', typical: 'N', whatsapp: 'N' },
+      { feature: 'Automatic scoring and crediting', ace: 'Y', typical: 'S', whatsapp: 'N' },
+      { feature: 'Staff permissions', ace: 'Y', typical: 'S', whatsapp: 'N' },
+      { feature: 'Built-in image library', ace: 'Y', typical: 'N', whatsapp: 'N' },
+      { feature: 'Theme editor', ace: 'Y', typical: 'N', whatsapp: 'N' },
+      { feature: 'LAN tournament manager', ace: 'Y', typical: 'N', whatsapp: 'N' },
+    ],
+  },
+];
+
+const renderCell = (v: CellVal) => {
+  if (v === 'Y') return '✓';
+  if (v === 'N') return '✕';
+  return 'Some';
+};
+
+const getLegalViewFromHash = (hash: string): LegalHashView | null => {
+  const clean = hash.replace(/^#/, '').toLowerCase();
+  if (clean === 'terms' || clean === 'refund-policy' || clean === 'privacy') {
+    return clean;
+  }
+  return null;
+};
+
+const wrappedOffset = (index: number, active: number, total: number): number => {
+  let d = index - active;
+  const half = Math.floor(total / 2);
+  if (d > half) d -= total;
+  if (d < -half) d += total;
+  return d;
+};
+
+interface CarouselProps<T> {
+  items: T[];
+  kind: 'player' | 'admin';
+  getCaption: (item: T) => string;
+  renderSlide: (item: T) => React.ReactNode;
+}
+
+function DepthCarousel<T>({ items, kind, getCaption, renderSlide }: CarouselProps<T>) {
+  const [active, setActive] = useState(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [adminSlideWidth, setAdminSlideWidth] = useState(620);
+  const dragStartRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (kind !== 'admin') return;
+    const updateWidth = () => {
+      const vw = window.innerWidth;
+      setAdminSlideWidth(Math.min(vw * 0.78, 620));
+    };
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, [kind]);
+
+  const total = items.length;
+  const prev = () => setActive((i) => (i - 1 + total) % total);
+  const next = () => setActive((i) => (i + 1) % total);
+
+  const slideWidth = kind === 'player' ? 266 : adminSlideWidth;
+  const spacingFactor = kind === 'player' ? 0.52 : 0.22;
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragStartRef.current = e.clientX;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartRef.current === null) return;
+    const dx = e.clientX - dragStartRef.current;
+    dragStartRef.current = null;
+    if (dx > 35) prev();
+    else if (dx < -35) next();
+  };
+
+  return (
+    <div>
+      <div
+        ref={stageRef}
+        className={`ace-car-stage ${kind === 'admin' ? 'ace-car-stage--admin' : ''}`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          dragStartRef.current = null;
+        }}
+      >
+        {items.map((item, idx) => {
+          const d = wrappedOffset(idx, active, total);
+          const absD = Math.abs(d);
+          const scale = absD === 0 ? 1 : absD === 1 ? 0.8 : 0.62;
+          const opacity = absD === 0 ? 1 : absD === 1 ? 0.65 : absD === 2 ? 0.3 : 0;
+          const rotateY = d > 0 ? -24 : d < 0 ? 24 : 0;
+          const tx = d * slideWidth * spacingFactor;
+
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                if (d !== 0) setActive(idx);
+              }}
+              aria-label={getCaption(item)}
+              aria-current={d === 0 ? 'true' : undefined}
+              tabIndex={absD <= 1 ? 0 : -1}
+              className={`ace-car-item ${d === 0 ? 'ace-car-item--active' : ''}`}
+              style={{
+                transform: `translateX(${tx}px) rotateY(${rotateY}deg) scale(${scale})`,
+                opacity,
+                zIndex: 10 - absD,
+                pointerEvents: opacity === 0 ? 'none' : 'auto',
+              }}
+            >
+              {renderSlide(item)}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="ace-car-caption">{getCaption(items[active])}</p>
+
+      <div className="ace-car-nav">
+        <button type="button" className="ace-car-btn" onClick={prev} aria-label="Previous slide">
+          &#8249;
+        </button>
+        <button type="button" className="ace-car-btn" onClick={next} aria-label="Next slide">
+          &#8250;
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const AceHomepage: React.FC = () => {
+  const [legalView, setLegalView] = useState<LegalHashView | null>(() =>
+    typeof window !== 'undefined' ? getLegalViewFromHash(window.location.hash) : null
+  );
+
+  const [orgName, setOrgName] = useState('');
+  const [yourName, setYourName] = useState('');
+  const [whatsappNum, setWhatsappNum] = useState('');
+  const [notes, setNotes] = useState('');
 
   useLayoutEffect(() => {
     document.documentElement.classList.remove('dark');
     document.documentElement.removeAttribute('data-theme');
     document.body.classList.remove('admin-body', 'dark');
-    document.body.classList.add('saas-landing-body');
     syncPortalStylesheets(false);
-    return () => {
-      document.body.classList.remove('saas-landing-body');
-    };
   }, []);
 
   useEffect(() => {
-    document.title = 'ACE ESPORTS — Esports Tournament SaaS';
+    document.title = 'ACE ESPORTS';
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    get(rawRef(db, 'organisations/supportSettings'))
-      .then((snap) => {
-        if (!cancelled && snap.exists() && snap.val()) {
-          setSupport(snap.val() as SupportSettings);
-        }
-      })
-      .catch(() => {});
-
-    const unsub = onValue(
-      rawRef(db, 'organisations'),
-      async (snapshot) => {
-        if (!snapshot.exists()) {
-          if (!cancelled) {
-            setOrgs([]);
-            setLoadingOrgs(false);
-          }
-          return;
-        }
-        const data = snapshot.val() as Record<string, any>;
-        const now = Date.now();
-        const activeBase: PublicOrg[] = Object.entries(data)
-          .filter(([slug, val]) => {
-            if (!val || typeof val !== 'object') return false;
-            if (slug === 'supportSettings') return false;
-            if (val.subClosed) return false;
-            if (typeof val.subExpiry === 'number' && val.subExpiry > 0 && val.subExpiry < now) {
-              return false;
-            }
-            return true;
-          })
-          .map(([slug, val]) => ({
-            slug,
-            name: String(val.name || slug),
-            logoUrl: typeof val.logoUrl === 'string' ? val.logoUrl : undefined,
-            subExpiry: val.subExpiry,
-            subClosed: Boolean(val.subClosed),
-          }));
-
-        const enriched = await Promise.all(
-          activeBase.map(async (orgItem) => {
-            try {
-              const sSnap = await get(rawRef(db, `orgs/${orgItem.slug}/settings`));
-              if (sSnap.exists() && sSnap.val()) {
-                const s = sSnap.val();
-                const accent =
-                  s.theme && typeof s.theme.accentH === 'number'
-                    ? `hsl(${s.theme.accentH}, ${s.theme.accentS ?? 95}%, ${s.theme.accentL ?? 54}%)`
-                    : undefined;
-                return {
-                  ...orgItem,
-                  name: String(s.appName || orgItem.name || orgItem.slug),
-                  logoUrl:
-                    typeof s.logoUrl === 'string' && s.logoUrl.trim()
-                      ? s.logoUrl.trim()
-                      : orgItem.logoUrl,
-                  accentColor: accent,
-                };
-              }
-            } catch {
-              // Keep base metadata if tenant settings are restricted
-            }
-            return orgItem;
-          })
-        );
-
-        if (!cancelled) {
-          setOrgs(enriched);
-          setLoadingOrgs(false);
-        }
-      },
-      () => {
-        if (!cancelled) setLoadingOrgs(false);
-      }
-    );
-
-    return () => {
-      cancelled = true;
-      unsub();
+    const syncHash = () => {
+      const nextView = getLegalViewFromHash(window.location.hash);
+      setLegalView(nextView);
+      if (nextView) window.scrollTo({ top: 0, behavior: 'auto' });
     };
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
   }, []);
 
-  const filteredOrgs = useMemo(() => {
-    const q = orgSearch.trim().toLowerCase();
-    if (!q) return orgs;
-    return orgs.filter((o) => o.name.toLowerCase().includes(q) || o.slug.toLowerCase().includes(q));
-  }, [orgs, orgSearch]);
+  const enquiryMessage = [
+    'Ace Esports Portal Enquiry',
+    `Organisation name: ${orgName.trim() || '-'}`,
+    `Your name: ${yourName.trim() || '-'}`,
+    `WhatsApp number: ${whatsappNum.trim() || '-'}`,
+    `What do you need?: ${notes.trim() || '-'}`,
+  ].join('\n');
 
-  const whatsappNumber = normalizePhoneDigits(support.whatsapp || support.mobile);
-  const supportEmail = support.email || 'support@aceesports.app';
+  const whatsappHref = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(enquiryMessage)}`;
+  const emailHref = `mailto:${EMAIL}?subject=${encodeURIComponent(
+    `Ace Esports Portal Enquiry - ${orgName.trim() || 'New Organisation'}`
+  )}&body=${encodeURIComponent(enquiryMessage)}`;
 
-  const openWhatsapp = (customMsg?: string) => {
-    const summary =
-      customMsg ||
-      `ACE ESPORTS Enquiry\nOrg: ${enqOrgName}\nName: ${enqContactName}\nPhone: ${enqPhone}\nNotes: ${enqNotes || 'Want to launch portal'}`;
-    const url = whatsappNumber
-      ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(summary)}`
-      : `https://wa.me/?text=${encodeURIComponent(summary)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+  const openLegal = (e: React.MouseEvent, target: LegalHashView) => {
+    e.preventDefault();
+    window.location.hash = target;
   };
 
-  const handleEnquireSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (enqSubmitting) return;
-    setEnqSubmitting(true);
-    try {
-      const enqRef = push(rawRef(db, 'saasEnquiries'));
-      await set(enqRef, {
-        orgName: enqOrgName.trim(),
-        contactName: enqContactName.trim(),
-        phone: enqPhone.trim(),
-        notes: enqNotes.trim(),
-        createdAt: Date.now(),
-      });
-    } catch {
-      // Fallback via direct WhatsApp / Email buttons
-    } finally {
-      setEnqSubmitting(false);
-      setEnqSubmitted(true);
+  const goHome = (e?: React.MouseEvent, scrollToEnquire = false) => {
+    if (e) e.preventDefault();
+    if (legalView) {
+      window.history.replaceState(null, '', window.location.pathname);
+      setLegalView(null);
+    }
+    if (scrollToEnquire) {
+      setTimeout(() => {
+        document.getElementById('enquire')?.scrollIntoView({ behavior: 'smooth' });
+      }, 40);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const openEnquiry = () => {
-    setEnqSubmitted(false);
-    setShowEnquireModal(true);
-  };
-
   return (
-    <div className="ace-page">
+    <div className={`ace-lp ${legalView ? '' : 'ace-lp--home'}`}>
       {/* Sticky Header */}
-      <header className="ace-nav-bar">
-        <div className="ace-container ace-nav-inner">
-          <div className="ace-brand-link">
-            <span className="ace-brand-mark">
-              <i className="bi bi-lightning-charge-fill" />
-            </span>
-            <span className="ace-brand-copy">
-              <strong>ACE ESPORTS</strong>
-              <small>TOURNAMENT SAAS</small>
-            </span>
-          </div>
-
-          <div className="ace-nav-cta-wrap">
-            <button type="button" onClick={() => scrollTo('preview')} className="ace-nav-text-btn">
-              UI Preview
-            </button>
-            <button type="button" onClick={() => scrollTo('orgs')} className="ace-nav-text-btn">
-              Orgs
-            </button>
-            <a
-              href="/demo"
-              className="ace-nav-text-btn"
-              style={{ textDecoration: 'none', color: '#FACC15', fontWeight: 700 }}
-            >
-              Demo
-            </a>
-            <button type="button" onClick={openEnquiry} className="ace-btn-gold sm">
-              Enquire
-            </button>
-          </div>
+      <header className="ace-hdr">
+        <div className="ace-hdr-in">
+          <a href="#" onClick={(e) => goHome(e)} className="ace-brand">
+            ACE ESPORTS
+          </a>
+          <a href="#enquire" onClick={(e) => goHome(e, true)} className="ace-btn-gold">
+            Enquire
+          </a>
         </div>
       </header>
 
-      <main>
-        {/* ── Atmospheric Hero + 9:16 Showcase ── */}
-        <section className="ace-hero">
-          <div className="ace-hero-backdrop" aria-hidden="true">
-            <img src="/images/landing/tourney_banner_bermuda.jpg" alt="" />
-            <div className="ace-hero-backdrop-fade" />
+      {/* Hash Legal Views */}
+      {legalView ? (
+        <main className="ace-legal">
+          <div className="ace-legal-back">
+            <a href="#" onClick={(e) => goHome(e)} className="ace-btn-sec">
+              &lsaquo; Home
+            </a>
           </div>
 
-          <div className="ace-container ace-hero-content">
-            <div className="ace-eyebrow">
-              <span className="ace-pulse-dot" />
-              WHITE-LABEL ESPORTS SAAS
-            </div>
+          {legalView === 'terms' && (
+            <section>
+              <h2>Terms and conditions</h2>
+              <p>
+                Ace Esports provides tournament software to independent organisations. Using the site
+                means you accept these terms.
+              </p>
+              <p>
+                Each organisation is solely responsible for its tournaments, rules, entry fees,
+                prizes, payouts, player disputes and compliance with the laws that apply to it.
+              </p>
+              <p>
+                Organisations must keep their login details safe and must not use the platform for
+                betting, wagering, fraud or any unlawful activity. Access may be suspended for
+                misuse or an unpaid or expired plan.
+              </p>
+              <p>
+                Game names and artwork belong to their owners. Ace Esports is not affiliated with or
+                endorsed by any game publisher.
+              </p>
+            </section>
+          )}
 
-            <h1>
-              Launch Your Own <span className="ace-gold-text">Esports Arena.</span>
-            </h1>
+          {legalView === 'refund-policy' && (
+            <section>
+              <h2>Refund policy</h2>
+              <p>
+                SaaS setup and subscription fees are non-refundable once a portal has been
+                provisioned.
+              </p>
+              <p>
+                If you are billed twice for the same service, contact us with proof of payment and
+                the duplicate amount will be refunded.
+              </p>
+              <p>
+                Match entry fees, wallet balances and winnings are handled by the organisation
+                running the match. Contact that organisation for refunds.
+              </p>
+            </section>
+          )}
 
-            <p className="ace-hero-sub">
-              Complete tournament app, UPI wallet &amp; admin console built for organisations.
-            </p>
-
-            <div className="ace-hero-actions">
-              <button type="button" onClick={openEnquiry} className="ace-btn-gold lg">
-                <i className="bi bi-rocket-takeoff-fill" /> Launch Portal
-              </button>
-              <a
-                href="/demo"
-                className="ace-btn-glass lg"
-                style={{ textDecoration: 'none' }}
-              >
-                <i className="bi bi-play-circle-fill" /> Try Live Demo
-              </a>
-              <button type="button" onClick={() => scrollTo('orgs')} className="ace-btn-glass lg">
-                Explore Orgs <i className="bi bi-arrow-down" />
-              </button>
-            </div>
-          </div>
-
-          <div className="ace-showcase-band" id="preview">
-            <AcePhoneShowcase />
-          </div>
-        </section>
-
-        {/* ── Visual Bento Ecosystem Features ── */}
-        <section className="ace-section" id="features">
-          <div className="ace-container">
-            <div className="ace-section-head center">
-              <span className="ace-tag">PLATFORM STACK</span>
-              <h2>Built to Scale Organisations</h2>
-            </div>
-
-            <div className="ace-bento-grid">
-              {/* Bento 1: Tournaments & Auto ID/Pass */}
-              <div className="ace-bento-card span-2 gold-glow">
-                <div className="ace-bento-top">
-                  <span className="ace-bento-badge gold">
-                    <i className="bi bi-key-fill" /> Match Ops
-                  </span>
-                  <h3>Automated Lobbies &amp; Room Pass</h3>
-                </div>
-                <div className="ace-micro-ui room">
-                  <div className="micro-row">
-                    <span>ROOM ID</span>
-                    <strong>7849 2015</strong>
-                  </div>
-                  <div className="micro-row">
-                    <span>PASSWORD</span>
-                    <strong>ACE99</strong>
-                  </div>
-                  <div className="micro-bar-wrap">
-                    <small>44 / 48 Squads</small>
-                    <div>
-                      <i style={{ width: '91%' }} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bento 2: UPI Wallet */}
-              <div className="ace-bento-card emerald-glow">
-                <div className="ace-bento-top">
-                  <span className="ace-bento-badge emerald">
-                    <i className="bi bi-wallet2" /> Ledger
-                  </span>
-                  <h3>UPI &amp; 3-Wallet Payouts</h3>
-                </div>
-                <div className="ace-micro-ui wallet">
-                  <div className="bal">₹24,850</div>
-                  <div className="pills">
-                    <span>Deposit</span>
-                    <span>Winning</span>
-                    <span>Bonus</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bento 3: White Label & Dual Currency */}
-              <div className="ace-bento-card cyan-glow">
-                <div className="ace-bento-top">
-                  <span className="ace-bento-badge cyan">
-                    <i className="bi bi-palette-fill" /> Brand
-                  </span>
-                  <h3>Dual Currency &amp; Themes</h3>
-                </div>
-                <div className="ace-micro-ui theme">
-                  <span className="curr">₹ INR</span>
-                  <span className="curr">
-                    <img src="/images/diamond.png" alt="" /> Diamond
-                  </span>
-                  <div className="swatches">
-                    <i style={{ background: '#FACC15' }} />
-                    <i style={{ background: '#38BDF8' }} />
-                    <i style={{ background: '#A855F7' }} />
-                    <i style={{ background: '#22C55E' }} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Bento 4: Fair Play & Banned Items */}
-              <div className="ace-bento-card red-glow">
-                <div className="ace-bento-top">
-                  <span className="ace-bento-badge red">
-                    <i className="bi bi-shield-exclamation" /> Anti-Cheat
-                  </span>
-                  <h3>Visual Item Bans &amp; Rules</h3>
-                </div>
-                <div className="ace-micro-ui bans">
-                  <img src="/images/landing/ban_gun1.png" alt="" />
-                  <img src="/images/landing/ban_vehicle.jpg" alt="" />
-                  <img src="/images/landing/ban_grenade.jpg" alt="" />
-                </div>
-              </div>
-
-              {/* Bento 5: Earning Zone & Vouchers */}
-              <div className="ace-bento-card purple-glow">
-                <div className="ace-bento-top">
-                  <span className="ace-bento-badge purple">
-                    <i className="bi bi-stars" /> Retention
-                  </span>
-                  <h3>Spin, Missions &amp; Vouchers</h3>
-                </div>
-                <div className="ace-micro-ui vouchers">
-                  <img src="/voucher_img/Amazon_icon.png" alt="Amazon" />
-                  <img src="/voucher_img/google-play.png" alt="Google Play" />
-                  <img src="/voucher_img/myntra-logo.webp" alt="Myntra" />
-                </div>
-              </div>
-
-              {/* Bento 6: Admin + Staff Ops */}
-              <div className="ace-bento-card span-2 blue-glow">
-                <div className="ace-bento-top">
-                  <span className="ace-bento-badge blue">
-                    <i className="bi bi-speedometer2" /> Control
-                  </span>
-                  <h3>Admin Console &amp; Staff Permissions</h3>
-                </div>
-                <div className="ace-micro-ui chart">
-                  <svg viewBox="0 0 220 46" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="aceSpark" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.4" />
-                        <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M0,38 L35,30 L70,33 L105,19 L140,22 L180,9 L220,4 L220,46 L0,46 Z"
-                      fill="url(#aceSpark)"
-                    />
-                    <polyline
-                      fill="none"
-                      stroke="#38BDF8"
-                      strokeWidth="2.5"
-                      points="0,38 35,30 70,33 105,19 140,22 180,9 220,4"
-                    />
-                  </svg>
-                  <div className="tags">
-                    <span>UTR Queue</span>
-                    <span>Analytics</span>
-                    <span>Maintenance Mode</span>
-                  </div>
-                </div>
+          {legalView === 'privacy' && (
+            <section>
+              <h2>Privacy policy</h2>
+              <p>
+                We collect account details (name, email, photo), game IDs, wallet and transaction
+                records, chat messages and uploaded images, and the details you send in an enquiry.
+              </p>
+              <p>
+                This data is used to run tournaments, process requests, prevent cheating and give
+                support. Each organisation&rsquo;s data is kept in its own space, and its admins and
+                staff can see it. The platform host manages the underlying system.
+              </p>
+              <p>
+                Services such as Google Firebase (sign-in and database), Vercel (hosting) and ImgBB
+                (image uploads) process data for us. We do not sell personal data.
+              </p>
+              <p>
+                To access, correct or delete your data, contact your organisation or send us an
+                enquiry.
+              </p>
+            </section>
+          )}
+        </main>
+      ) : (
+        <main>
+          {/* Hero */}
+          <section className="ace-hero">
+            <div className="ace-hero-tag">Free Fire &middot; BGMI</div>
+            <div className="ace-hero-inner">
+              <h1>Host matches under your own name</h1>
+              <p className="ace-hero-sub">
+                Ace Esports gives your organisation a player app for joining, paying and results,
+                and an admin console to run it all.
+              </p>
+              <div className="ace-hero-btns">
+                <a
+                  href={DEMO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ace-btn-gold"
+                >
+                  Visit demo
+                </a>
+                <a href="#enquire" className="ace-btn-sec">
+                  Enquire
+                </a>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* ── Live Partner Organisations ── */}
-        <section className="ace-section" id="orgs">
-          <div className="ace-container">
-            <div className="ace-orgs-header">
-              <div className="ace-section-head tight">
-                <span className="ace-tag">PARTNER ORGANISATIONS</span>
-                <h2>Explore Live Arenas</h2>
-              </div>
-
-              {orgs.length > 3 && (
-                <div className="ace-org-search-wrap">
-                  <i className="bi bi-search" />
-                  <input
-                    type="text"
-                    value={orgSearch}
-                    onChange={(e) => setOrgSearch(e.target.value)}
-                    placeholder="Find organisation..."
-                  />
+          {/* Player Carousel */}
+          <section className="ace-sec">
+            <h2 className="ace-center">What your players see</h2>
+            <DepthCarousel
+              items={PLAYER_SLIDES}
+              kind="player"
+              getCaption={(item) => item.caption}
+              renderSlide={(item) => (
+                <div className="ace-phone-frame">
+                  <div className="ace-phone-cam" aria-hidden="true" />
+                  <img className="ace-phone-img" src={item.src} alt={item.caption} />
                 </div>
               )}
-            </div>
+            />
+          </section>
 
-            {loadingOrgs ? (
-              <div className="ace-empty-box">Loading organisations...</div>
-            ) : filteredOrgs.length === 0 ? (
-              <div className="ace-empty-box">
-                No active organisations yet.{' '}
-                <button type="button" onClick={openEnquiry} className="ace-inline-link">
-                  Become a partner
-                </button>
-              </div>
-            ) : (
-              <div className="ace-orgs-grid">
-                {filteredOrgs.map((org) => (
-                  <div key={org.slug} className="ace-org-card">
-                    <div className="ace-org-card-top">
-                      <div
-                        className="ace-org-avatar"
-                        style={
-                          org.accentColor ? { boxShadow: `0 0 0 2px ${org.accentColor}` } : undefined
-                        }
+          {/* Organisations Marquee */}
+          <section className="ace-sec">
+            <h2 className="ace-center">Organisations on Ace Esports</h2>
+            <div className="ace-marquee">
+              <div className="ace-marquee-track">
+                {[0, 1].map((dupIdx) => (
+                  <React.Fragment key={dupIdx}>
+                    {ORGS.map((org) => (
+                      <a
+                        key={`${dupIdx}-${org.name}`}
+                        href={org.href}
+                        target={org.external ? '_blank' : undefined}
+                        rel={org.external ? 'noopener noreferrer' : undefined}
+                        aria-hidden={dupIdx === 1 ? true : undefined}
+                        tabIndex={dupIdx === 1 ? -1 : undefined}
+                        className="ace-org-chip"
                       >
-                        {org.logoUrl ? (
-                          <img src={org.logoUrl} alt={org.name} />
-                        ) : (
-                          <span>{getOrgInitials(org.name)}</span>
-                        )}
-                      </div>
-
-                      <div className="ace-org-card-info">
-                        <div className="ace-org-status">
-                          <span className="dot" /> Live Partner
-                        </div>
-                        <h3>{org.name}</h3>
-                        <code>/{org.slug}</code>
-                      </div>
-                    </div>
-
-                    <Link to={`/${org.slug}`} className="ace-btn-gold full">
-                      <span>Visit Portal</span>
-                      <i className="bi bi-arrow-up-right" />
-                    </Link>
-                  </div>
+                        <span className="ace-org-sq">
+                          {org.logo ? <img src={org.logo} alt="" /> : org.letter}
+                        </span>
+                        <span>{org.name}</span>
+                      </a>
+                    ))}
+                  </React.Fragment>
                 ))}
               </div>
-            )}
-          </div>
-        </section>
+            </div>
+          </section>
 
-        {/* ── Enquire Banner ── */}
-        <section className="ace-section">
-          <div className="ace-container">
-            <div className="ace-cta-banner">
-              <div className="ace-cta-bg" aria-hidden="true">
-                <img src="/images/landing/tourney_banner_clash.jpg" alt="" />
+          {/* Feature Lists */}
+          <section className="ace-sec">
+            <h2>Built for players and hosts</h2>
+            <div className="ace-feat-grid">
+              <div className="ace-feat-col">
+                <h3>For players</h3>
+                <ul className="ace-feat-list">
+                  <li>
+                    <strong>Solo, Duo and Squad matches</strong> with live spot counts and timed
+                    Room ID and password unlock
+                  </li>
+                  <li>
+                    <strong>Three-part wallet</strong> showing deposit, winning and bonus balances,
+                    with UPI top-up and withdrawal requests
+                  </li>
+                  <li>
+                    <strong>Lobby chat</strong> with replies, reactions and images
+                  </li>
+                  <li>
+                    <strong>Results and leaderboards</strong> with team kills and clear
+                    disqualification reasons
+                  </li>
+                  <li>
+                    <strong>Missions, milestones, reward wheel and vouchers</strong>
+                  </li>
+                  <li>
+                    <strong>LAN tournaments</strong> with teams, rounds and live points
+                  </li>
+                </ul>
               </div>
-              <div className="ace-cta-inner">
-                <div>
-                  <span className="ace-tag">GO LIVE TODAY</span>
-                  <h2>Ready to Launch Your Organisation?</h2>
+
+              <div className="ace-feat-col">
+                <h3>For admins</h3>
+                <ul className="ace-feat-list">
+                  <li>
+                    <strong>21-section console</strong> from dashboard to audit logs
+                  </li>
+                  <li>
+                    <strong>One-screen scoring</strong> with automatic prize calculation, crediting
+                    and full-match refunds
+                  </li>
+                  <li>
+                    <strong>Staff accounts</strong> with permissions for each menu and action
+                  </li>
+                  <li>
+                    <strong>Deposit, withdrawal, referral and dispute queues</strong>
+                  </li>
+                  <li>
+                    <strong>Bans, badges, coupons, promotions and notifications</strong>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* What Makes It Different */}
+          <section className="ace-sec">
+            <h2>What makes it different</h2>
+            <div className="ace-diff-rows">
+              <div className="ace-diff-row">
+                <div className="ace-diff-copy">
+                  <h3>Ban items with pictures</h3>
+                  <p>
+                    No more arguments about what was allowed. Players see each banned weapon and
+                    vehicle before they join.
+                  </p>
                 </div>
-                <div className="ace-cta-btns">
-                  <button type="button" onClick={openEnquiry} className="ace-btn-gold lg">
-                    <i className="bi bi-send-fill" /> Enquire Now
-                  </button>
-                  <a
-                    href="/demo"
-                    className="ace-btn-glass lg"
-                    style={{ textDecoration: 'none' }}
-                  >
-                    <i className="bi bi-play-circle-fill" /> Try Live Demo
-                  </a>
-                  {whatsappNumber && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openWhatsapp('Hi ACE ESPORTS, I want to enquire about your SaaS portal.')
-                      }
-                      className="ace-btn-glass lg"
-                    >
-                      <i className="bi bi-whatsapp" /> WhatsApp
-                    </button>
-                  )}
+                <div className="ace-diff-media">
+                  <img
+                    src="/images/landing/diff-banned.webp"
+                    alt="Banned items grid from the match factsheet"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+
+              <div className="ace-diff-row ace-diff-row--flip">
+                <div className="ace-diff-copy">
+                  <h3>Three balances, kept apart</h3>
+                  <p>
+                    Deposits, winnings and bonus money are shown separately, so players know what
+                    they can withdraw.
+                  </p>
+                </div>
+                <div className="ace-diff-media">
+                  <img
+                    src="/images/landing/diff-wallet.webp"
+                    alt="Wallet balance card showing deposit, winning and bonus cash"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+
+              <div className="ace-diff-row">
+                <div className="ace-diff-copy">
+                  <h3>Images are already there</h3>
+                  <p>
+                    Pick from the built-in avatar and banner library. Organisations can upload their
+                    own too.
+                  </p>
+                </div>
+                <div className="ace-diff-media">
+                  <img
+                    src="/images/landing/diff-avatars.webp"
+                    alt="Built-in avatar library grid"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+
+              <div className="ace-diff-row ace-diff-row--flip">
+                <div className="ace-diff-copy">
+                  <h3>Score a match on one screen</h3>
+                  <p>
+                    Enter kills and ranks, and prizes are calculated for you. Credit everyone, or
+                    refund the whole match.
+                  </p>
+                </div>
+                <div
+                  className="ace-diff-media"
+                  style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid #2b3853' }}
+                >
+                  <AdminPreviewFrame kind="scoring-crop" />
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-      </main>
 
-      {/* ── Footer ── */}
+            <p className="ace-diff-closing">
+              Also included: 12 theme presets, rupee or diamond currency, a separate space for each
+              organisation, maintenance screens, forced updates, photo evidence reports, player
+              analytics and host support chat.
+            </p>
+          </section>
+
+          {/* Admin Carousel */}
+          <section className="ace-sec">
+            <h2 className="ace-center">See the admin console</h2>
+            <p className="ace-center ace-car-sub">
+              Swipe through the screens your team will use every day.
+            </p>
+            <DepthCarousel
+              items={ADMIN_SLIDES}
+              kind="admin"
+              getCaption={(item) => item.caption}
+              renderSlide={(item) => (
+                <div className="ace-laptop-frame">
+                  {item.image ? (
+                    <img
+                      className="ace-laptop-img"
+                      src={item.image}
+                      alt={item.caption}
+                    />
+                  ) : (
+                    <AdminPreviewFrame kind={item.frame || 'dashboard'} />
+                  )}
+                </div>
+              )}
+            />
+          </section>
+
+          {/* Comparison */}
+          <section className="ace-sec">
+            <h2>How we compare</h2>
+            <p className="ace-muted">
+              Against common ways of running tournaments. Features vary between apps.
+            </p>
+            <div className="ace-cmp-wrap">
+              <table className="ace-cmp-table">
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th className="ace-col-ace">Ace Esports</th>
+                    <th>Typical tournament app</th>
+                    <th>WhatsApp and forms</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARISON_GROUPS.map((grp) => (
+                    <React.Fragment key={grp.group}>
+                      <tr className="ace-cmp-group">
+                        <td>{grp.group}</td>
+                        <td className="ace-col-ace" />
+                        <td />
+                        <td />
+                      </tr>
+                      {grp.rows.map((r) => (
+                        <tr key={r.feature}>
+                          <td>{r.feature}</td>
+                          <td className="ace-col-ace">{renderCell(r.ace)}</td>
+                          <td>{renderCell(r.typical)}</td>
+                          <td>{renderCell(r.whatsapp)}</td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Enquiry */}
+          <section id="enquire" className="ace-sec">
+            <h2>Get your own portal</h2>
+            <p className="ace-muted">Fill this in and send it to us on WhatsApp or email.</p>
+
+            <div className="ace-enq-card">
+              <div className="ace-enq-grid">
+                <div className="ace-field">
+                  <label htmlFor="enq-org">Organisation name</label>
+                  <input
+                    id="enq-org"
+                    type="text"
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                    placeholder="e.g. Budh Vihar Esports"
+                  />
+                </div>
+                <div className="ace-field">
+                  <label htmlFor="enq-name">Your name</label>
+                  <input
+                    id="enq-name"
+                    type="text"
+                    value={yourName}
+                    onChange={(e) => setYourName(e.target.value)}
+                    placeholder="Your name"
+                  />
+                </div>
+                <div className="ace-field ace-enq-full">
+                  <label htmlFor="enq-wa">WhatsApp number</label>
+                  <input
+                    id="enq-wa"
+                    type="tel"
+                    value={whatsappNum}
+                    onChange={(e) => setWhatsappNum(e.target.value)}
+                    placeholder="+91 9876543210"
+                  />
+                </div>
+                <div className="ace-field ace-enq-full">
+                  <label htmlFor="enq-need">What do you need?</label>
+                  <textarea
+                    id="enq-need"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Games you run, expected players, or custom requirements"
+                  />
+                </div>
+              </div>
+
+              <div className="ace-enq-actions">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ace-btn-gold"
+                >
+                  Send on WhatsApp
+                </a>
+                <a href={emailHref} className="ace-btn-sec">
+                  Send by email
+                </a>
+              </div>
+            </div>
+          </section>
+        </main>
+      )}
+
+      {/* Footer */}
       <footer className="ace-footer">
-        <div className="ace-container ace-footer-compact">
-          <div>
-            <strong>ACE ESPORTS</strong>
-            <span> · B2B Tournament SaaS</span>
+        <div className="ace-footer-in">
+          <div className="ace-footer-links">
+            <a href="#terms" onClick={(e) => openLegal(e, 'terms')}>
+              Terms
+            </a>
+            <a href="#refund-policy" onClick={(e) => openLegal(e, 'refund-policy')}>
+              Refunds
+            </a>
+            <a href="#privacy" onClick={(e) => openLegal(e, 'privacy')}>
+              Privacy
+            </a>
+            <a href="#" onClick={(e) => goHome(e)}>
+              Home
+            </a>
           </div>
-          <div className="ace-footer-policy-links">
-            <Link to="/privacy">Privacy Policy</Link>
-            <Link to="/refund-policy">Refund Policy</Link>
-            <Link to="/terms">Terms &amp; Conditions</Link>
-          </div>
+          <div>&copy; 2026 Ace Esports</div>
         </div>
       </footer>
 
-      {/* ── Enquire Modal ── */}
-      {showEnquireModal && (
-        <div
-          className="ace-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowEnquireModal(false);
-          }}
-        >
-          <div className="ace-modal-sheet">
-            <div className="ace-modal-head">
-              <div>
-                <span className="ace-tag">SAAS ENQUIRY</span>
-                <h3>Launch Your Portal</h3>
-              </div>
-              <button
-                type="button"
-                className="ace-modal-close"
-                aria-label="Close"
-                onClick={() => setShowEnquireModal(false)}
-              >
-                <i className="bi bi-x-lg" />
-              </button>
-            </div>
-
-            {enqSubmitted ? (
-              <div className="ace-enq-success">
-                <div className="ace-enq-check">
-                  <i className="bi bi-check-lg" />
-                </div>
-                <h4>Request Submitted</h4>
-                <p>Connect directly for instant setup:</p>
-                <div className="ace-enq-handoff">
-                  <button type="button" onClick={() => openWhatsapp()} className="ace-btn-gold lg full">
-                    <i className="bi bi-whatsapp" /> Send on WhatsApp
-                  </button>
-                  <a
-                    href={`mailto:${supportEmail}?subject=${encodeURIComponent(`ACE ESPORTS Enquiry - ${enqOrgName}`)}`}
-                    className="ace-btn-glass full"
-                  >
-                    <i className="bi bi-envelope-fill" /> Send Email
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleEnquireSubmit} className="ace-enq-form">
-                <label>
-                  <span>Organisation Name *</span>
-                  <input
-                    type="text"
-                    required
-                    value={enqOrgName}
-                    onChange={(e) => setEnqOrgName(e.target.value)}
-                    placeholder="e.g. Phoenix Esports"
-                  />
-                </label>
-                <label>
-                  <span>Your Name *</span>
-                  <input
-                    type="text"
-                    required
-                    value={enqContactName}
-                    onChange={(e) => setEnqContactName(e.target.value)}
-                    placeholder="Full name"
-                  />
-                </label>
-                <label>
-                  <span>WhatsApp / Phone *</span>
-                  <input
-                    type="tel"
-                    required
-                    value={enqPhone}
-                    onChange={(e) => setEnqPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                  />
-                </label>
-                <label>
-                  <span>Notes</span>
-                  <textarea
-                    rows={2}
-                    value={enqNotes}
-                    onChange={(e) => setEnqNotes(e.target.value)}
-                    placeholder="Games, custom domain, ₹ or Diamond UI..."
-                  />
-                </label>
-                <button type="submit" disabled={enqSubmitting} className="ace-btn-gold lg full">
-                  {enqSubmitting ? 'Sending...' : 'Submit Enquiry'}
-                </button>
-              </form>
-            )}
-          </div>
+      {/* Fixed Mobile Bottom Bar (<= 700px) */}
+      {!legalView && (
+        <div className="ace-mobile-bar">
+          <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="ace-btn-sec">
+            Visit demo
+          </a>
+          <a href="#enquire" className="ace-btn-gold">
+            Enquire
+          </a>
         </div>
       )}
     </div>
