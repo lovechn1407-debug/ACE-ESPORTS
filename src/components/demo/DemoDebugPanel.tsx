@@ -1,347 +1,102 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { onValue, push, ref, runTransaction, set, update } from 'firebase/database';
+import { push, ref, runTransaction, set, update } from 'firebase/database';
 import { db } from '../../firebase';
 import { resetDemoDatabase } from '../../firebase-database-wrapper';
-import { DEMO_UID } from '../../demo/demoSeedData';
+import { DEFAULT_ORG_LOGO, DEMO_UID } from '../../demo/demoSeedData';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
-import {
-  THEME_PRESET_LIST,
-  themePresets,
-  useTheme,
-  type FooterStyleMode,
-  type HeaderStyleMode,
-} from '../../contexts/ThemeContext';
 import { MAINTENANCE_TEMPLATES, getMaintenanceTemplate } from '../../utils/maintenancePresets';
 
-type DebugTab = 'site' | 'money' | 'match' | 'locks';
-
-const QUICK_PRESETS = THEME_PRESET_LIST.filter((p) =>
-  ['default', 'cyberpunk', 'diwali', 'emerald', 'cricket', 'holi', 'navratri', 'newYear'].includes(
-    p.id
-  )
-);
+const LOGO_PRESETS = [
+  { label: 'Default Org', url: DEFAULT_ORG_LOGO },
+  { label: 'Trophy', url: '/images/landing/trophy_badge.png' },
+  { label: 'Bloodmoon', url: 'https://i.ibb.co/kVf7xdR6/Icon-face-Bloodmoonmk2-FP.png' },
+  { label: 'Fire Pass', url: 'https://i.ibb.co/wNgYQ4k2/Icon-face-fire-pass.png' },
+];
 
 const DemoDebugPanel: React.FC = () => {
   const { userProfile } = useAuth();
   const { settings } = useSettings();
-  const { currentTheme } = useTheme();
 
   const [expanded, setExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<DebugTab>('site');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const [deposits, setDeposits] = useState<any[]>([]);
-  const [withdrawals, setWithdrawals] = useState<any[]>([]);
-  const [claims, setClaims] = useState<any[]>([]);
-  const [tournaments, setTournaments] = useState<any[]>([]);
-
-  const [appNameInput, setAppNameInput] = useState(settings.appName || 'ACE DEMO ARENA');
-  const [marqueeInput, setMarqueeInput] = useState(settings.announcementText || '');
+  const [moneyInput, setMoneyInput] = useState('1000');
+  const [orgNameInput, setOrgNameInput] = useState(settings.appName || 'BUDH VIHAR ESP');
+  const [logoUrlInput, setLogoUrlInput] = useState(settings.logoUrl || DEFAULT_ORG_LOGO);
 
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-    if (typeof window === 'undefined') return { x: 14, y: 420 };
-    return { x: 14, y: Math.max(90, window.innerHeight - 160) };
+    if (typeof window === 'undefined') return { x: 16, y: 420 };
+    return { x: 16, y: Math.max(88, window.innerHeight - 150) };
   });
-  const dragState = useRef<{
-    dragging: boolean;
-    moved: boolean;
+
+  const dragRef = useRef<{
     startX: number;
     startY: number;
     origX: number;
     origY: number;
-  }>({ dragging: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+    moved: boolean;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setAppNameInput(settings.appName || 'ACE DEMO ARENA');
-    setMarqueeInput(settings.announcementText || '');
-  }, [settings.appName, settings.announcementText]);
-
-  useEffect(() => {
-    const u1 = onValue(ref(db, 'deposits'), (snap) => {
-      if (!snap.exists()) return setDeposits([]);
-      setDeposits(
-        Object.entries(snap.val())
-          .map(([id, v]: any) => ({ id, ...v }))
-          .filter((d) => d.status === 'pending')
-      );
-    });
-    const u2 = onValue(ref(db, 'withdrawals'), (snap) => {
-      if (!snap.exists()) return setWithdrawals([]);
-      setWithdrawals(
-        Object.entries(snap.val())
-          .map(([id, v]: any) => ({ id, ...v }))
-          .filter((w) => w.status === 'pending')
-      );
-    });
-    const u3 = onValue(ref(db, 'earningZoneClaims'), (snap) => {
-      if (!snap.exists()) return setClaims([]);
-      setClaims(
-        Object.entries(snap.val())
-          .map(([id, v]: any) => ({ id, ...v }))
-          .filter((c) => c.status === 'pending')
-      );
-    });
-    const u4 = onValue(ref(db, 'tournaments'), (snap) => {
-      if (!snap.exists()) return setTournaments([]);
-      setTournaments(Object.entries(snap.val()).map(([id, v]: any) => ({ id, ...v })));
-    });
-    return () => {
-      u1();
-      u2();
-      u3();
-      u4();
-    };
-  }, []);
+    setOrgNameInput(settings.appName || 'BUDH VIHAR ESP');
+    setLogoUrlInput(settings.logoUrl || DEFAULT_ORG_LOGO);
+  }, [settings.appName, settings.logoUrl]);
 
   const flashToast = (msg: string) => {
     setToastMsg(msg);
-    window.setTimeout(() => {
-      setToastMsg((cur) => (cur === msg ? null : cur));
-    }, 2200);
+    setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2000);
   };
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    dragState.current = {
-      dragging: true,
-      moved: false,
+  // Drag handlers on collapsed floating black circle
+  const handleOrbPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    dragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
       origX: pos.x,
       origY: pos.y,
+      moved: false,
     };
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    const st = dragState.current;
-    if (!st.dragging) return;
-    const dx = e.clientX - st.startX;
-    const dy = e.clientY - st.startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) st.moved = true;
-    const maxX = Math.max(12, window.innerWidth - 68);
-    const maxY = Math.max(70, window.innerHeight - 68);
+  const handleOrbPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      dragRef.current.moved = true;
+    }
+    const maxX = Math.max(8, window.innerWidth - 58);
+    const maxY = Math.max(8, window.innerHeight - 58);
     setPos({
-      x: Math.min(maxX, Math.max(8, st.origX + dx)),
-      y: Math.min(maxY, Math.max(66, st.origY + dy)),
+      x: Math.min(maxX, Math.max(8, dragRef.current.origX + dx)),
+      y: Math.min(maxY, Math.max(8, dragRef.current.origY + dy)),
     });
   };
 
-  const handlePointerUp = () => {
-    const wasMoved = dragState.current.moved;
-    dragState.current.dragging = false;
+  const handleOrbPointerUp = () => {
+    const wasMoved = dragRef.current?.moved;
+    dragRef.current = null;
     if (!wasMoved) setExpanded(true);
   };
 
-  const handleCurrencyChange = async (currencySymbol: 'rupee' | 'diamond') => {
-    await update(ref(db, 'settings'), { currencySymbol });
-    flashToast(`Currency: ${currencySymbol === 'rupee' ? '₹ Rupee' : 'Diamond'}`);
-  };
-
-  const handleApplyPreset = async (presetKey: string) => {
-    const presetColors = themePresets[presetKey] || themePresets.default;
-    await set(ref(db, 'settings/theme'), {
-      ...currentTheme,
-      ...presetColors,
-      activePreset: presetKey,
-    });
-    flashToast(`Theme: ${presetKey}`);
-  };
-
-  const handleHeaderFooterStyle = async (patch: {
-    headerStyle?: HeaderStyleMode;
-    footerStyle?: FooterStyleMode;
-  }) => {
-    await update(ref(db, 'settings/theme'), patch);
-    flashToast('Chrome style updated');
-  };
-
-  const handleSaveSiteCopy = async () => {
-    await update(ref(db, 'settings'), {
-      appName: appNameInput.trim() || 'ACE DEMO ARENA',
-      announcementText: marqueeInput.trim(),
-    });
-    flashToast('Site name & marquee updated');
-  };
-
-  const handleAdjustBalance = async (deltaBalance: number, deltaWinning = 0, deltaBonus = 0) => {
-    let nextBal = 0;
-    await runTransaction(ref(db, `users/${DEMO_UID}`), (curr: any) => {
-      if (!curr) return curr;
-      nextBal = Math.max(0, (curr.balance || 0) + deltaBalance);
-      return {
-        ...curr,
-        balance: nextBal,
-        winningCash: Math.max(0, (curr.winningCash || 0) + deltaWinning),
-        bonusCash: Math.max(0, (curr.bonusCash || 0) + deltaBonus),
-      };
-    });
-    const txRef = push(ref(db, `transactions/${DEMO_UID}`));
-    await set(txRef, {
-      type: deltaBalance >= 0 ? 'admin_credit' : 'admin_debit',
-      amount: deltaBalance,
-      balanceAfter: nextBal,
-      description: 'Demo Admin Debug Balance Update',
-      timestamp: Date.now(),
-    });
-    flashToast(`Balance: ₹${nextBal.toLocaleString('en-IN')}`);
-  };
-
-  const handleSetExact143380 = async () => {
-    await update(ref(db, `users/${DEMO_UID}`), {
-      balance: 143380,
-      winningCash: 68380,
-      bonusCash: 25000,
-    });
-    flashToast('Balance restored to ₹1,43,380');
-  };
-
-  const handleProcessDeposit = async (dep: any, approve: boolean) => {
-    await update(ref(db, `deposits/${dep.id}`), {
-      status: approve ? 'completed' : 'rejected',
-      rejectReason: approve ? null : 'Rejected in Debug Panel',
-      processedAt: Date.now(),
-    });
-    if (approve) {
-      let nextBal = 0;
-      await runTransaction(ref(db, `users/${dep.userId}`), (curr: any) => {
-        if (!curr) return curr;
-        nextBal = (curr.balance || 0) + Number(dep.amount || 0);
-        return { ...curr, balance: nextBal };
-      });
-      const tRef = push(ref(db, `transactions/${dep.userId}`));
-      await set(tRef, {
-        type: 'deposit',
-        amount: Number(dep.amount || 0),
-        balanceAfter: nextBal,
-        description: `Approved Deposit (UTR: ${dep.utr})`,
-        timestamp: Date.now(),
-      });
-    }
-    const nRef = push(ref(db, `users/${dep.userId}/notifications`));
-    await set(nRef, {
-      title: approve ? 'Deposit Approved' : 'Deposit Rejected',
-      message: approve
-        ? `₹${dep.amount} added to your wallet.`
-        : `Deposit request of ₹${dep.amount} was rejected.`,
-      timestamp: Date.now(),
-    });
-    flashToast(approve ? `Approved +₹${dep.amount}` : 'Deposit rejected');
-  };
-
-  const handleProcessWithdrawal = async (wd: any, approve: boolean) => {
-    await update(ref(db, `withdrawals/${wd.id}`), {
-      status: approve ? 'completed' : 'rejected',
-      adminNote: approve ? 'Demo Paid via IMPS' : null,
-      rejectReason: approve ? null : 'Rejected in Debug Panel',
-      processedAt: Date.now(),
-    });
-    if (!approve) {
-      let nextBal = 0;
-      await runTransaction(ref(db, `users/${wd.userId}`), (curr: any) => {
-        if (!curr) return curr;
-        const amt = Number(wd.amount || 0);
-        nextBal = (curr.balance || 0) + amt;
-        return {
-          ...curr,
-          balance: nextBal,
-          winningCash: (curr.winningCash || 0) + amt,
-        };
-      });
-      const tRef = push(ref(db, `transactions/${wd.userId}`));
-      await set(tRef, {
-        type: 'withdraw_failed_refund',
-        amount: Number(wd.amount || 0),
-        balanceAfter: nextBal,
-        description: 'Withdrawal Refunded by Demo Admin',
-        timestamp: Date.now(),
-      });
-    }
-    flashToast(approve ? `Paid ₹${wd.amount}` : `Refunded ₹${wd.amount}`);
-  };
-
-  const handleApproveVoucher = async (claim: any) => {
-    const code = `ACE-${Math.floor(1000 + Math.random() * 9000)}-WIN`;
-    await update(ref(db, `earningZoneClaims/${claim.id}`), {
-      status: 'completed',
-      voucherCode: code,
-      pinEnabled: true,
-      voucherPin: '7391',
-      adminNote: 'Dispatched via Debug Panel',
-      processedAt: Date.now(),
-    });
-    const nRef = push(ref(db, `users/${claim.userId}/notifications`));
-    await set(nRef, {
-      title: 'Voucher Ready!',
-      message: `Your code ${code} for ${claim.itemLabel} is ready.`,
-      timestamp: Date.now(),
-    });
-    flashToast(`Voucher code ${code} issued`);
-  };
-
-  const handleToggleIdPass = async (t: any) => {
-    const next = !t.showIdPass;
-    await update(ref(db, `tournaments/${t.id}`), {
-      showIdPass: next,
-      roomId: t.roomId || '78492015',
-      roomPassword: t.roomPassword || 'ACE99',
-    });
-    flashToast(`${t.name}: ID/Pass ${next ? 'Visible' : 'Hidden'}`);
-  };
-
-  const handleCycleTourneyStatus = async (t: any, status: string) => {
-    await update(ref(db, `tournaments/${t.id}`), {
-      status,
-      cancelledAt: status === 'cancelled' ? Date.now() : null,
-    });
-    if (status === 'cancelled' && t.registeredPlayers?.[DEMO_UID]) {
-      const fee = t.registeredPlayers[DEMO_UID].amountPaid ?? t.entryFee ?? 0;
-      let nextBal = 0;
-      await runTransaction(ref(db, `users/${DEMO_UID}`), (curr: any) => {
-        if (!curr) return curr;
-        nextBal = (curr.balance || 0) + fee;
-        const nextJoined = { ...(curr.joinedTournaments || {}) };
-        delete nextJoined[t.id];
-        return { ...curr, balance: nextBal, joinedTournaments: nextJoined };
-      });
-      const tRef = push(ref(db, `transactions/${DEMO_UID}`));
-      await set(tRef, {
-        type: 'match_cancelled_refund',
-        amount: fee,
-        balanceAfter: nextBal,
-        description: `Cancelled match refund: ${t.name}`,
-        timestamp: Date.now(),
-      });
-    }
-    flashToast(`Match status -> ${status.toUpperCase()}`);
-  };
-
-  const handlePushSampleNotification = async () => {
-    const nRef = push(ref(db, 'notifications'));
-    await set(nRef, {
-      title: 'Flash Bonus Match Live!',
-      message: 'Double kill rewards unlocked for Bermuda Pro Scrims!',
-      timestamp: Date.now(),
-    });
-    flashToast('Global notification sent!');
-  };
-
-  const handleResetSpinLimits = async () => {
-    await update(ref(db, `users/${DEMO_UID}`), { earningZoneTracking: {} });
-    await set(ref(db, 'earningZoneConfig/sectorDailyWins'), {});
-    flashToast('Lucky Wheel daily spins reset');
-  };
-
-  const handleSetMaintenance = async (templateId: string | null) => {
-    if (!templateId) {
+  // 1. Toggle Maintenance Screen with Types
+  const handleSetMaintenance = async (templateKey: string | null) => {
+    if (!templateKey) {
       await update(ref(db, 'settings'), {
         maintenanceMode: false,
-        'maintenance/isActive': false,
+        maintenance: {
+          ...(settings.maintenance || {}),
+          isActive: false,
+          updatedAt: Date.now(),
+        },
       });
-      flashToast('Maintenance Mode OFF');
+      flashToast('Maintenance OFF');
       return;
     }
-    const tpl = getMaintenanceTemplate(templateId);
+    const tpl = getMaintenanceTemplate(templateKey);
     await update(ref(db, 'settings'), {
       maintenanceMode: true,
       maintenance: {
@@ -357,6 +112,40 @@ const DemoDebugPanel: React.FC = () => {
     flashToast(`Maintenance: ${tpl.label}`);
   };
 
+  // 2. Add / Reduce Money
+  const handleAdjustMoney = async (delta: number) => {
+    if (!Number.isFinite(delta) || delta === 0) return;
+    let nextBal = 0;
+    await runTransaction(ref(db, `users/${DEMO_UID}`), (curr: any) => {
+      if (!curr) return curr;
+      nextBal = Math.max(0, Number(curr.balance || 0) + delta);
+      const nextWin =
+        delta >= 0
+          ? Number(curr.winningCash || 0)
+          : Math.min(Number(curr.winningCash || 0), nextBal);
+      const nextBonus =
+        delta >= 0
+          ? Number(curr.bonusCash || 0)
+          : Math.min(Number(curr.bonusCash || 0), Math.max(0, nextBal - nextWin));
+      return {
+        ...curr,
+        balance: nextBal,
+        winningCash: nextWin,
+        bonusCash: nextBonus,
+      };
+    });
+    const txRef = push(ref(db, `transactions/${DEMO_UID}`));
+    await set(txRef, {
+      type: delta >= 0 ? 'admin_credit' : 'admin_debit',
+      amount: delta,
+      balanceAfter: nextBal,
+      description: delta >= 0 ? `Debug Credit (+${delta})` : `Debug Debit (${delta})`,
+      timestamp: Date.now(),
+    });
+    flashToast(`Balance: ₹${nextBal.toLocaleString('en-IN')}`);
+  };
+
+  // 3. Ban Self with Types
   const handleSetBanState = async (mode: 'active' | 'temporary' | 'permanent') => {
     if (mode === 'active') {
       await update(ref(db, `users/${DEMO_UID}`), {
@@ -366,714 +155,443 @@ const DemoDebugPanel: React.FC = () => {
         blockReason: null,
         blockedAt: null,
       });
-      flashToast('Player unbanned');
+      flashToast('Account Active');
     } else if (mode === 'temporary') {
       await update(ref(db, `users/${DEMO_UID}`), {
         status: 'blocked',
         banType: 'temporary',
-        blockUntil: Date.now() + 2 * 3600 * 1000,
-        blockReason: 'Simulated 2h Temp Ban from Debug Panel.',
+        blockUntil: Date.now() + 2 * 60 * 60 * 1000,
+        blockReason: 'Temporary restriction triggered via Demo Debug Panel.',
         blockedAt: Date.now(),
       });
-      flashToast('Temp Ban enabled');
+      flashToast('Temporary Ban Active');
     } else {
       await update(ref(db, `users/${DEMO_UID}`), {
         status: 'blocked',
         banType: 'permanent',
         blockUntil: null,
-        blockReason: 'Simulated Permanent Fair-Play Ban from Debug Panel.',
+        blockReason: 'Permanent ban simulation triggered via Demo Debug Panel.',
         blockedAt: Date.now(),
       });
-      flashToast('Permanent Ban enabled');
+      flashToast('Permanent Ban Active');
     }
   };
 
-  const handleResetAllDemo = () => {
-    resetDemoDatabase();
-    flashToast('All Demo Data Reset (₹1,43,380)');
+  // 4. Change ESP Org Name / Logo
+  const handleSaveOrgName = async () => {
+    const trimmed = orgNameInput.trim();
+    if (!trimmed) return;
+    await update(ref(db, 'settings'), { appName: trimmed });
+    flashToast('Org name updated');
   };
 
-  const pendingTotal = deposits.length + withdrawals.length + claims.length;
-  const isMaintenanceOn = Boolean(settings.maintenanceMode);
-  const isUserBanned = userProfile?.status === 'blocked';
+  const handleApplyLogo = async (url: string) => {
+    const clean = url.trim();
+    if (!clean) return;
+    setLogoUrlInput(clean);
+    await update(ref(db, 'settings'), { logoUrl: clean });
+    flashToast('Org logo updated');
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        handleApplyLogo(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const isMaintenanceOn = Boolean(settings.maintenance?.isActive ?? settings.maintenanceMode);
+  const currentBanMode =
+    userProfile?.status === 'blocked'
+      ? userProfile?.banType === 'temporary'
+        ? 'temporary'
+        : 'permanent'
+      : 'active';
+
+  // ── Collapsed State: Minimal Black Floating Circle ──────────────────────────
+  if (!expanded) {
+    return (
+      <button
+        type="button"
+        onPointerDown={handleOrbPointerDown}
+        onPointerMove={handleOrbPointerMove}
+        onPointerUp={handleOrbPointerUp}
+        aria-label="Open Demo Controls"
+        title="Demo Admin Controls"
+        style={{
+          position: 'fixed',
+          left: `${pos.x}px`,
+          top: `${pos.y}px`,
+          zIndex: 9999,
+          width: '48px',
+          height: '48px',
+          borderRadius: '50%',
+          background: '#050507',
+          border: '1px solid rgba(255, 255, 255, 0.22)',
+          boxShadow: '0 10px 28px rgba(0, 0, 0, 0.75)',
+          color: '#FFFFFF',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'grab',
+          touchAction: 'none',
+          padding: 0,
+        }}
+      >
+        <i className="bi bi-sliders2" style={{ fontSize: '1.1rem', color: '#FFFFFF' }} />
+      </button>
+    );
+  }
+
+  // ── Expanded State: Sleek Matte-Black Mini Floating Popup ─────────────────
+  const customAmt = Math.max(0, Math.round(Number(moneyInput) || 0));
+
+  const sectionTitleStyle: React.CSSProperties = {
+    fontSize: '0.66rem',
+    fontWeight: 600,
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    color: '#A1A1AA',
+    marginBottom: '6px',
+  };
+
+  const btnBase: React.CSSProperties = {
+    border: '1px solid rgba(255, 255, 255, 0.14)',
+    background: '#111114',
+    color: '#E4E4E7',
+    borderRadius: '6px',
+    padding: '6px 9px',
+    fontSize: '0.68rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+    transition: 'background 0.15s ease, border-color 0.15s ease',
+  };
+
+  const inputBase: React.CSSProperties = {
+    flex: 1,
+    minWidth: 0,
+    background: '#050507',
+    border: '1px solid rgba(255, 255, 255, 0.16)',
+    borderRadius: '6px',
+    color: '#FFFFFF',
+    padding: '6px 9px',
+    fontSize: '0.72rem',
+    outline: 'none',
+  };
 
   return (
-    <>
-      {!expanded && (
-        <button
-          type="button"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          title="Open Admin Debug Panel (Drag to move)"
+    <div
+      style={{
+        position: 'fixed',
+        right: '12px',
+        bottom: '16px',
+        zIndex: 9999,
+        width: 'min(324px, calc(100vw - 24px))',
+        maxHeight: '84vh',
+        background: '#050507',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+        borderRadius: '10px',
+        boxShadow: '0 24px 56px rgba(0, 0, 0, 0.88)',
+        color: '#F4F4F5',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        fontFamily: 'inherit',
+      }}
+    >
+      {/* Header */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '10px 12px',
+          background: '#09090C',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+          <i className="bi bi-sliders2" style={{ fontSize: '0.85rem', color: '#FFFFFF' }} />
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', color: '#FFFFFF' }}>
+            ADMIN CONTROLS
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <button
+            type="button"
+            onClick={() => {
+              resetDemoDatabase();
+              flashToast('Demo Reset');
+            }}
+            title="Reset all demo changes"
+            style={{
+              ...btnBase,
+              padding: '4px 8px',
+              fontSize: '0.64rem',
+              background: '#050507',
+              color: '#D4D4D8',
+            }}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded(false)}
+            aria-label="Minimize Debug Panel"
+            style={{
+              ...btnBase,
+              width: '26px',
+              height: '26px',
+              padding: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#111114',
+              color: '#FFFFFF',
+            }}
+          >
+            <i className="bi bi-x-lg" style={{ fontSize: '0.7rem' }} />
+          </button>
+        </div>
+      </div>
+
+      {/* Inline Toast */}
+      {toastMsg && (
+        <div
           style={{
-            position: 'fixed',
-            left: `${pos.x}px`,
-            top: `${pos.y}px`,
-            zIndex: 9999,
-            width: '54px',
-            height: '54px',
-            borderRadius: '50%',
-            border: '2px solid rgba(250, 204, 21, 0.78)',
-            background: 'radial-gradient(circle at 30% 25%, #1E293B 0%, #090E1A 100%)',
-            color: '#FACC15',
-            boxShadow: '0 8px 26px rgba(0, 0, 0, 0.6), 0 0 18px rgba(250, 204, 21, 0.35)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'grab',
-            touchAction: 'none',
-            padding: 0,
+            padding: '5px 12px',
+            background: '#141418',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            color: '#FFFFFF',
+            fontSize: '0.68rem',
+            fontWeight: 600,
           }}
         >
-          <i className="bi bi-sliders2" style={{ fontSize: '1.15rem', lineHeight: 1 }} />
-          <span style={{ fontSize: '0.46rem', fontWeight: 800, letterSpacing: '0.06em', marginTop: '2px' }}>
-            ADMIN
-          </span>
-          {(pendingTotal > 0 || isMaintenanceOn || isUserBanned) && (
-            <span
-              style={{
-                position: 'absolute',
-                top: '-2px',
-                right: '-2px',
-                minWidth: '18px',
-                height: '18px',
-                borderRadius: '999px',
-                padding: '0 4px',
-                background: isMaintenanceOn || isUserBanned ? '#EF4444' : '#22C55E',
-                color: '#FFFFFF',
-                fontSize: '0.58rem',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: '2px solid #090E1A',
-              }}
-            >
-              {isMaintenanceOn || isUserBanned ? '!' : pendingTotal}
-            </span>
-          )}
-        </button>
+          {toastMsg}
+        </div>
       )}
 
-      {expanded && (
-        <div
-          role="dialog"
-          aria-label="Admin Debug Panel"
-          style={{
-            position: 'fixed',
-            bottom: '16px',
-            right: '12px',
-            left: '12px',
-            maxWidth: '352px',
-            marginLeft: 'auto',
-            maxHeight: '76dvh',
-            zIndex: 9999,
-            borderRadius: '18px',
-            background: 'rgba(11, 17, 32, 0.96)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            border: '1px solid rgba(250, 204, 21, 0.28)',
-            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.78)',
-            color: '#F1F5F9',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            fontFamily: "'Poppins', sans-serif",
-          }}
-        >
-          {/* Header */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              padding: '11px 13px',
-              background: 'linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(15, 23, 42, 0.6))',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-              <i className="bi bi-sliders2" style={{ color: '#FACC15', fontSize: '1rem' }} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1 }}>
-                  Admin Debug Panel
-                </div>
-                <div style={{ fontSize: '0.58rem', color: '#94A3B8' }}>
-                  Live Sandbox · Resets on reload
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-              <button
-                type="button"
-                onClick={handleResetAllDemo}
-                title="Reset all demo changes back to initial ₹1,43,380"
-                style={{
-                  border: 'none',
-                  borderRadius: '7px',
-                  background: 'rgba(56, 189, 248, 0.16)',
-                  color: '#38BDF8',
-                  fontSize: '0.62rem',
-                  fontWeight: 700,
-                  padding: '4px 8px',
-                  cursor: 'pointer',
-                }}
-              >
-                <i className="bi bi-arrow-counterclockwise" /> Reset
-              </button>
-              <a
-                href="/"
-                title="Exit Demo to ACE Homepage"
-                style={{
-                  borderRadius: '7px',
-                  background: 'rgba(255, 255, 255, 0.07)',
-                  color: '#CBD5E1',
-                  fontSize: '0.62rem',
-                  fontWeight: 700,
-                  padding: '4px 7px',
-                  textDecoration: 'none',
-                }}
-              >
-                Home
-              </a>
-              <button
-                type="button"
-                aria-label="Collapse debug panel"
-                onClick={() => setExpanded(false)}
-                style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  color: '#CBD5E1',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                }}
-              >
-                <i className="bi bi-dash-lg" style={{ fontSize: '0.8rem' }} />
-              </button>
-            </div>
-          </div>
-
-          {toastMsg && (
-            <div
+      {/* Body — ONLY the 4 requested controls */}
+      <div
+        style={{
+          padding: '12px',
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+        }}
+      >
+        {/* 1. Maintenance Screen with Types */}
+        <div>
+          <div style={sectionTitleStyle}>Maintenance Mode</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
+            <button
+              type="button"
+              onClick={() => handleSetMaintenance(null)}
               style={{
-                background: 'rgba(34, 197, 94, 0.16)',
-                color: '#4ADE80',
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                padding: '5px 12px',
-                textAlign: 'center',
-                borderBottom: '1px solid rgba(34, 197, 94, 0.25)',
-                flexShrink: 0,
+                ...btnBase,
+                gridColumn: '1 / -1',
+                background: !isMaintenanceOn ? '#FFFFFF' : '#111114',
+                color: !isMaintenanceOn ? '#050507' : '#D4D4D8',
+                borderColor: !isMaintenanceOn ? '#FFFFFF' : 'rgba(255,255,255,0.12)',
               }}
             >
-              {toastMsg}
-            </div>
-          )}
+              OFF (Live Site)
+            </button>
+            {MAINTENANCE_TEMPLATES.map((tpl) => {
+              const active = isMaintenanceOn && settings.maintenance?.template === tpl.key;
+              return (
+                <button
+                  key={tpl.key}
+                  type="button"
+                  onClick={() => handleSetMaintenance(tpl.key)}
+                  style={{
+                    ...btnBase,
+                    textAlign: 'left',
+                    background: active ? '#FFFFFF' : '#111114',
+                    color: active ? '#050507' : '#E4E4E7',
+                    borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.12)',
+                  }}
+                >
+                  {tpl.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-          {/* Sub Tabs */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: '4px',
-              padding: '7px 10px',
-              background: '#080D1A',
-              flexShrink: 0,
-            }}
-          >
-            {[
-              { id: 'site' as const, label: 'Site & UI' },
-              { id: 'money' as const, label: `Money${pendingTotal ? ` (${pendingTotal})` : ''}` },
-              { id: 'match' as const, label: 'Matches' },
-              { id: 'locks' as const, label: 'Locks' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                style={{
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '6px 4px',
-                  fontSize: '0.64rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: activeTab === t.id ? '#FACC15' : 'rgba(255, 255, 255, 0.05)',
-                  color: activeTab === t.id ? '#0F172A' : '#94A3B8',
-                }}
-              >
-                {t.label}
+        {/* 2. Add / Reduce Money */}
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ ...sectionTitleStyle, marginBottom: 0 }}>Wallet Money</span>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#FFFFFF', fontVariantNumeric: 'tabular-nums' }}>
+              ₹{Number(userProfile?.balance || 0).toLocaleString('en-IN')}
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '5px', marginBottom: '6px' }}>
+            {[100, 1000, 10000].map((amt) => (
+              <button key={`+${amt}`} type="button" onClick={() => handleAdjustMoney(amt)} style={btnBase}>
+                +{amt >= 1000 ? `${amt / 1000}K` : amt}
+              </button>
+            ))}
+            {[-100, -1000, -10000].map((amt) => (
+              <button key={`${amt}`} type="button" onClick={() => handleAdjustMoney(amt)} style={btnBase}>
+                {amt <= -1000 ? `${amt / 1000}K` : amt}
               </button>
             ))}
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: '11px 12px', display: 'flex', flexDirection: 'column', gap: '11px' }}>
-            {activeTab === 'site' && (
-              <>
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Currency Symbol
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleCurrencyChange('rupee')}
-                      style={{
-                        border: 'none',
-                        borderRadius: '8px',
-                        padding: '7px',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: settings.currencySymbol === 'rupee' ? '#FACC15' : 'rgba(255,255,255,0.06)',
-                        color: settings.currencySymbol === 'rupee' ? '#0F172A' : '#E2E8F0',
-                      }}
-                    >
-                      ₹ Rupee Text
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleCurrencyChange('diamond')}
-                      style={{
-                        border: 'none',
-                        borderRadius: '8px',
-                        padding: '7px',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '5px',
-                        background: settings.currencySymbol !== 'rupee' ? '#FACC15' : 'rgba(255,255,255,0.06)',
-                        color: settings.currencySymbol !== 'rupee' ? '#0F172A' : '#E2E8F0',
-                      }}
-                    >
-                      <img src="/images/diamond.png" alt="" style={{ width: '13px', height: 'auto' }} />
-                      Diamond
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Instant Theme Preset
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                    {QUICK_PRESETS.map((p) => {
-                      const isCur = (currentTheme.activePreset || 'default') === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => handleApplyPreset(p.id)}
-                          style={{
-                            border: 'none',
-                            borderRadius: '999px',
-                            padding: '4px 9px',
-                            fontSize: '0.64rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            background: isCur ? p.theme['accent-color'] : 'rgba(255,255,255,0.07)',
-                            color: isCur ? '#0F172A' : '#E2E8F0',
-                          }}
-                        >
-                          {p.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Header &amp; Footer Chrome
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                    {(['glass', 'gradient', 'solid'] as HeaderStyleMode[]).map((hs) => (
-                      <button
-                        key={hs}
-                        type="button"
-                        onClick={() => handleHeaderFooterStyle({ headerStyle: hs })}
-                        style={{
-                          border: 'none',
-                          borderRadius: '6px',
-                          padding: '4px 8px',
-                          fontSize: '0.62rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          background: currentTheme.headerStyle === hs ? '#38BDF8' : 'rgba(255,255,255,0.06)',
-                          color: currentTheme.headerStyle === hs ? '#0F172A' : '#CBD5E1',
-                        }}
-                      >
-                        Head: {hs}
-                      </button>
-                    ))}
-                    {(['floating', 'glass', 'solid'] as FooterStyleMode[]).map((fs) => (
-                      <button
-                        key={fs}
-                        type="button"
-                        onClick={() => handleHeaderFooterStyle({ footerStyle: fs })}
-                        style={{
-                          border: 'none',
-                          borderRadius: '6px',
-                          padding: '4px 8px',
-                          fontSize: '0.62rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          background: currentTheme.footerStyle === fs ? '#C084FC' : 'rgba(255,255,255,0.06)',
-                          color: currentTheme.footerStyle === fs ? '#0F172A' : '#CBD5E1',
-                        }}
-                      >
-                        Nav: {fs}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <input
-                    type="text"
-                    value={appNameInput}
-                    onChange={(e) => setAppNameInput(e.target.value)}
-                    placeholder="Org Name"
-                    style={{
-                      width: '100%',
-                      border: 'none',
-                      borderRadius: '8px',
-                      background: '#070B14',
-                      color: '#F8FAFC',
-                      padding: '7px 10px',
-                      fontSize: '0.74rem',
-                      outline: 'none',
-                    }}
-                  />
-                  <input
-                    type="text"
-                    value={marqueeInput}
-                    onChange={(e) => setMarqueeInput(e.target.value)}
-                    placeholder="Announcement Marquee Text..."
-                    style={{
-                      width: '100%',
-                      border: 'none',
-                      borderRadius: '8px',
-                      background: '#070B14',
-                      color: '#F8FAFC',
-                      padding: '7px 10px',
-                      fontSize: '0.74rem',
-                      outline: 'none',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveSiteCopy}
-                    style={{
-                      border: 'none',
-                      borderRadius: '8px',
-                      background: 'linear-gradient(135deg, #FACC15, #F59E0B)',
-                      color: '#0F172A',
-                      fontSize: '0.72rem',
-                      fontWeight: 800,
-                      padding: '7px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Apply Name &amp; Marquee
-                  </button>
-                </div>
-              </>
-            )}
-
-            {activeTab === 'money' && (
-              <>
-                <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '10px', padding: '9px 11px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '7px' }}>
-                    <span style={{ fontSize: '0.68rem', color: '#94A3B8', fontWeight: 600 }}>Live Wallet Balance</span>
-                    <strong style={{ fontSize: '0.96rem', color: '#4ADE80' }}>
-                      ₹{(userProfile?.balance ?? 0).toLocaleString('en-IN')}
-                    </strong>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '5px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustBalance(5000, 0, 0)}
-                      style={{ border: 'none', borderRadius: '7px', padding: '6px 4px', background: 'rgba(34,197,94,0.16)', color: '#4ADE80', fontSize: '0.64rem', fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      +₹5,000
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustBalance(2500, 2500, 0)}
-                      style={{ border: 'none', borderRadius: '7px', padding: '6px 4px', background: 'rgba(56,189,248,0.16)', color: '#38BDF8', fontSize: '0.64rem', fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      +₹2.5k Win
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSetExact143380}
-                      style={{ border: 'none', borderRadius: '7px', padding: '6px 4px', background: 'rgba(250,204,21,0.16)', color: '#FACC15', fontSize: '0.64rem', fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      ₹1,43,380
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Pending Deposits ({deposits.length})
-                  </div>
-                  {deposits.length === 0 ? (
-                    <div style={{ fontSize: '0.68rem', color: '#64748B' }}>No pending deposits.</div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      {deposits.map((d) => (
-                        <div key={d.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '8px', padding: '7px 9px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                          <div style={{ fontSize: '0.68rem' }}>
-                            <strong style={{ color: '#FFFFFF' }}>₹{d.amount}</strong>{' '}
-                            <span style={{ color: '#94A3B8' }}>({d.utr})</span>
-                          </div>
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button type="button" onClick={() => handleProcessDeposit(d, true)} style={{ border: 'none', borderRadius: '5px', padding: '3px 7px', background: '#22C55E', color: '#052E16', fontSize: '0.6rem', fontWeight: 800, cursor: 'pointer' }}>Approve</button>
-                            <button type="button" onClick={() => handleProcessDeposit(d, false)} style={{ border: 'none', borderRadius: '5px', padding: '3px 7px', background: '#EF4444', color: '#FFF', fontSize: '0.6rem', fontWeight: 800, cursor: 'pointer' }}>Reject</button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Pending Withdrawals ({withdrawals.length})
-                  </div>
-                  {withdrawals.length === 0 ? (
-                    <div style={{ fontSize: '0.68rem', color: '#64748B' }}>No pending withdrawals.</div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      {withdrawals.map((w) => (
-                        <div key={w.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '8px', padding: '7px 9px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                          <div style={{ fontSize: '0.68rem' }}>
-                            <strong style={{ color: '#FFFFFF' }}>₹{w.amount}</strong>{' '}
-                            <span style={{ color: '#94A3B8' }}>{w.methodDetails?.accountInfo}</span>
-                          </div>
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button type="button" onClick={() => handleProcessWithdrawal(w, true)} style={{ border: 'none', borderRadius: '5px', padding: '3px 7px', background: '#22C55E', color: '#052E16', fontSize: '0.6rem', fontWeight: 800, cursor: 'pointer' }}>Pay</button>
-                            <button type="button" onClick={() => handleProcessWithdrawal(w, false)} style={{ border: 'none', borderRadius: '5px', padding: '3px 7px', background: '#EF4444', color: '#FFF', fontSize: '0.6rem', fontWeight: 800, cursor: 'pointer' }}>Reject</button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {claims.length > 0 && (
-                  <div>
-                    <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                      Pending Vouchers ({claims.length})
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      {claims.map((c) => (
-                        <div key={c.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '8px', padding: '7px 9px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                          <span style={{ fontSize: '0.68rem', color: '#FACC15', fontWeight: 700 }}>{c.itemLabel}</span>
-                          <button type="button" onClick={() => handleApproveVoucher(c)} style={{ border: 'none', borderRadius: '5px', padding: '3px 8px', background: '#FACC15', color: '#0F172A', fontSize: '0.6rem', fontWeight: 800, cursor: 'pointer' }}>
-                            Issue Code
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {activeTab === 'match' && (
-              <>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={handlePushSampleNotification}
-                    style={{ border: 'none', borderRadius: '8px', padding: '8px', background: 'rgba(56,189,248,0.16)', color: '#38BDF8', fontSize: '0.66rem', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    <i className="bi bi-bell-fill me-1" /> Push Alert
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResetSpinLimits}
-                    style={{ border: 'none', borderRadius: '8px', padding: '8px', background: 'rgba(168,85,247,0.18)', color: '#C084FC', fontSize: '0.66rem', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    <i className="bi bi-arrow-repeat me-1" /> Reset Wheel
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                  {tournaments.map((t) => (
-                    <div key={t.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '9px', padding: '8px 10px' }}>
-                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#FFFFFF', marginBottom: '5px' }}>
-                        {t.name}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleIdPass(t)}
-                          style={{
-                            border: 'none',
-                            borderRadius: '5px',
-                            padding: '3px 7px',
-                            fontSize: '0.6rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            background: t.showIdPass ? '#22C55E' : 'rgba(255,255,255,0.08)',
-                            color: t.showIdPass ? '#052E16' : '#CBD5E1',
-                          }}
-                        >
-                          ID/Pass: {t.showIdPass ? 'ON' : 'OFF'}
-                        </button>
-                        {(['upcoming', 'ongoing', 'result', 'cancelled'] as const).map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            onClick={() => handleCycleTourneyStatus(t, st)}
-                            style={{
-                              border: 'none',
-                              borderRadius: '5px',
-                              padding: '3px 6px',
-                              fontSize: '0.58rem',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              textTransform: 'uppercase',
-                              background: t.status === st ? '#FACC15' : 'rgba(255,255,255,0.06)',
-                              color: t.status === st ? '#0F172A' : '#94A3B8',
-                            }}
-                          >
-                            {st}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeTab === 'locks' && (
-              <>
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Maintenance Mode Override
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleSetMaintenance(null)}
-                      style={{
-                        border: 'none',
-                        borderRadius: '7px',
-                        padding: '6px 10px',
-                        fontSize: '0.66rem',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        background: !isMaintenanceOn ? '#22C55E' : 'rgba(255,255,255,0.07)',
-                        color: !isMaintenanceOn ? '#052E16' : '#E2E8F0',
-                      }}
-                    >
-                      OFF (Live)
-                    </button>
-                    {MAINTENANCE_TEMPLATES.map((tpl) => {
-                      const activeTpl = isMaintenanceOn && settings.maintenance?.template === tpl.key;
-                      return (
-                        <button
-                          key={tpl.key}
-                          type="button"
-                          onClick={() => handleSetMaintenance(tpl.key)}
-                          style={{
-                            border: 'none',
-                            borderRadius: '7px',
-                            padding: '6px 9px',
-                            fontSize: '0.64rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            background: activeTpl ? '#EF4444' : 'rgba(239, 68, 68, 0.14)',
-                            color: activeTpl ? '#FFFFFF' : '#FCA5A5',
-                          }}
-                        >
-                          {tpl.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#94A3B8', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Player Account Ban State
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '5px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleSetBanState('active')}
-                      style={{
-                        border: 'none',
-                        borderRadius: '7px',
-                        padding: '6px',
-                        fontSize: '0.64rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: !isUserBanned ? '#22C55E' : 'rgba(255,255,255,0.07)',
-                        color: !isUserBanned ? '#052E16' : '#E2E8F0',
-                      }}
-                    >
-                      Active
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSetBanState('temporary')}
-                      style={{
-                        border: 'none',
-                        borderRadius: '7px',
-                        padding: '6px',
-                        fontSize: '0.64rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: userProfile?.banType === 'temporary' && isUserBanned ? '#F59E0B' : 'rgba(245,158,11,0.16)',
-                        color: userProfile?.banType === 'temporary' && isUserBanned ? '#0F172A' : '#FCD34D',
-                      }}
-                    >
-                      Temp Ban
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSetBanState('permanent')}
-                      style={{
-                        border: 'none',
-                        borderRadius: '7px',
-                        padding: '6px',
-                        fontSize: '0.64rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: userProfile?.banType === 'permanent' && isUserBanned ? '#EF4444' : 'rgba(239,68,68,0.16)',
-                        color: userProfile?.banType === 'permanent' && isUserBanned ? '#FFFFFF' : '#FCA5A5',
-                      }}
-                    >
-                      Perm Ban
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+          <div style={{ display: 'flex', gap: '5px' }}>
+            <input
+              type="number"
+              min={1}
+              value={moneyInput}
+              onChange={(e) => setMoneyInput(e.target.value)}
+              placeholder="Amount"
+              style={inputBase}
+            />
+            <button
+              type="button"
+              onClick={() => customAmt > 0 && handleAdjustMoney(customAmt)}
+              style={{ ...btnBase, background: '#FFFFFF', color: '#050507', borderColor: '#FFFFFF' }}
+            >
+              Add
+            </button>
+            <button
+              type="button"
+              onClick={() => customAmt > 0 && handleAdjustMoney(-customAmt)}
+              style={btnBase}
+            >
+              Reduce
+            </button>
           </div>
         </div>
-      )}
-    </>
+
+        {/* 3. Ban Self with Types */}
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
+          <div style={sectionTitleStyle}>Account Ban Status</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '5px' }}>
+            {(
+              [
+                { id: 'active', label: 'Active' },
+                { id: 'temporary', label: 'Temp Ban' },
+                { id: 'permanent', label: 'Perm Ban' },
+              ] as const
+            ).map((opt) => {
+              const active = currentBanMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSetBanState(opt.id)}
+                  style={{
+                    ...btnBase,
+                    background: active ? '#FFFFFF' : '#111114',
+                    color: active ? '#050507' : '#D4D4D8',
+                    borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.12)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. Change ESP Org Logo or Name */}
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
+          <div style={sectionTitleStyle}>Esports Org Name &amp; Logo</div>
+
+          <div style={{ display: 'flex', gap: '5px', marginBottom: '6px' }}>
+            <input
+              type="text"
+              value={orgNameInput}
+              onChange={(e) => setOrgNameInput(e.target.value)}
+              placeholder="Organisation Name"
+              style={inputBase}
+            />
+            <button
+              type="button"
+              onClick={handleSaveOrgName}
+              style={{ ...btnBase, background: '#FFFFFF', color: '#050507', borderColor: '#FFFFFF' }}
+            >
+              Save
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: '5px', marginBottom: '7px' }}>
+            <input
+              type="text"
+              value={logoUrlInput}
+              onChange={(e) => setLogoUrlInput(e.target.value)}
+              placeholder="Logo URL"
+              style={inputBase}
+            />
+            <button
+              type="button"
+              onClick={() => handleApplyLogo(logoUrlInput)}
+              style={btnBase}
+            >
+              Set
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Upload image file"
+              style={btnBase}
+            >
+              Upload
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileUpload}
+              style={{ display: 'none' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+            {LOGO_PRESETS.map((preset) => {
+              const isSelected = settings.logoUrl === preset.url;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => handleApplyLogo(preset.url)}
+                  title={preset.label}
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    padding: '2px',
+                    borderRadius: '6px',
+                    border: isSelected
+                      ? '2px solid #FFFFFF'
+                      : '1px solid rgba(255,255,255,0.16)',
+                    background: '#111114',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <img
+                    src={preset.url}
+                    alt={preset.label}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 
