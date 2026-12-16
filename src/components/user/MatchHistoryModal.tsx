@@ -3,6 +3,7 @@ import { ref, get } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import DiamondIcon from '../common/DiamondIcon';
+import FramedAvatar from '../common/FramedAvatar';
 
 interface MatchHistoryModalProps {
   onClose: () => void;
@@ -27,7 +28,7 @@ const getRankMeta = (rank: number) => {
 };
 
 const MatchHistoryModal: React.FC<MatchHistoryModalProps> = ({ onClose, onViewResults }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, userProfile } = useAuth();
   const [history, setHistory] = useState<MatchRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -86,12 +87,47 @@ const MatchHistoryModal: React.FC<MatchHistoryModalProps> = ({ onClose, onViewRe
           borderBottom: '1px solid rgba(255,255,255,0.06)',
           flexShrink: 0,
         }}>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
-              Match History
-            </div>
-            <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '1px' }}>
-              {loading ? '...' : `${history.length} matches`}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+            {userProfile && (
+              <FramedAvatar
+                src={userProfile.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.displayName || 'Player')}&background=1E293B&color=E2E8F0&bold=true`}
+                alt={userProfile.displayName || 'Player'}
+                size={38}
+                frameUrl={userProfile.appliedFrameUrl}
+                frameEffect={userProfile.appliedFrameEffect}
+                frameColor={userProfile.appliedFrameColor}
+              >
+                {userProfile.appliedBadgeUrl && (
+                  <span
+                    className="badge-sweep-wrap"
+                    data-effect={userProfile.appliedBadgeEffect || 'light-sweep'}
+                    style={{
+                      bottom: '-3px',
+                      right: '-3px',
+                      zIndex: 10,
+                      width: '14px',
+                      height: '14px',
+                      ['--badge-color' as any]: (() => {
+                        const clean = (userProfile.appliedBadgeColor || '#FFFFFF').replace('#', '');
+                        const r = parseInt(clean.substring(0, 2), 16) || 255;
+                        const g = parseInt(clean.substring(2, 4), 16) || 255;
+                        const b = parseInt(clean.substring(4, 6), 16) || 255;
+                        return `${r}, ${g}, ${b}`;
+                      })(),
+                    }}
+                  >
+                    <img src={userProfile.appliedBadgeUrl} alt="Badge" style={{ width: '14px', height: '14px' }} />
+                  </span>
+                )}
+              </FramedAvatar>
+            )}
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0', letterSpacing: '-0.01em' }}>
+                Match History
+              </div>
+              <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '1px' }}>
+                {loading ? '...' : `${history.length} matches`}
+              </div>
             </div>
           </div>
           <button

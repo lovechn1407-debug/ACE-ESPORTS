@@ -20,6 +20,7 @@ import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import StripMarqueeText from '../common/StripMarqueeText';
 import DiamondIcon from '../common/DiamondIcon';
+import FramedAvatar from '../common/FramedAvatar';
 
 interface TournamentsProps {
   gameId: string;
@@ -316,6 +317,9 @@ const Tournaments: React.FC<TournamentsProps> = ({
             appliedBadgeUrl:    s.val().appliedBadgeUrl    || '',
             appliedBadgeEffect: s.val().appliedBadgeEffect || 'light-sweep',
             appliedBadgeColor:  s.val().appliedBadgeColor  || '#FFFFFF',
+            appliedFrameUrl:    s.val().appliedFrameUrl    || '',
+            appliedFrameEffect: s.val().appliedFrameEffect || 'energy-aura',
+            appliedFrameColor:  s.val().appliedFrameColor  || '',
             username: reg.username,
             gameUid: reg.gameUid,
             role: s.val().isAdmin ? 'ADMIN' : '',
@@ -328,6 +332,9 @@ const Tournaments: React.FC<TournamentsProps> = ({
             appliedBadgeUrl: '',
             appliedBadgeEffect: 'light-sweep',
             appliedBadgeColor: '#FFFFFF',
+            appliedFrameUrl: '',
+            appliedFrameEffect: 'energy-aura',
+            appliedFrameColor: '',
             role: '',
             teammates
           };
@@ -1717,7 +1724,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                   {registeredPlayersList.length > 0 ? (
                     selectedTourney.mode === 'Solo' ? (
                       /* ───── SOLO MODE LIST ───── */
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {registeredPlayersList.map((player, idx) => (
                           <div
                             key={player.uid}
@@ -1726,7 +1733,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              padding: '8px 14px',
+                              padding: '14px 14px',
                               borderRadius: '8px',
                               background: "url('/images/list_item_bg.webp') no-repeat center center",
                               backgroundSize: 'cover',
@@ -1737,29 +1744,27 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               <span style={{ fontSize: '0.9rem', color: '#FFFFFF', fontWeight: 800, width: '22px', textAlign: 'center' }}>
                                 #{idx + 1}
                               </span>
-                              
-                              <div style={{ width: '38px', height: '38px', flexShrink: 0 }}>
-                                <img 
-                                  src={
-                                    player.photoURL ||
-                                    getRandomLibraryAvatar(
-                                      libraryAvatars,
-                                      `solo-player-${selectedTourney?.id || gameId}-${player.uid}`,
-                                      player.username || player.displayName
-                                    )
-                                  } 
-                                  alt="avatar" 
-                                  className="w-100 h-100 object-fit-cover"
-                                  style={{ border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
-                                  onError={(e) => {
-                                    (e.target as HTMLImageElement).src = getRandomLibraryAvatar(
-                                      libraryAvatars,
-                                      `solo-player-err-${player.uid}`,
-                                      player.username || player.displayName
-                                    );
-                                  }}
-                                />
-                              </div>
+
+                              <FramedAvatar
+                                src={
+                                  player.photoURL ||
+                                  getRandomLibraryAvatar(
+                                    libraryAvatars,
+                                    `solo-player-${selectedTourney?.id || gameId}-${player.uid}`,
+                                    player.username || player.displayName
+                                  )
+                                }
+                                fallbackSrc={getRandomLibraryAvatar(
+                                  libraryAvatars,
+                                  `solo-player-err-${player.uid}`,
+                                  player.username || player.displayName
+                                )}
+                                alt="avatar"
+                                size={38}
+                                frameUrl={player.appliedFrameUrl}
+                                frameEffect={player.appliedFrameEffect}
+                                frameColor={player.appliedFrameColor}
+                              />
 
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -1840,7 +1845,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 style={{
                                   background: "url('/images/list_item_bg.webp') no-repeat center center",
                                   backgroundSize: 'cover',
-                                  padding: '8px 14px',
+                                  padding: '14px 14px',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'space-between',
@@ -1848,28 +1853,26 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                                  <div style={{ width: '38px', height: '38px', flexShrink: 0 }}>
-                                    <img 
-                                      src={
-                                        team.photoURL ||
-                                        getRandomLibraryAvatar(
-                                          libraryAvatars,
-                                          `duo-leader-${selectedTourney?.id || gameId}-${team.uid}`,
-                                          team.username || team.displayName
-                                        )
-                                      } 
-                                      alt="avatar" 
-                                      className="w-100 h-100 object-fit-cover"
-                                      style={{ border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
-                                      onError={(e) => {
-                                        (e.target as HTMLImageElement).src = getRandomLibraryAvatar(
-                                          libraryAvatars,
-                                          `duo-leader-err-${team.uid}`,
-                                          team.username || team.displayName
-                                        );
-                                      }}
-                                    />
-                                  </div>
+                                  <FramedAvatar
+                                    src={
+                                      team.photoURL ||
+                                      getRandomLibraryAvatar(
+                                        libraryAvatars,
+                                        `duo-leader-${selectedTourney?.id || gameId}-${team.uid}`,
+                                        team.username || team.displayName
+                                      )
+                                    }
+                                    fallbackSrc={getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `duo-leader-err-${team.uid}`,
+                                      team.username || team.displayName
+                                    )}
+                                    alt="avatar"
+                                    size={38}
+                                    frameUrl={team.appliedFrameUrl}
+                                    frameEffect={team.appliedFrameEffect}
+                                    frameColor={team.appliedFrameColor}
+                                  />
 
                                   <div style={{ minWidth: 0 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -1972,7 +1975,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               style={{
                                 background: "url('/images/list_item_bg.webp') no-repeat center center",
                                 backgroundSize: 'cover',
-                                padding: '8px 14px',
+                                padding: '14px 14px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
@@ -1984,29 +1987,27 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 <span style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#FFFFFF', minWidth: '24px' }}>
                                   #{idx + 1}
                                 </span>
-                                
-                                <div style={{ width: '38px', height: '38px', flexShrink: 0 }}>
-                                  <img 
-                                    src={
-                                      team.photoURL ||
-                                      getRandomLibraryAvatar(
-                                        libraryAvatars,
-                                        `squad-leader-${selectedTourney?.id || gameId}-${team.uid}`,
-                                        team.username || team.displayName
-                                      )
-                                    } 
-                                    alt="avatar" 
-                                    className="w-100 h-100 object-fit-cover"
-                                    style={{ border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
-                                    onError={(e) => {
-                                      (e.target as HTMLImageElement).src = getRandomLibraryAvatar(
-                                        libraryAvatars,
-                                        `squad-leader-err-${team.uid}`,
-                                        team.username || team.displayName
-                                      );
-                                    }}
-                                  />
-                                </div>
+
+                                <FramedAvatar
+                                  src={
+                                    team.photoURL ||
+                                    getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `squad-leader-${selectedTourney?.id || gameId}-${team.uid}`,
+                                      team.username || team.displayName
+                                    )
+                                  }
+                                  fallbackSrc={getRandomLibraryAvatar(
+                                    libraryAvatars,
+                                    `squad-leader-err-${team.uid}`,
+                                    team.username || team.displayName
+                                  )}
+                                  alt="avatar"
+                                  size={38}
+                                  frameUrl={team.appliedFrameUrl}
+                                  frameEffect={team.appliedFrameEffect}
+                                  frameColor={team.appliedFrameColor}
+                                />
 
                                 <div style={{ minWidth: 0 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -2838,7 +2839,7 @@ const Tournaments: React.FC<TournamentsProps> = ({
                               style={{
                                 background: "url('/images/list_item_bg.webp') no-repeat center center",
                                 backgroundSize: 'cover',
-                                padding: '8px 14px',
+                                padding: '14px 14px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
@@ -2849,21 +2850,22 @@ const Tournaments: React.FC<TournamentsProps> = ({
                                 <span style={{ fontSize: '0.85rem', color: isSelected ? '#EF4444' : '#FFFFFF', fontWeight: 800, width: '22px', textAlign: 'center' }}>
                                   #{idx + 1}
                                 </span>
-                                
-                                <div style={{ width: '36px', height: '36px', flexShrink: 0 }}>
-                                  <img 
-                                    src={
-                                      p.photoURL ||
-                                      getRandomLibraryAvatar(
-                                        libraryAvatars,
-                                        `report-player-${p.uid}`,
-                                        p.inGameUsername || p.displayName
-                                      )
-                                    } 
-                                    alt="avatar" 
-                                    style={{ width: '36px', height: '36px', objectFit: 'cover', border: '0.5px solid rgba(255,255,255,0.15)', borderRadius: '0px' }}
-                                  />
-                                </div>
+
+                                <FramedAvatar
+                                  src={
+                                    p.photoURL ||
+                                    getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `report-player-${p.uid}`,
+                                      p.inGameUsername || p.displayName
+                                    )
+                                  }
+                                  alt="avatar"
+                                  size={36}
+                                  frameUrl={(p as any).appliedFrameUrl}
+                                  frameEffect={(p as any).appliedFrameEffect}
+                                  frameColor={(p as any).appliedFrameColor}
+                                />
 
                                 <div style={{ minWidth: 0 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>

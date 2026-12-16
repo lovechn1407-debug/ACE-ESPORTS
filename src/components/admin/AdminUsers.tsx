@@ -34,6 +34,7 @@ import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { formatBanCountdown, isBanActive, isTemporaryBanActive } from '../../utils/banStatus';
 import { syncUserBanBlacklist, removeVerifiedNumberIndex } from '../../utils/antiSpam';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
+import FramedAvatar from '../common/FramedAvatar';
 
 interface UserProfile {
   uid: string;
@@ -57,6 +58,9 @@ interface UserProfile {
   appliedBadgeUrl?: string;
   appliedBadgeEffect?: string;
   appliedBadgeColor?: string;
+  appliedFrameUrl?: string;
+  appliedFrameEffect?: string;
+  appliedFrameColor?: string;
   mobileNumber?: string;
   mobileVerified?: boolean;
   mobileVerifiedAt?: number;
@@ -480,17 +484,18 @@ const AdminUsers: React.FC<AdminUsersProps> = ({
                       return (
                         <Table.Row key={u.uid}>
                           <Table.Cell>
-                            <div className="flex items-center gap-3">
-                              <div className="relative shrink-0">
-                                <Avatar size="sm">
-                                  <Avatar.Image src={avatarSrc} alt={u.displayName || 'Player'} />
-                                  <Avatar.Fallback>
-                                    {(u.displayName || 'P').slice(0, 2).toUpperCase()}
-                                  </Avatar.Fallback>
-                                </Avatar>
+                            <div className="flex items-center gap-3 py-1">
+                              <FramedAvatar
+                                src={avatarSrc}
+                                alt={u.displayName || 'Player'}
+                                size={36}
+                                frameUrl={u.appliedFrameUrl}
+                                frameEffect={u.appliedFrameEffect}
+                                frameColor={u.appliedFrameColor}
+                              >
                                 {u.appliedBadgeUrl && (
                                   <div
-                                    className="badge-sweep-wrap absolute -right-0.5 -bottom-0.5 h-4 w-4 overflow-hidden rounded-full"
+                                    className="badge-sweep-wrap absolute -right-0.5 -bottom-0.5 z-10 h-4 w-4 overflow-hidden rounded-full"
                                     data-effect={u.appliedBadgeEffect || 'light-sweep'}
                                     style={{
                                       ['--badge-color' as any]: hexToRgbStr(
@@ -505,7 +510,7 @@ const AdminUsers: React.FC<AdminUsersProps> = ({
                                     />
                                   </div>
                                 )}
-                              </div>
+                              </FramedAvatar>
                               <div className="min-w-0">
                                 <div className="truncate font-medium text-foreground">
                                   {u.displayName || 'Guest Player'}

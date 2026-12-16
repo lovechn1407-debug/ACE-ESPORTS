@@ -12,6 +12,7 @@ import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import StripMarqueeText from '../common/StripMarqueeText';
 import DiamondIcon from '../common/DiamondIcon';
+import FramedAvatar from '../common/FramedAvatar';
 import profileCardBg from '../../assets/profile_card_bg.webp';
 
 interface ProfileProps {
@@ -233,7 +234,12 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
   useEffect(() => {
     setBannerError(false);
-    preloadImages([bannerURL, userProfile?.photoURL, (userProfile as any)?.appliedBadgeUrl]);
+    preloadImages([
+      bannerURL,
+      userProfile?.photoURL,
+      (userProfile as any)?.appliedBadgeUrl,
+      (userProfile as any)?.appliedFrameUrl,
+    ]);
   }, [bannerURL, userProfile]);
 
   return (
@@ -339,52 +345,18 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
               zIndex: 5
             }}
           >
-            {/* Avatar Photo Frame */}
-            <div
+            {/* Avatar Photo Frame (Sits in front of player banner, behind camera & badge) */}
+            <FramedAvatar
+              src={userProfile?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile?.displayName || 'User')}&background=0F172A&color=E2E8F0&bold=true&size=100`}
+              alt="Avatar"
+              size="100%"
+              frameUrl={(userProfile as any)?.appliedFrameUrl}
+              frameEffect={(userProfile as any)?.appliedFrameEffect}
+              frameColor={(userProfile as any)?.appliedFrameColor}
+              border="2px solid #0F172A"
               onClick={openAvatarPicker}
-              style={{
-                width: '100%',
-                height: '100%',
-                cursor: 'pointer',
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#1e293b',
-                border: '2px solid #0F172A',
-                borderRadius: '0px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
-                position: 'relative'
-              }}
-            >
-              <img
-                src={userProfile?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile?.displayName || 'User')}&background=0F172A&color=E2E8F0&bold=true&size=100`}
-                alt="Avatar"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  borderRadius: '0px'
-                }}
-              />
-
-              {/* Camera Hover overlay indicator */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'rgba(0,0,0,0.5)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: 0,
-                  transition: 'opacity 0.25s ease'
-                }}
-                className="avatar-hover-overlay"
-              >
-                <i className="bi bi-camera-fill text-white" style={{ fontSize: '0.9rem' }}></i>
-              </div>
-            </div>
+              containerStyle={{ boxShadow: '0 4px 12px rgba(0,0,0,0.45)' }}
+            />
 
             {/* Change Avatar Camera Button - Top Left of Avatar Photo */}
             <button
@@ -566,33 +538,38 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
           <div className="position-relative mb-2" style={{ zIndex: 2 }}>
             <div style={{ position: 'relative', display: 'inline-block' }}>
-              <img
+              <FramedAvatar
                 src={userProfile?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile?.displayName || 'User')}&background=0F172A&color=E2E8F0&bold=true&size=80`}
                 alt="Avatar"
-                className="profile-avatar"
-              />
-              {(userProfile as any)?.appliedBadgeUrl && (
-                <span
-                  className="badge-sweep-wrap"
-                  data-effect={(userProfile as any).appliedBadgeEffect || 'light-sweep'}
-                  style={{
-                    position: 'absolute',
-                    bottom: '-4px',
-                    right: '-4px',
-                    zIndex: 5,
-                    width: '28px',
-                    height: '28px',
-                    display: 'block',
-                    ['--badge-color' as any]: hexToRgbStr((userProfile as any).appliedBadgeColor || '#FFFFFF'),
-                  }}
-                >
-                  <img
-                    src={(userProfile as any).appliedBadgeUrl}
-                    alt="Badge"
-                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                  />
-                </span>
-              )}
+                size={84}
+                borderRadius="50%"
+                frameUrl={(userProfile as any)?.appliedFrameUrl}
+                frameEffect={(userProfile as any)?.appliedFrameEffect}
+                frameColor={(userProfile as any)?.appliedFrameColor}
+              >
+                {(userProfile as any)?.appliedBadgeUrl && (
+                  <span
+                    className="badge-sweep-wrap"
+                    data-effect={(userProfile as any).appliedBadgeEffect || 'light-sweep'}
+                    style={{
+                      position: 'absolute',
+                      bottom: '-4px',
+                      right: '-4px',
+                      zIndex: 10,
+                      width: '28px',
+                      height: '28px',
+                      display: 'block',
+                      ['--badge-color' as any]: hexToRgbStr((userProfile as any).appliedBadgeColor || '#FFFFFF'),
+                    }}
+                  >
+                    <img
+                      src={(userProfile as any).appliedBadgeUrl}
+                      alt="Badge"
+                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    />
+                  </span>
+                )}
+              </FramedAvatar>
             </div>
             <button
               className="btn btn-sm btn-dark rounded-circle position-absolute border-2 border-dark"

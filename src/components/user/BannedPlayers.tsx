@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { isBanActive } from '../../utils/banStatus';
 import { preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
+import FramedAvatar from '../common/FramedAvatar';
 
 interface BannedPlayer {
   uid: string;
@@ -12,6 +13,9 @@ interface BannedPlayer {
   appliedBadgeUrl?: string;
   appliedBadgeEffect?: string;
   appliedBadgeColor?: string;
+  appliedFrameUrl?: string;
+  appliedFrameEffect?: string;
+  appliedFrameColor?: string;
   blockReason?: string;
   gameUid?: string;
 }
@@ -53,6 +57,9 @@ const BannedPlayers: React.FC<BannedPlayersProps> = ({ onBack }) => {
                 appliedBadgeUrl:    val.appliedBadgeUrl || '',
                 appliedBadgeEffect: val.appliedBadgeEffect || 'light-sweep',
                 appliedBadgeColor:  val.appliedBadgeColor || '#FFFFFF',
+                appliedFrameUrl:    val.appliedFrameUrl || '',
+                appliedFrameEffect: val.appliedFrameEffect || 'energy-aura',
+                appliedFrameColor:  val.appliedFrameColor || '',
                 blockReason: val.blockReason || 'Violation of fair play policies.',
                 gameUid: val.gameUid || ''
               });
@@ -120,23 +127,25 @@ const BannedPlayers: React.FC<BannedPlayersProps> = ({ onBack }) => {
                 key={p.uid} 
                 className="card custom-card banned-player-card d-flex flex-row align-items-center gap-3"
               >
-                {/* Avatar with Badge overlay */}
-                <div style={{ position: 'relative', display: 'inline-block', width: '42px', height: '42px', flexShrink: 0 }}>
-                  <img
-                    src={avatarUrl}
-                    alt={p.displayName}
-                    className="border border-danger border-opacity-20"
-                    style={{ width: '42px', height: '42px', objectFit: 'cover', borderRadius: '0px' }}
-                  />
+                {/* Avatar with Frame + Badge overlay */}
+                <FramedAvatar
+                  src={avatarUrl}
+                  alt={p.displayName}
+                  size={42}
+                  frameUrl={p.appliedFrameUrl}
+                  frameEffect={p.appliedFrameEffect}
+                  frameColor={p.appliedFrameColor}
+                  border="1px solid rgba(239, 68, 68, 0.25)"
+                >
                   {p.appliedBadgeUrl && (
-                    <span 
-                      className="badge-sweep-wrap" 
+                    <span
+                      className="badge-sweep-wrap"
                       data-effect={p.appliedBadgeEffect || 'light-sweep'}
                       style={{
                         position: 'absolute',
                         bottom: '-4px',
                         right: '-4px',
-                        zIndex: 5,
+                        zIndex: 10,
                         width: '20px',
                         height: '20px',
                         ['--badge-color' as any]: hexToRgbStr(p.appliedBadgeColor || '#FFFFFF')
@@ -145,7 +154,7 @@ const BannedPlayers: React.FC<BannedPlayersProps> = ({ onBack }) => {
                       <img src={p.appliedBadgeUrl} alt="Badge" style={{ width: '20px', height: '20px' }} />
                     </span>
                   )}
-                </div>
+                </FramedAvatar>
 
                 <div className="flex-grow-1 min-w-0">
                   <h6 className="text-white fw-bold mb-1 text-truncate">{p.displayName}</h6>

@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import DiamondIcon from '../common/DiamondIcon';
+import FramedAvatar from '../common/FramedAvatar';
 
 interface LeaderboardUser {
   uid: string;
@@ -12,6 +13,9 @@ interface LeaderboardUser {
   appliedBadgeUrl?: string;
   appliedBadgeEffect?: string;
   appliedBadgeColor?: string;
+  appliedFrameUrl?: string;
+  appliedFrameEffect?: string;
+  appliedFrameColor?: string;
   leaderboardRank: number;
   leaderboardDisplayEarnings: number;
 }
@@ -53,6 +57,9 @@ const Leaderboard: React.FC = () => {
                 appliedBadgeUrl:    val.appliedBadgeUrl || '',
                 appliedBadgeEffect: val.appliedBadgeEffect || 'light-sweep',
                 appliedBadgeColor:  val.appliedBadgeColor || '#FFFFFF',
+                appliedFrameUrl:    val.appliedFrameUrl || '',
+                appliedFrameEffect: val.appliedFrameEffect || 'energy-aura',
+                appliedFrameColor:  val.appliedFrameColor || '',
                 leaderboardRank: val.leaderboardRank,
                 leaderboardDisplayEarnings: val.leaderboardDisplayEarnings || 0
               });
@@ -105,12 +112,15 @@ const Leaderboard: React.FC = () => {
                   <div className="podium-card">
                     {/* Avatar — absolutely inside card at top center */}
                     <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
-                        <img
-                          src={secondPlace.photoURL || defaultAvatar(secondPlace.displayName, 52)}
-                          alt="2nd Place"
-                          className="podium-avatar"
-                        />
+                      <FramedAvatar
+                        src={secondPlace.photoURL || defaultAvatar(secondPlace.displayName, 52)}
+                        alt="2nd Place"
+                        size={52}
+                        borderRadius="50%"
+                        frameUrl={secondPlace.appliedFrameUrl}
+                        frameEffect={secondPlace.appliedFrameEffect}
+                        frameColor={secondPlace.appliedFrameColor}
+                      >
                         {secondPlace.appliedBadgeUrl && (
                           <span
                             className="badge-sweep-wrap"
@@ -119,6 +129,7 @@ const Leaderboard: React.FC = () => {
                               position: 'absolute',
                               bottom: '-4px',
                               right: '-4px',
+                              zIndex: 10,
                               width: '18px',
                               height: '18px',
                               ['--badge-color' as any]: hexToRgbStr(secondPlace.appliedBadgeColor || '#FFFFFF'),
@@ -127,7 +138,7 @@ const Leaderboard: React.FC = () => {
                             <img src={secondPlace.appliedBadgeUrl} alt="Badge" style={{ width: '18px', height: '18px' }} />
                           </span>
                         )}
-                      </div>
+                      </FramedAvatar>
                     </div>
                     <div className="podium-name marquee-hover">
                       <span>{secondPlace.displayName}</span>
@@ -149,12 +160,15 @@ const Leaderboard: React.FC = () => {
                   <div className="podium-card">
                     {/* Avatar — absolutely inside card at top center */}
                     <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
-                        <img
-                          src={firstPlace.photoURL || defaultAvatar(firstPlace.displayName, 60)}
-                          alt="1st Place"
-                          className="podium-avatar"
-                        />
+                      <FramedAvatar
+                        src={firstPlace.photoURL || defaultAvatar(firstPlace.displayName, 60)}
+                        alt="1st Place"
+                        size={60}
+                        borderRadius="50%"
+                        frameUrl={firstPlace.appliedFrameUrl}
+                        frameEffect={firstPlace.appliedFrameEffect}
+                        frameColor={firstPlace.appliedFrameColor}
+                      >
                         {firstPlace.appliedBadgeUrl && (
                           <span
                             className="badge-sweep-wrap"
@@ -163,6 +177,7 @@ const Leaderboard: React.FC = () => {
                               position: 'absolute',
                               bottom: '-4px',
                               right: '-4px',
+                              zIndex: 10,
                               width: '20px',
                               height: '20px',
                               ['--badge-color' as any]: hexToRgbStr(firstPlace.appliedBadgeColor || '#FFFFFF'),
@@ -171,7 +186,7 @@ const Leaderboard: React.FC = () => {
                             <img src={firstPlace.appliedBadgeUrl} alt="Badge" style={{ width: '20px', height: '20px' }} />
                           </span>
                         )}
-                      </div>
+                      </FramedAvatar>
                     </div>
                     <div className="podium-name marquee-hover">
                       <span>{firstPlace.displayName}</span>
@@ -193,12 +208,15 @@ const Leaderboard: React.FC = () => {
                   <div className="podium-card">
                     {/* Avatar — absolutely inside card at top center */}
                     <div style={{ position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
-                        <img
-                          src={thirdPlace.photoURL || defaultAvatar(thirdPlace.displayName, 52)}
-                          alt="3rd Place"
-                          className="podium-avatar"
-                        />
+                      <FramedAvatar
+                        src={thirdPlace.photoURL || defaultAvatar(thirdPlace.displayName, 52)}
+                        alt="3rd Place"
+                        size={52}
+                        borderRadius="50%"
+                        frameUrl={thirdPlace.appliedFrameUrl}
+                        frameEffect={thirdPlace.appliedFrameEffect}
+                        frameColor={thirdPlace.appliedFrameColor}
+                      >
                         {thirdPlace.appliedBadgeUrl && (
                           <span
                             className="badge-sweep-wrap"
@@ -207,6 +225,7 @@ const Leaderboard: React.FC = () => {
                               position: 'absolute',
                               bottom: '-4px',
                               right: '-4px',
+                              zIndex: 10,
                               width: '18px',
                               height: '18px',
                               ['--badge-color' as any]: hexToRgbStr(thirdPlace.appliedBadgeColor || '#FFFFFF'),
@@ -215,7 +234,7 @@ const Leaderboard: React.FC = () => {
                             <img src={thirdPlace.appliedBadgeUrl} alt="Badge" style={{ width: '18px', height: '18px' }} />
                           </span>
                         )}
-                      </div>
+                      </FramedAvatar>
                     </div>
                     <div className="podium-name marquee-hover">
                       <span>{thirdPlace.displayName}</span>
@@ -244,33 +263,37 @@ const Leaderboard: React.FC = () => {
                       #{user.leaderboardRank}
                     </div>
 
-                    {/* Avatar with badge overlay - Added margins for clean gaps */}
-                    <div style={{ position: 'relative', display: 'inline-block', width: '48px', height: '48px', flexShrink: 0, marginLeft: '12px', marginRight: '16px' }}>
-                      <img 
-                        src={photoURL} 
-                        alt={user.displayName} 
-                        className="w-100 h-100 object-fit-cover" 
-                        style={{ borderRadius: '0px', border: '1.5px solid rgba(255,255,255,0.06)' }}
-                      />
-                      {user.appliedBadgeUrl && (
-                        <span
-                          className="badge-sweep-wrap"
-                          data-effect={user.appliedBadgeEffect || 'light-sweep'}
-                          style={{
-                            position: 'absolute',
-                            bottom: '-5px',
-                            right: '-5px',
-                            zIndex: 5,
-                            width: '19px',
-                            height: '19px',
-                            borderRadius: '50%',
-                            overflow: 'hidden',
-                            ['--badge-color' as any]: hexToRgbStr(user.appliedBadgeColor || '#FFFFFF'),
-                          }}
-                        >
-                          <img src={user.appliedBadgeUrl} alt="Badge" className="w-100 h-100 object-fit-contain" />
-                        </span>
-                      )}
+                    {/* Avatar with frame + badge overlay */}
+                    <div style={{ marginLeft: '12px', marginRight: '16px', flexShrink: 0 }}>
+                      <FramedAvatar
+                        src={photoURL}
+                        alt={user.displayName}
+                        size={46}
+                        frameUrl={user.appliedFrameUrl}
+                        frameEffect={user.appliedFrameEffect}
+                        frameColor={user.appliedFrameColor}
+                        border="1.5px solid rgba(255,255,255,0.06)"
+                      >
+                        {user.appliedBadgeUrl && (
+                          <span
+                            className="badge-sweep-wrap"
+                            data-effect={user.appliedBadgeEffect || 'light-sweep'}
+                            style={{
+                              position: 'absolute',
+                              bottom: '-5px',
+                              right: '-5px',
+                              zIndex: 10,
+                              width: '19px',
+                              height: '19px',
+                              borderRadius: '50%',
+                              overflow: 'hidden',
+                              ['--badge-color' as any]: hexToRgbStr(user.appliedBadgeColor || '#FFFFFF'),
+                            }}
+                          >
+                            <img src={user.appliedBadgeUrl} alt="Badge" className="w-100 h-100 object-fit-contain" />
+                          </span>
+                        )}
+                      </FramedAvatar>
                     </div>
 
                     {/* Stacked name and amount */}

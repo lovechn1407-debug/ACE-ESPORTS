@@ -4,6 +4,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 import DiamondIcon from '../common/DiamondIcon';
+import FramedAvatar from '../common/FramedAvatar';
 
 interface MatchResultsModalProps {
   tournamentId: string;
@@ -21,6 +22,9 @@ interface ResultEntry {
   appliedBadgeUrl?: string;
   appliedBadgeEffect?: string;
   appliedBadgeColor?: string;
+  appliedFrameUrl?: string;
+  appliedFrameEffect?: string;
+  appliedFrameColor?: string;
   rank: number;
   kills: number; // total team kills
   leaderKills?: number;
@@ -58,7 +62,28 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
           const raw: ResultEntry[] = data.fullResults || [];
           // Sort by rank ascending
           raw.sort((a, b) => (a.rank || 999) - (b.rank || 999));
-          setResults(raw);
+
+          // Enrich results with live frame & badge styles so even older matches display current frames
+          const uniqueUids = Array.from(new Set(raw.map((r) => r.uid).filter(Boolean)));
+          const userSnaps = await Promise.all(uniqueUids.map((uid) => get(ref(db, `users/${uid}`))));
+          const liveUserMap = new Map<string, any>();
+          userSnaps.forEach((uSnap) => {
+            if (uSnap.exists() && uSnap.key) liveUserMap.set(uSnap.key, uSnap.val());
+          });
+          const enriched = raw.map((r) => {
+            const liveU = liveUserMap.get(r.uid);
+            if (!liveU) return r;
+            return {
+              ...r,
+              appliedBadgeUrl: liveU.appliedBadgeUrl ?? r.appliedBadgeUrl,
+              appliedBadgeEffect: liveU.appliedBadgeEffect ?? r.appliedBadgeEffect,
+              appliedBadgeColor: liveU.appliedBadgeColor ?? r.appliedBadgeColor,
+              appliedFrameUrl: liveU.appliedFrameUrl || '',
+              appliedFrameEffect: liveU.appliedFrameEffect || r.appliedFrameEffect || 'energy-aura',
+              appliedFrameColor: liveU.appliedFrameColor || r.appliedFrameColor || '',
+            };
+          });
+          setResults(enriched);
         } else {
           setError('Tournament not found.');
         }
@@ -220,7 +245,7 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
                           display: 'flex',
                           alignItems: 'center',
                           gap: '10px',
-                          padding: '9px 12px',
+                          padding: '14px 12px',
                           position: 'relative',
                           backgroundImage: isBlacklisted ? 'none' : `url('/images/match_results_item_bg.webp')`,
                           backgroundSize: '120% 400%',
@@ -252,28 +277,34 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
                           )}
                         </div>
 
-                        {/* Leader Avatar */}
-                        <div style={{ position: 'relative', flexShrink: 0, zIndex: 1 }}>
-                          <img
+                        {/* Leader Avatar (Frame in front of banner, behind badge) */}
+                        <div style={{ position: 'relative', flexShrink: 0, zIndex: 2 }}>
+                          <FramedAvatar
                             src={avatarUrl}
                             alt={player.displayName}
-                            style={{ width: '34px', height: '34px', borderRadius: '0px', objectFit: 'cover', filter: isBlacklisted ? 'grayscale(0.4) brightness(0.7)' : 'none' }}
-                          />
-                          {player.appliedBadgeUrl && !isBlacklisted && (
-                            <span 
-                              className="badge-sweep-wrap" 
-                              data-effect={player.appliedBadgeEffect || 'light-sweep'}
-                              style={{
-                                bottom: '-3px',
-                                right: '-3px',
-                                width: '14px',
-                                height: '14px',
-                                ['--badge-color' as any]: hexToRgbStr(player.appliedBadgeColor || '#FFFFFF')
-                              }}
-                            >
-                              <img src={player.appliedBadgeUrl} alt="Badge" style={{ width: '14px', height: '14px' }} />
-                            </span>
-                          )}
+                            size={36}
+                            frameUrl={!isBlacklisted ? player.appliedFrameUrl : undefined}
+                            frameEffect={player.appliedFrameEffect}
+                            frameColor={player.appliedFrameColor}
+                            imageFilter={isBlacklisted ? 'grayscale(0.4) brightness(0.7)' : 'none'}
+                          >
+                            {player.appliedBadgeUrl && !isBlacklisted && (
+                              <span
+                                className="badge-sweep-wrap"
+                                data-effect={player.appliedBadgeEffect || 'light-sweep'}
+                                style={{
+                                  bottom: '-3px',
+                                  right: '-3px',
+                                  zIndex: 10,
+                                  width: '14px',
+                                  height: '14px',
+                                  ['--badge-color' as any]: hexToRgbStr(player.appliedBadgeColor || '#FFFFFF')
+                                }}
+                              >
+                                <img src={player.appliedBadgeUrl} alt="Badge" style={{ width: '14px', height: '14px' }} />
+                              </span>
+                            )}
+                          </FramedAvatar>
                         </div>
 
                         {/* Leader Info */}
@@ -428,28 +459,34 @@ const MatchResultsModal: React.FC<MatchResultsModalProps> = ({ tournamentId, tou
                       )}
                     </div>
 
-                    {/* Avatar */}
-                    <div style={{ position: 'relative', flexShrink: 0, zIndex: 1 }}>
-                      <img
+                    {/* Avatar (Frame in front of banner, behind badge) */}
+                    <div style={{ position: 'relative', flexShrink: 0, zIndex: 2 }}>
+                      <FramedAvatar
                         src={avatarUrl}
                         alt={player.displayName}
-                        style={{ width: '34px', height: '34px', borderRadius: '0px', objectFit: 'cover', filter: isBlacklisted ? 'grayscale(0.4) brightness(0.65)' : 'none' }}
-                      />
-                      {player.appliedBadgeUrl && !isBlacklisted && (
-                        <span 
-                          className="badge-sweep-wrap" 
-                          data-effect={player.appliedBadgeEffect || 'light-sweep'}
-                          style={{
-                            bottom: '-3px',
-                            right: '-3px',
-                            width: '14px',
-                            height: '14px',
-                            ['--badge-color' as any]: hexToRgbStr(player.appliedBadgeColor || '#FFFFFF')
-                          }}
-                        >
-                          <img src={player.appliedBadgeUrl} alt="Badge" style={{ width: '14px', height: '14px' }} />
-                        </span>
-                      )}
+                        size={36}
+                        frameUrl={!isBlacklisted ? player.appliedFrameUrl : undefined}
+                        frameEffect={player.appliedFrameEffect}
+                        frameColor={player.appliedFrameColor}
+                        imageFilter={isBlacklisted ? 'grayscale(0.4) brightness(0.65)' : 'none'}
+                      >
+                        {player.appliedBadgeUrl && !isBlacklisted && (
+                          <span
+                            className="badge-sweep-wrap"
+                            data-effect={player.appliedBadgeEffect || 'light-sweep'}
+                            style={{
+                              bottom: '-3px',
+                              right: '-3px',
+                              zIndex: 10,
+                              width: '14px',
+                              height: '14px',
+                              ['--badge-color' as any]: hexToRgbStr(player.appliedBadgeColor || '#FFFFFF')
+                            }}
+                          >
+                            <img src={player.appliedBadgeUrl} alt="Badge" style={{ width: '14px', height: '14px' }} />
+                          </span>
+                        )}
+                      </FramedAvatar>
                     </div>
 
                     {/* Name + IGN */}
