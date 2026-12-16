@@ -159,6 +159,7 @@ const AdminLayoutInner: React.FC = () => {
   const mobileMenuOpen = mobileDrawer.isOpen;
 
   const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
+  const [manageUserTargetUid, setManageUserTargetUid] = useState<string | null>(null);
   const loginLoggedRef = useRef(false);
 
   const supportChatModal = useBackModal(false);
@@ -814,7 +815,12 @@ const AdminLayoutInner: React.FC = () => {
           {activeTab === 'lanTournaments' && <AdminLanTournaments />}
           {activeTab === 'score' && <AdminTournamentManagement />}
           {activeTab === 'leaderboard' && <AdminLeaderboard />}
-          {activeTab === 'users' && <AdminUsers />}
+          {activeTab === 'users' && (
+            <AdminUsers
+              initialSelectedUid={manageUserTargetUid}
+              onClearInitialSelectedUid={() => setManageUserTargetUid(null)}
+            />
+          )}
           {activeTab === 'badges' && <AdminBadges />}
           {activeTab === 'imageLibrary' && <AdminImageLibrary />}
           {activeTab === 'earningZone' && <AdminEarningZone />}
@@ -823,7 +829,14 @@ const AdminLayoutInner: React.FC = () => {
           {activeTab === 'referrals' && <AdminReferrals />}
           {activeTab === 'notifications' && <AdminNotifications />}
           {activeTab === 'analytics' && <AdminAnalytics />}
-          {activeTab === 'reports' && <AdminReports />}
+          {activeTab === 'reports' && (
+            <AdminReports
+              onManageUser={(uid) => {
+                setManageUserTargetUid(uid);
+                pushAdminTab('users');
+              }}
+            />
+          )}
           {activeTab === 'theme' && <AdminTheme />}
           {activeTab === 'settings' && <AdminSettings />}
           {activeTab === 'staffs' && <AdminStaffs />}

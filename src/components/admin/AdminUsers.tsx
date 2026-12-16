@@ -70,7 +70,15 @@ const hexToRgbStr = (hex: string): string => {
   return `${r}, ${g}, ${b}`;
 };
 
-const AdminUsers: React.FC = () => {
+interface AdminUsersProps {
+  initialSelectedUid?: string | null;
+  onClearInitialSelectedUid?: () => void;
+}
+
+const AdminUsers: React.FC<AdminUsersProps> = ({
+  initialSelectedUid,
+  onClearInitialSelectedUid,
+}) => {
   const { canControl } = useAdminPermissions();
   const canViewDetails = canControl('users', 'viewDetails');
   const canAdjustBalance = canControl('users', 'adjustBalance');
@@ -132,6 +140,19 @@ const AdminUsers: React.FC = () => {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  useEffect(() => {
+    if (!initialSelectedUid || loading || users.length === 0) return;
+    const target = users.find((u) => u.uid === initialSelectedUid);
+    if (target && canViewDetails) {
+      setSelectedUser(target);
+      setAdjustAmt('');
+      setAdjustNote('');
+      setAdjustMsg(null);
+      setShowModal(true);
+    }
+    onClearInitialSelectedUid?.();
+  }, [initialSelectedUid, loading, users, canViewDetails, onClearInitialSelectedUid]);
 
   const handleOpenDetails = (user: UserProfile) => {
     if (!canViewDetails) return;
@@ -294,9 +315,17 @@ const AdminUsers: React.FC = () => {
     }
 
     try {
+      const wasBanned = isBanActive(selectedUser);
+      if (wasBanned && selectedUser.mobileNumber) {
+        await syncUserBanBlacklist(db, selectedUser, true, {
+          banType: selectedUser.banType || 'permanent',
+          blockReason: selectedUser.blockReason || 'Banned account deleted',
+          blockedAt: selectedUser.blockedAt || Date.now(),
+        }).catch(() => {});
+      } else {
+        await removeVerifiedNumberIndex(db, selectedUser.uid, selectedUser.mobileNumber);
+      }
       await remove(ref(db, `users/${selectedUser.uid}`));
-      await removeVerifiedNumberIndex(db, selectedUser.uid, selectedUser.mobileNumber);
-      await syncUserBanBlacklist(db, selectedUser, false);
       setFeedback({ text: `Deleted profile for ${selectedUser.displayName}.`, type: 'success' });
       setShowModal(false);
       fetchUsers();

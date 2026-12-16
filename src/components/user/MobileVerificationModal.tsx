@@ -151,31 +151,6 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
 
     const existingOwner = await findVerifiedNumberOwner(db, targetPhone, userProfile.uid);
     if (existingOwner) {
-      await logBlacklistedNumberUsage(db, {
-        violationType: 'duplicate',
-        attemptingUser: {
-          uid: userProfile.uid,
-          displayName: userProfile.displayName || currentUser.displayName || 'Player',
-          email: userProfile.email || currentUser.email || '',
-          photoURL: userProfile.photoURL || currentUser.photoURL || undefined,
-          gameUid: userProfile.gameUid,
-          mobileNumber: userProfile.mobileNumber || null,
-        },
-        suspiciousNumber: targetPhone,
-        attemptedMethod: method,
-        associatedBannedAccount: {
-          uid: existingOwner.uid,
-          displayName: existingOwner.displayName,
-          email: existingOwner.email,
-          photoURL: existingOwner.photoURL,
-          banType: 'active',
-          blockReason: 'Already verified on another account in this organisation',
-          bannedAt: existingOwner.verifiedAt,
-        },
-      }).catch((logErr) => {
-        console.error('Failed to log duplicate number attempt:', logErr);
-      });
-
       setErrorMsg(
         'This number is already registered with another account. Use a different number or sign in with the existing account.'
       );

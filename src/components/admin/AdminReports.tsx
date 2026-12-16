@@ -21,7 +21,9 @@ import {
   ArrowLeft,
   Ban,
   CheckCircle2,
+  ExternalLink,
   Flag,
+  Phone,
   PhoneOff,
   Search,
   Send,
@@ -29,10 +31,15 @@ import {
   ShieldCheck,
   ShieldOff,
   Trash2,
+  UserCog,
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
-import type { BlacklistedNumberUsageRecord } from '../../utils/antiSpam';
+import { formatBanCountdown, isBanActive, isTemporaryBanActive } from '../../utils/banStatus';
+import type {
+  BlacklistedNumberRecord,
+  BlacklistedNumberUsageRecord,
+} from '../../utils/antiSpam';
 import { syncUserBanBlacklist } from '../../utils/antiSpam';
 
 const hexToRgbStr = (hex: string): string => {
@@ -74,7 +81,25 @@ interface TournamentReportGroup {
   status: 'pending' | 'resolved';
 }
 
-const AdminReports: React.FC = () => {
+interface BannedAccountEntry {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL?: string;
+  mobileNumber?: string;
+  mobileVerified?: boolean;
+  banType?: string;
+  blockUntil?: number | null;
+  blockReason?: string;
+  blockedAt?: number;
+  isDeletedProfile?: boolean;
+}
+
+interface AdminReportsProps {
+  onManageUser?: (uid: string) => void;
+}
+
+const AdminReports: React.FC<AdminReportsProps> = ({ onManageUser }) => {
   const { canControl } = useAdminPermissions();
   const canReply = canControl('reports', 'reply');
   const canResolve = canControl('reports', 'resolve');
@@ -86,10 +111,14 @@ const AdminReports: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const [selectedGroup, setSelectedGroup] = useState<TournamentReportGroup | null>(null);
-  const [activeReportTab, setActiveReportTab] = useState<'disputes' | 'suspicious'>('disputes');
+  const [activeReportTab, setActiveReportTab] = useState<'disputes' | 'suspicious' | 'banned'>(
+    'disputes'
+  );
   const [suspiciousUsageList, setSuspiciousUsageList] = useState<BlacklistedNumberUsageRecord[]>([]);
   const [suspiciousLoading, setSuspiciousLoading] = useState(true);
   const [actingSuspiciousId, setActingSuspiciousId] = useState<string | null>(null);
+  const [bannedAccounts, setBannedAccounts] = useState<BannedAccountEntry[]>([]);
+  const [bannedLoading, setBannedLoading] = useState(true);
 
   const [replyType, setReplyType] = useState<Record<string, 'banned' | 'insufficient'>>({});
   const [submittingReply, setSubmittingReply] = useState<Record<string, boolean>>({});
@@ -200,7 +229,7 @@ const AdminReports: React.FC = () => {
       (snap) => {
         if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
           const items = Object.entries(snap.val())
-            .filter(([, v]) => Boolean(v && typeof v === 'object'))
+            .filter(([, v]: [string, any]) => Boolean(v && typeof v === 'object' && v.violationType !== 'duplicate'))
             .map(([id, v]: [string, any]) => ({
               id,
               ...v,
@@ -218,6 +247,86 @@ const AdminReports: React.FC = () => {
       }
     );
     return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    let rawUsers: Record<string, any> = {};
+    let rawBlacklisted: Record<string, BlacklistedNumberRecord> = {};
+
+    const rebuildBannedAccounts = () => {
+      const map = new Map<string, BannedAccountEntry>();
+
+      Object.entries(rawUsers).forEach(([uid, u]) => {
+        if (!u || typeof u !== 'object') return;
+        if (!isBanActive(u)) return;
+        map.set(uid, {
+          uid,
+          displayName: u.displayName || 'Player',
+          email: u.email || '',
+          photoURL: u.photoURL,
+          mobileNumber: u.mobileNumber || '',
+          mobileVerified: Boolean(u.mobileVerified),
+          banType: u.banType || 'permanent',
+          blockUntil: u.blockUntil ?? null,
+          blockReason: u.blockReason || '',
+          blockedAt: typeof u.blockedAt === 'number' ? u.blockedAt : 0,
+          isDeletedProfile: false,
+        });
+      });
+
+      // Include deleted banned accounts whose phone number remains blacklisted
+      Object.values(rawBlacklisted).forEach((bl) => {
+        if (!bl || typeof bl !== 'object' || !bl.uid) return;
+        const existing = map.get(bl.uid);
+        if (existing) {
+          if (!existing.mobileNumber && bl.phone) {
+            existing.mobileNumber = bl.phone;
+          }
+        } else if (!rawUsers[bl.uid]) {
+          map.set(bl.uid, {
+            uid: bl.uid,
+            displayName: bl.displayName || 'Deleted Player',
+            email: bl.email || '',
+            photoURL: bl.photoURL,
+            mobileNumber: bl.phone || '',
+            mobileVerified: true,
+            banType: bl.banType || 'permanent',
+            blockUntil: null,
+            blockReason: bl.blockReason || '',
+            blockedAt: typeof bl.bannedAt === 'number' ? bl.bannedAt : 0,
+            isDeletedProfile: true,
+          });
+        }
+      });
+
+      const list = Array.from(map.values());
+      list.sort((a, b) => (b.blockedAt || 0) - (a.blockedAt || 0));
+      setBannedAccounts(list);
+      setBannedLoading(false);
+    };
+
+    const unsubUsers = onValue(
+      ref(db, 'users'),
+      (snap) => {
+        rawUsers = snap.exists() && snap.val() ? snap.val() : {};
+        rebuildBannedAccounts();
+      },
+      () => setBannedLoading(false)
+    );
+
+    const unsubBl = onValue(
+      ref(db, 'blacklistedNumbers'),
+      (snap) => {
+        rawBlacklisted = snap.exists() && snap.val() ? snap.val() : {};
+        rebuildBannedAccounts();
+      },
+      () => setBannedLoading(false)
+    );
+
+    return () => {
+      unsubUsers();
+      unsubBl();
+    };
   }, []);
 
   const handleMarkSuspiciousReviewed = async (recordId: string) => {
@@ -511,37 +620,192 @@ const AdminReports: React.FC = () => {
       )}
 
       {!selectedGroup && (
-        <Tabs
-          selectedKey={activeReportTab}
-          onSelectionChange={(k) => setActiveReportTab(String(k) as 'disputes' | 'suspicious')}
-        >
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Reports sections">
-              <Tabs.Tab id="disputes">
-                <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                  <Flag size={14} />
-                  Match Disputes
-                </span>
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="suspicious">
-                <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                  <ShieldAlert size={14} />
-                  Suspicious Activity
-                  {openSuspiciousCount > 0 && (
-                    <Chip size="sm" color="danger" variant="soft">
-                      {openSuspiciousCount}
-                    </Chip>
-                  )}
-                </span>
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs
+            selectedKey={activeReportTab}
+            onSelectionChange={(k) =>
+              setActiveReportTab(String(k) as 'disputes' | 'suspicious' | 'banned')
+            }
+          >
+            <Tabs.ListContainer>
+              <Tabs.List aria-label="Reports sections">
+                <Tabs.Tab id="disputes">
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    <Flag size={14} />
+                    Match Disputes
+                  </span>
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+                <Tabs.Tab id="suspicious">
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    <ShieldAlert size={14} />
+                    Suspicious Activity
+                    {openSuspiciousCount > 0 && (
+                      <Chip size="sm" color="danger" variant="soft">
+                        {openSuspiciousCount}
+                      </Chip>
+                    )}
+                  </span>
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              </Tabs.List>
+            </Tabs.ListContainer>
+          </Tabs>
+
+          <Button
+            size="sm"
+            variant={activeReportTab === 'banned' ? 'danger' : 'danger-soft'}
+            onPress={() => setActiveReportTab('banned')}
+          >
+            <Ban size={14} />
+            Banned Accounts
+            <Chip size="sm" variant="soft" color="danger">
+              {bannedAccounts.length}
+            </Chip>
+          </Button>
+        </div>
       )}
 
-      {!selectedGroup && activeReportTab === 'suspicious' ? (
+      {!selectedGroup && activeReportTab === 'banned' ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
+                <Ban size={20} className="text-danger" />
+                Banned Accounts &amp; Blacklisted Numbers
+              </h1>
+              <p className="text-sm text-muted">
+                Inspect suspended accounts and their registered/blacklisted mobile numbers. Deleted
+                banned accounts remain blacklisted automatically.
+              </p>
+            </div>
+            <Chip color="danger" variant="soft">
+              {bannedAccounts.length} Accounts
+            </Chip>
+          </div>
+
+          {bannedLoading ? (
+            <Skeleton className="h-72 rounded-2xl" />
+          ) : (
+            <Card>
+              <Card.Content className="p-0 sm:p-2">
+                <Table variant="secondary">
+                  <Table.ScrollContainer>
+                    <Table.Content aria-label="Banned accounts table">
+                      <Table.Header>
+                        <Table.Column isRowHeader>Player</Table.Column>
+                        <Table.Column>Mobile Number</Table.Column>
+                        <Table.Column>Ban Status</Table.Column>
+                        <Table.Column>Reason</Table.Column>
+                        <Table.Column className="text-right">Action</Table.Column>
+                      </Table.Header>
+                      <Table.Body
+                        renderEmptyState={() => (
+                          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted">
+                            <ShieldCheck size={32} className="text-success" />
+                            <p className="text-sm">No banned accounts found.</p>
+                          </div>
+                        )}
+                      >
+                        {bannedAccounts.map((acc) => {
+                          const isTemp = isTemporaryBanActive({
+                            status: 'blocked',
+                            banType: acc.banType,
+                            blockUntil: acc.blockUntil,
+                          });
+                          return (
+                            <Table.Row key={acc.uid}>
+                              <Table.Cell>
+                                <div className="flex items-center gap-2.5">
+                                  <Avatar size="sm">
+                                    <Avatar.Image
+                                      src={
+                                        acc.photoURL ||
+                                        getRandomLibraryAvatar(
+                                          libraryAvatars,
+                                          `banned-acc-${acc.uid}`,
+                                          acc.displayName
+                                        )
+                                      }
+                                      alt={acc.displayName}
+                                    />
+                                    <Avatar.Fallback>
+                                      {(acc.displayName || 'P').slice(0, 2).toUpperCase()}
+                                    </Avatar.Fallback>
+                                  </Avatar>
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+                                      <span className="truncate">{acc.displayName}</span>
+                                      {acc.isDeletedProfile && (
+                                        <Chip size="sm" variant="soft" color="default">
+                                          Deleted
+                                        </Chip>
+                                      )}
+                                    </div>
+                                    <div className="truncate text-xs text-muted">
+                                      {acc.email || acc.uid}
+                                    </div>
+                                  </div>
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell>
+                                {acc.mobileNumber ? (
+                                  <Chip size="sm" color="danger" variant="soft" className="font-mono">
+                                    <Phone size={11} />
+                                    {acc.mobileNumber}
+                                  </Chip>
+                                ) : (
+                                  <span className="text-xs text-muted">No mobile on file</span>
+                                )}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <div className="space-y-0.5">
+                                  <Chip
+                                    size="sm"
+                                    color={isTemp ? 'warning' : 'danger'}
+                                    variant="soft"
+                                  >
+                                    {isTemp ? 'TEMP BAN' : 'PERMANENT'}
+                                  </Chip>
+                                  {isTemp && typeof acc.blockUntil === 'number' && (
+                                    <div className="font-mono text-[11px] text-warning tabular-nums">
+                                      {formatBanCountdown(acc.blockUntil)}
+                                    </div>
+                                  )}
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell className="max-w-xs text-xs text-muted">
+                                {acc.blockReason || 'N/A'}
+                              </Table.Cell>
+                              <Table.Cell className="text-right">
+                                {acc.isDeletedProfile ? (
+                                  <Chip size="sm" variant="soft" color="warning">
+                                    Number Kept Blacklisted
+                                  </Chip>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    onPress={() => onManageUser?.(acc.uid)}
+                                  >
+                                    <UserCog size={14} />
+                                    Manage
+                                    <ExternalLink size={12} />
+                                  </Button>
+                                )}
+                              </Table.Cell>
+                            </Table.Row>
+                          );
+                        })}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
+                </Table>
+              </Card.Content>
+            </Card>
+          )}
+        </div>
+      ) : !selectedGroup && activeReportTab === 'suspicious' ? (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
