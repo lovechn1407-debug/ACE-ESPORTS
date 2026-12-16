@@ -97,6 +97,25 @@ function toLocalDateTimeInput(ts: number): string {
   return new Date(date.getTime() - tzoffset).toISOString().slice(0, 16);
 }
 
+function buildRoomCredsNotification(
+  matchName: string,
+  rawRoomId?: string | null,
+  rawRoomPass?: string | null
+): { title: string; body: string } {
+  const idStr = typeof rawRoomId === 'string' ? rawRoomId.trim() : '';
+  const passStr = typeof rawRoomPass === 'string' ? rawRoomPass.trim() : '';
+  const parts: string[] = [];
+  if (idStr) parts.push(`Room ID: ${idStr}`);
+  if (passStr) parts.push(`Password: ${passStr}`);
+  return {
+    title: `Room ID & Password — ${matchName}`,
+    body:
+      parts.length > 0
+        ? parts.join(' | ')
+        : `Room credentials for "${matchName}" are now live in the match.`,
+  };
+}
+
 const FfResultThumb: React.FC<{
   urls: string[];
   alt: string;
@@ -448,20 +467,32 @@ const AdminTournaments: React.FC = () => {
             roomScheduleExecutedAt: now,
             manualIdPassPushSentAt: now,
           });
+          const credMsg = buildRoomCredsNotification(t.name, t.roomId, t.roomPassword);
           await notifyRegisteredMatchPlayers(
             t.id,
             t.registeredPlayers,
-            'Room ID & Password Live',
-            `Room credentials for "${t.name}" are now visible. Open the match to view ID & Password!`
+            credMsg.title,
+            credMsg.body
           );
         }
         for (const t of dueStart) {
           await update(ref(db, `tournaments/${t.id}`), { startPushSentAt: now });
+          const idStr = typeof t.roomId === 'string' ? t.roomId.trim() : '';
+          const passStr = typeof t.roomPassword === 'string' ? t.roomPassword.trim() : '';
+          const credParts: string[] = [];
+          if (t.showIdPass) {
+            if (idStr) credParts.push(`Room ID: ${idStr}`);
+            if (passStr) credParts.push(`Password: ${passStr}`);
+          }
+          const startBody =
+            credParts.length > 0
+              ? `"${t.name}" is starting now! ${credParts.join(' | ')}`
+              : `"${t.name}" has reached its scheduled start time. Join the room now!`;
           await notifyRegisteredMatchPlayers(
             t.id,
             t.registeredPlayers,
-            'Match Starting Now!',
-            `"${t.name}" has reached its scheduled start time. Join the room now!`
+            `Match Starting Now — ${t.name}`,
+            startBody
           );
         }
         fetchGamesAndTournaments();
@@ -966,11 +997,12 @@ const AdminTournaments: React.FC = () => {
 
       let pushInfo = '';
       if (!wasShowingIdPass && showIdPass && savedTournamentId) {
+        const credMsg = buildRoomCredsNotification(name.trim(), roomId, roomPassword);
         const pushRes = await notifyRegisteredMatchPlayers(
           savedTournamentId,
           registeredMapForNotify,
-          'Room ID & Password Live',
-          `Room credentials for "${name.trim()}" are now visible. Open the match to view ID & Password!`
+          credMsg.title,
+          credMsg.body
         );
         if (pushRes?.configured && pushRes.sentCount > 0) {
           pushInfo = ` Push sent to ${pushRes.sentCount} registered player device${pushRes.sentCount === 1 ? '' : 's'}.`;
@@ -1062,11 +1094,16 @@ const AdminTournaments: React.FC = () => {
 
       let statusNote = 'ID & Password schedule updated.';
       if (!wasShowing && quickShowIdPass) {
+        const credMsg = buildRoomCredsNotification(
+          scheduleTarget.name,
+          quickRoomId,
+          quickRoomPass
+        );
         const pushRes = await notifyRegisteredMatchPlayers(
           scheduleTarget.id,
           scheduleTarget.registeredPlayers,
-          'Room ID & Password Live',
-          `Room credentials for "${scheduleTarget.name}" are now visible. Open the match to view ID & Password!`
+          credMsg.title,
+          credMsg.body
         );
         const pushCount = pushRes?.configured && pushRes.sentCount > 0 ? pushRes.sentCount : 0;
         statusNote = pushCount

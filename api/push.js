@@ -363,6 +363,21 @@ async function notifyRegisteredPlayers(projectId, accessToken, orgSlug, uids, pa
   return sendTargetsBatch(projectId, accessToken, targets, payload);
 }
 
+function formatRoomCredentialsMessage(matchName, rawRoomId, rawRoomPass) {
+  const idStr = typeof rawRoomId === 'string' ? rawRoomId.trim() : '';
+  const passStr = typeof rawRoomPass === 'string' ? rawRoomPass.trim() : '';
+  const parts = [];
+  if (idStr) parts.push(`Room ID: ${idStr}`);
+  if (passStr) parts.push(`Password: ${passStr}`);
+  return {
+    title: `Room ID & Password — ${matchName}`,
+    body:
+      parts.length > 0
+        ? parts.join(' | ')
+        : `Room credentials for "${matchName}" are now live in the match.`,
+  };
+}
+
 async function processScheduledForOrg(projectId, accessToken, orgSlug, now) {
   const tournamentsMap = await rtdbGet(`orgs/${orgSlug}/tournaments`, accessToken);
   if (!tournamentsMap || typeof tournamentsMap !== 'object') {
@@ -408,14 +423,15 @@ async function processScheduledForOrg(projectId, accessToken, orgSlug, now) {
         );
         roomUnlockedCount += 1;
         if (regUids.length > 0) {
+          const credMsg = formatRoomCredentialsMessage(matchName, t.roomId, t.roomPassword);
           const pushRes = await notifyRegisteredPlayers(
             projectId,
             accessToken,
             orgSlug,
             regUids,
             {
-              title: 'Room ID & Password Live',
-              body: `Room credentials for "${matchName}" are now visible. Open the match to view ID & Password!`,
+              title: credMsg.title,
+              body: credMsg.body,
               url: `/${orgSlug}`,
             },
             true
@@ -441,14 +457,25 @@ async function processScheduledForOrg(projectId, accessToken, orgSlug, now) {
       if (wonStartClaim) {
         startNotifiedCount += 1;
         if (regUids.length > 0) {
+          const idStr = typeof t.roomId === 'string' ? t.roomId.trim() : '';
+          const passStr = typeof t.roomPassword === 'string' ? t.roomPassword.trim() : '';
+          const credParts = [];
+          if (t.showIdPass) {
+            if (idStr) credParts.push(`Room ID: ${idStr}`);
+            if (passStr) credParts.push(`Password: ${passStr}`);
+          }
+          const startBody =
+            credParts.length > 0
+              ? `"${matchName}" is starting now! ${credParts.join(' | ')}`
+              : `"${matchName}" has reached its scheduled start time. Join the room now!`;
           const pushRes = await notifyRegisteredPlayers(
             projectId,
             accessToken,
             orgSlug,
             regUids,
             {
-              title: 'Match Starting Now!',
-              body: `"${matchName}" has reached its scheduled start time. Join the room now!`,
+              title: `Match Starting Now — ${matchName}`,
+              body: startBody,
               url: `/${orgSlug}`,
             },
             true
