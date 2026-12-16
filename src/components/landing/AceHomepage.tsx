@@ -15,7 +15,7 @@ const DEFAULT_ORG_URL = 'https://ace-esports.vercel.app/default';
 type LegalHashView = 'terms' | 'refund-policy' | 'privacy';
 
 // Unaltered lossless full-resolution mobile screenshots (460x1024)
-const PLAYER_SLIDES = [
+export const PLAYER_SLIDES = [
   { src: '/images/landing/player-1.webp', caption: 'Home: quick actions and My Battles' },
   { src: '/images/landing/player-2.webp', caption: 'Upcoming matches' },
   { src: '/images/landing/player-3.webp', caption: 'Match factsheet with banned items' },
@@ -119,7 +119,7 @@ interface CarouselProps {
   kind: 'player' | 'admin';
 }
 
-const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
+export const DepthCarousel: React.FC<CarouselProps> = ({ items, kind }) => {
   const [active, setActive] = useState(0);
   const [adminSlideWidth, setAdminSlideWidth] = useState(600);
   const dragStartRef = useRef<number | null>(null);

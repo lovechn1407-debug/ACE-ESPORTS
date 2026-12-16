@@ -48,6 +48,7 @@ import {
   Coins,
   Copy,
   DatabaseBackup,
+  Download,
   ExternalLink,
   History,
   Images,
@@ -73,6 +74,7 @@ import {
 
 type MasterTab =
   | 'organisations'
+  | 'appDownloads'
   | 'broadcast'
   | 'maintenance'
   | 'marquee'
@@ -120,6 +122,9 @@ interface Organisation {
   masterMaintenance?: MasterMaintenanceConfig;
   masterMarquee?: MasterMarqueeConfig;
   masterAntiSpam?: MasterOrgAntiSpamConfig;
+  appDownloadUrl?: string;
+  appUpdateVersion?: string;
+  masterUpdateForce?: boolean;
 }
 
 interface MasterBroadcastLog {
@@ -384,10 +389,27 @@ const MasterPanel: React.FC = () => {
   const [subClosed, setSubClosed] = useState(false);
   const [showSubMessage, setShowSubMessage] = useState(false);
   const [subMessage, setSubMessage] = useState('');
+  const [appDownloadUrlInput, setAppDownloadUrlInput] = useState('');
+  const [appUpdateVersionInput, setAppUpdateVersionInput] = useState('');
+  const [masterUpdateForceInput, setMasterUpdateForceInput] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
   const [unlockedTabs, setUnlockedTabs] = useState<string[]>(DEFAULT_UNLOCKED_TABS);
+
+  // Bulk & Per-Org App Download URL controls
+  const [orgDownloadDrafts, setOrgDownloadDrafts] = useState<
+    Record<string, { url: string; version: string; forceUpdate: boolean }>
+  >({});
+  const [bulkDownloadTargetMode, setBulkDownloadTargetMode] = useState<'all' | 'selected'>('all');
+  const [bulkDownloadSelectedOrgs, setBulkDownloadSelectedOrgs] = useState<string[]>([]);
+  const [bulkDownloadUrl, setBulkDownloadUrl] = useState('');
+  const [bulkDownloadVersion, setBulkDownloadVersion] = useState('');
+  const [appDownloadsSaving, setAppDownloadsSaving] = useState(false);
+  const [appDownloadsFeedback, setAppDownloadsFeedback] = useState<{
+    status: 'success' | 'danger';
+    text: string;
+  } | null>(null);
 
   // Global Support Settings
   const [supportWhatsapp, setSupportWhatsapp] = useState('');
@@ -559,6 +581,17 @@ const MasterPanel: React.FC = () => {
           })) as Organisation[];
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setOrganisations(list);
+        setOrgDownloadDrafts((prev) => {
+          const next = { ...prev };
+          list.forEach((o) => {
+            next[o.slug] = {
+              url: o.appDownloadUrl || '',
+              version: o.appUpdateVersion || '',
+              forceUpdate: Boolean(o.masterUpdateForce),
+            };
+          });
+          return next;
+        });
       } else {
         setOrganisations([]);
       }
@@ -847,10 +880,21 @@ const MasterPanel: React.FC = () => {
           existingOrg?.initCode ||
           Math.floor(100000000000 + Math.random() * 900000000000).toString(),
         unlockedTabsWhenExpired: unlockedTabs,
+        appDownloadUrl: appDownloadUrlInput.trim() || null,
+        appUpdateVersion: appUpdateVersionInput.trim() || null,
+        masterUpdateForce: masterUpdateForceInput,
       };
 
       // Update preserves nested masterMaintenance / masterMarquee / masterMessages on edit
       await update(targetRef, orgPayload);
+      if (appDownloadUrlInput.trim()) {
+        await update(ref(db, `orgs/${trimmedSlug}/settings/updateConfig`), {
+          appLink: appDownloadUrlInput.trim(),
+          ...(appUpdateVersionInput.trim()
+            ? { appVersion: appUpdateVersionInput.trim() }
+            : {}),
+        }).catch(() => undefined);
+      }
       setFormSuccess(
         editingSlug ? 'Organisation updated successfully!' : 'Organisation created successfully!'
       );
@@ -869,6 +913,9 @@ const MasterPanel: React.FC = () => {
     setSubClosed(false);
     setShowSubMessage(false);
     setSubMessage('');
+    setAppDownloadUrlInput('');
+    setAppUpdateVersionInput('');
+    setMasterUpdateForceInput(false);
     setEditingSlug(null);
     setUnlockedTabs(DEFAULT_UNLOCKED_TABS);
   };
@@ -881,6 +928,9 @@ const MasterPanel: React.FC = () => {
     setSubClosed(org.subClosed);
     setShowSubMessage(org.showSubMessage);
     setSubMessage(org.subMessage || '');
+    setAppDownloadUrlInput(org.appDownloadUrl || '');
+    setAppUpdateVersionInput(org.appUpdateVersion || '');
+    setMasterUpdateForceInput(Boolean(org.masterUpdateForce));
     setUnlockedTabs(org.unlockedTabsWhenExpired || DEFAULT_UNLOCKED_TABS);
 
     const d = new Date(org.subExpiry);
@@ -1588,6 +1638,11 @@ const MasterPanel: React.FC = () => {
           badge: stickyDisabledOrgCount,
           badgeColor: 'danger',
         },
+        {
+          id: 'appDownloads',
+          label: 'App Downloads',
+          icon: Download,
+        },
       ],
     },
   ];
@@ -2033,6 +2088,32 @@ const MasterPanel: React.FC = () => {
                           />
                         </TextField>
 
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div className="sm:col-span-2">
+                            <TextField fullWidth>
+                              <Label>App Download / Update URL</Label>
+                              <Input
+                                variant="secondary"
+                                type="url"
+                                value={appDownloadUrlInput}
+                                onChange={(e) => setAppDownloadUrlInput(e.target.value)}
+                                placeholder="https://.../app.apk"
+                              />
+                            </TextField>
+                          </div>
+                          <div>
+                            <TextField fullWidth>
+                              <Label>App Version</Label>
+                              <Input
+                                variant="secondary"
+                                value={appUpdateVersionInput}
+                                onChange={(e) => setAppUpdateVersionInput(e.target.value)}
+                                placeholder="1.0.0"
+                              />
+                            </TextField>
+                          </div>
+                        </div>
+
                         <div className="space-y-2">
                           <Label>Unlocked Menus on Expiry</Label>
                           <div className="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto rounded-2xl bg-surface-secondary p-3">
@@ -2323,6 +2404,16 @@ const MasterPanel: React.FC = () => {
                                           Admin Panel <ExternalLink className="size-3" />
                                         </Button>
                                       </a>
+                                      <a
+                                        href={`/${org.slug}/download`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="no-underline"
+                                      >
+                                        <Button size="sm" variant="ghost">
+                                          Download Page <Download className="size-3" />
+                                        </Button>
+                                      </a>
                                       {legacyDataExists && (
                                         <Button
                                           size="sm"
@@ -2364,6 +2455,289 @@ const MasterPanel: React.FC = () => {
                   </Card>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB: APP DOWNLOADS & UPDATES ─────────────── */}
+          {activeTab === 'appDownloads' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  App Download &amp; In-Game Update URLs
+                </h1>
+                <p className="text-sm text-muted">
+                  Control the APK / App download link and in-game Update Now URL for every organisation page (<code>/{'{org}'}/download</code>).
+                </p>
+              </div>
+
+              {appDownloadsFeedback && (
+                <Alert status={appDownloadsFeedback.status}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{appDownloadsFeedback.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <Download className="size-4 text-warning" />
+                    Bulk Apply Download / Update URL
+                  </Card.Title>
+                  <Card.Description>
+                    Push one APK or Play Store link to selected or all organisations at once.
+                  </Card.Description>
+                </Card.Header>
+                <Card.Content className="space-y-4">
+                  <OrgTargetSelector
+                    organisations={organisations}
+                    mode={bulkDownloadTargetMode}
+                    onModeChange={setBulkDownloadTargetMode}
+                    selectedSlugs={bulkDownloadSelectedOrgs}
+                    onSelectedChange={setBulkDownloadSelectedOrgs}
+                    label="Target Organisations"
+                  />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <div className="sm:col-span-8">
+                      <TextField fullWidth>
+                        <Label>Download &amp; In-Game Update URL</Label>
+                        <Input
+                          variant="secondary"
+                          type="url"
+                          value={bulkDownloadUrl}
+                          onChange={(e) => setBulkDownloadUrl(e.target.value)}
+                          placeholder="https://github.com/.../app-release.apk or Play Store link"
+                        />
+                      </TextField>
+                    </div>
+                    <div className="sm:col-span-4">
+                      <TextField fullWidth>
+                        <Label>App Version (Optional)</Label>
+                        <Input
+                          variant="secondary"
+                          value={bulkDownloadVersion}
+                          onChange={(e) => setBulkDownloadVersion(e.target.value)}
+                          placeholder="e.g. 2.0.0"
+                        />
+                      </TextField>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="primary"
+                      isDisabled={appDownloadsSaving}
+                      onPress={async () => {
+                        const targets = resolveTargetSlugs(
+                          bulkDownloadTargetMode,
+                          bulkDownloadSelectedOrgs
+                        );
+                        if (targets.length === 0) {
+                          setAppDownloadsFeedback({
+                            status: 'danger',
+                            text: 'Select at least one organisation.',
+                          });
+                          return;
+                        }
+                        if (!bulkDownloadUrl.trim()) {
+                          setAppDownloadsFeedback({
+                            status: 'danger',
+                            text: 'Enter a download URL first.',
+                          });
+                          return;
+                        }
+                        setAppDownloadsSaving(true);
+                        setAppDownloadsFeedback(null);
+                        try {
+                          const cleanUrl = bulkDownloadUrl.trim();
+                          const cleanVer = bulkDownloadVersion.trim();
+                          const updates: Record<string, any> = {};
+                          targets.forEach((s) => {
+                            updates[`organisations/${s}/appDownloadUrl`] = cleanUrl;
+                            updates[`orgs/${s}/settings/updateConfig/appLink`] = cleanUrl;
+                            if (cleanVer) {
+                              updates[`organisations/${s}/appUpdateVersion`] = cleanVer;
+                              updates[`orgs/${s}/settings/updateConfig/appVersion`] = cleanVer;
+                            }
+                          });
+                          await update(ref(db), updates);
+                          setAppDownloadsFeedback({
+                            status: 'success',
+                            text: `Download & update URL updated for ${targets.length} organisation(s).`,
+                          });
+                        } catch (err: any) {
+                          setAppDownloadsFeedback({
+                            status: 'danger',
+                            text: err?.message || 'Failed to update URLs.',
+                          });
+                        } finally {
+                          setAppDownloadsSaving(false);
+                        }
+                      }}
+                    >
+                      {appDownloadsSaving ? <Spinner size="sm" color="current" /> : <Download className="size-4" />}
+                      Apply URL to Target Orgs
+                    </Button>
+                  </div>
+                </Card.Content>
+              </Card>
+
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <Building2 className="size-4 text-accent" />
+                    Per-Organisation Download Pages &amp; Links ({organisations.length})
+                  </Card.Title>
+                  <Card.Description>
+                    Edit each organisation&apos;s APK link, version, force-update lock, or copy its public download page link.
+                  </Card.Description>
+                </Card.Header>
+                <Card.Content className="space-y-3">
+                  {organisations.map((o) => {
+                    const draft = orgDownloadDrafts[o.slug] || {
+                      url: o.appDownloadUrl || '',
+                      version: o.appUpdateVersion || '',
+                      forceUpdate: Boolean(o.masterUpdateForce),
+                    };
+                    const pagePath = `/${o.slug}/download`;
+                    return (
+                      <div
+                        key={o.slug}
+                        className="space-y-3 rounded-2xl bg-surface-secondary p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="font-semibold text-foreground">{o.name}</div>
+                            <div className="text-xs text-muted">
+                              Download page:{' '}
+                              <a
+                                href={pagePath}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-warning hover:underline"
+                              >
+                                {pagePath}
+                              </a>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="tertiary"
+                              onPress={() => {
+                                const fullUrl = `${window.location.origin}${pagePath}`;
+                                navigator.clipboard?.writeText(fullUrl);
+                                setAppDownloadsFeedback({
+                                  status: 'success',
+                                  text: `Copied ${fullUrl}`,
+                                });
+                              }}
+                            >
+                              <Copy className="size-3.5" />
+                              Copy Link
+                            </Button>
+                            <a
+                              href={pagePath}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="no-underline"
+                            >
+                              <Button size="sm" variant="secondary">
+                                Open Page <ExternalLink className="size-3" />
+                              </Button>
+                            </a>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                          <div className="sm:col-span-7">
+                            <Input
+                              variant="secondary"
+                              type="url"
+                              value={draft.url}
+                              onChange={(e) =>
+                                setOrgDownloadDrafts((prev) => ({
+                                  ...prev,
+                                  [o.slug]: { ...draft, url: e.target.value },
+                                }))
+                              }
+                              placeholder="https://.../org-app.apk"
+                              aria-label={`${o.name} download URL`}
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <Input
+                              variant="secondary"
+                              value={draft.version}
+                              onChange={(e) =>
+                                setOrgDownloadDrafts((prev) => ({
+                                  ...prev,
+                                  [o.slug]: { ...draft, version: e.target.value },
+                                }))
+                              }
+                              placeholder="Version"
+                              aria-label={`${o.name} version`}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between gap-2 sm:col-span-3">
+                            <Switch
+                              isSelected={draft.forceUpdate}
+                              onChange={(val) =>
+                                setOrgDownloadDrafts((prev) => ({
+                                  ...prev,
+                                  [o.slug]: { ...draft, forceUpdate: val },
+                                }))
+                              }
+                              aria-label={`Force in-game update for ${o.name}`}
+                            >
+                              <Switch.Content>
+                                <Switch.Control>
+                                  <Switch.Thumb />
+                                </Switch.Control>
+                                <Label className="text-xs">Force Update</Label>
+                              </Switch.Content>
+                            </Switch>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onPress={async () => {
+                                setAppDownloadsFeedback(null);
+                                try {
+                                  const cleanUrl = draft.url.trim();
+                                  const cleanVer = draft.version.trim();
+                                  const updates: Record<string, any> = {
+                                    [`organisations/${o.slug}/appDownloadUrl`]: cleanUrl || null,
+                                    [`organisations/${o.slug}/appUpdateVersion`]: cleanVer || null,
+                                    [`organisations/${o.slug}/masterUpdateForce`]: draft.forceUpdate,
+                                  };
+                                  if (cleanUrl) {
+                                    updates[`orgs/${o.slug}/settings/updateConfig/appLink`] = cleanUrl;
+                                  }
+                                  if (cleanVer) {
+                                    updates[`orgs/${o.slug}/settings/updateConfig/appVersion`] = cleanVer;
+                                  }
+                                  await update(ref(db), updates);
+                                  setAppDownloadsFeedback({
+                                    status: 'success',
+                                    text: `Saved download & update config for ${o.name}.`,
+                                  });
+                                } catch (err: any) {
+                                  setAppDownloadsFeedback({
+                                    status: 'danger',
+                                    text: err?.message || `Failed to save ${o.name}.`,
+                                  });
+                                }
+                              }}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </Card.Content>
+              </Card>
             </div>
           )}
 

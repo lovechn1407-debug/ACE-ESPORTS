@@ -10,6 +10,7 @@ import { invalidateBackStep, popBackStep, pushBackStep } from './utils/navigatio
 import MasterPanel from './components/admin/MasterPanel';
 import AceHomepage from './components/landing/AceHomepage';
 import AceLegalPage from './components/landing/AceLegalPage';
+import OrgDownloadPage from './components/landing/OrgDownloadPage';
 import DemoDebugPanel from './components/demo/DemoDebugPanel';
 import { isDemoMode, resetDemoDatabase } from './firebase-database-wrapper';
 
@@ -81,6 +82,9 @@ const PlayerApp: React.FC = () => {
   const [masterAntiSpamGlobal, setMasterAntiSpamGlobal] =
     useState<MasterAntiSpamGlobalConfig | null>(null);
   const [antiSpamConfigLoaded, setAntiSpamConfigLoaded] = useState(false);
+  const [masterAppDownloadUrl, setMasterAppDownloadUrl] = useState('');
+  const [masterAppVersion, setMasterAppVersion] = useState('');
+  const [masterForceUpdate, setMasterForceUpdate] = useState(false);
 
   // Selected navigation view: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'
   const [activeView, setActiveView] = useState<'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'>('home');
@@ -347,10 +351,20 @@ const PlayerApp: React.FC = () => {
           setMasterMaintenance(val?.masterMaintenance || null);
           setMasterMarquee(val?.masterMarquee || null);
           setMasterAntiSpamOrg(val?.masterAntiSpam || null);
+          setMasterAppDownloadUrl(
+            typeof val?.appDownloadUrl === 'string' ? val.appDownloadUrl.trim() : ''
+          );
+          setMasterAppVersion(
+            typeof val?.appUpdateVersion === 'string' ? val.appUpdateVersion.trim() : ''
+          );
+          setMasterForceUpdate(Boolean(val?.masterUpdateForce));
         } else {
           setMasterMaintenance(null);
           setMasterMarquee(null);
           setMasterAntiSpamOrg(null);
+          setMasterAppDownloadUrl('');
+          setMasterAppVersion('');
+          setMasterForceUpdate(false);
         }
         orgLoaded = true;
         markLoaded();
@@ -384,8 +398,16 @@ const PlayerApp: React.FC = () => {
     return <Loader fullPage />;
   }
 
+  const resolvedUpdateForce = Boolean(masterForceUpdate || settings?.updateConfig?.forceUpdate);
+  const resolvedUpdateUrl =
+    masterAppDownloadUrl ||
+    settings?.updateConfig?.appLink ||
+    `/${org || 'default'}/download`;
+  const resolvedUpdateVersion =
+    masterAppVersion || settings?.updateConfig?.appVersion || '';
+
   // Global Force Update Lock (Admins bypass force update to allow debugging/management)
-  if (settings?.updateConfig?.forceUpdate && (!currentUser || !isAdmin)) {
+  if (resolvedUpdateForce && (!currentUser || !isAdmin)) {
     return (
       <div
         style={{
@@ -419,13 +441,13 @@ const PlayerApp: React.FC = () => {
             Update Required
           </h1>
           <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: '1.7', marginBottom: '32px' }}>
-            A new version of the app {settings.updateConfig.appVersion ? `(v${settings.updateConfig.appVersion})` : ''} is available.<br />
+            A new version of the app {resolvedUpdateVersion ? `(v${resolvedUpdateVersion})` : ''} is available.<br />
             Please update to continue participating in matches.
           </p>
 
           {/* Update Button */}
           <a
-            href={settings.updateConfig.appLink || '#'}
+            href={resolvedUpdateUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-custom btn-custom-accent w-100 py-3 fw-bold shadow-lg"
@@ -2139,7 +2161,10 @@ function App() {
 
         {/* Admin Console Route */}
         <Route path="/:org/admin" element={<TenantGuard isAdminView><AdminApp /></TenantGuard>} />
-        
+
+        {/* Individual Organisation App Download Showcase Page */}
+        <Route path="/:org/download" element={<TenantGuard><OrgDownloadPage /></TenantGuard>} />
+
         {/* Player App View Route */}
         <Route path="/:org" element={<TenantGuard><PlayerApp /></TenantGuard>} />
 

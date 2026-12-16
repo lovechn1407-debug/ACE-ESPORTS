@@ -540,6 +540,103 @@ export default async function handler(req, res) {
     return;
   }
 
+  if (action === 'orgDownloadPreview') {
+    const slug = String(req.query?.org || body.org || '').trim();
+    if (!slug || slug === 'demo') {
+      res.status(400).json({ ok: false, error: 'Invalid organisation.' });
+      return;
+    }
+    if (!sa) {
+      res.status(200).json({ ok: false, configured: false });
+      return;
+    }
+    try {
+      const accessToken = await getGoogleAccessToken(sa);
+      const [orgNode, settingsNode, gamesNode, tourneysNode] = await Promise.all([
+        rtdbGet(`organisations/${slug}`, accessToken),
+        rtdbGet(`orgs/${slug}/settings`, accessToken),
+        rtdbGet(`orgs/${slug}/games`, accessToken),
+        rtdbGet(`orgs/${slug}/tournaments`, accessToken),
+      ]);
+
+      const games =
+        gamesNode && typeof gamesNode === 'object'
+          ? Object.entries(gamesNode)
+              .filter(([, g]) => g && typeof g === 'object')
+              .map(([id, g]) => ({
+                id,
+                name: String(g.name || 'Tournament'),
+                imageUrl: typeof g.imageUrl === 'string' ? g.imageUrl : '',
+                order: Number(g.order) || 0,
+              }))
+              .sort((a, b) => a.order - b.order)
+          : [];
+
+      const tournaments =
+        tourneysNode && typeof tourneysNode === 'object'
+          ? Object.entries(tourneysNode)
+              .filter(
+                ([, t]) =>
+                  t &&
+                  typeof t === 'object' &&
+                  (t.status === 'ongoing' || t.status === 'upcoming')
+              )
+              .map(([id, t]) => ({
+                id,
+                name: String(t.name || 'Match'),
+                gameId: String(t.gameId || ''),
+                mode: String(t.mode || 'Solo'),
+                map: typeof t.map === 'string' ? t.map : '',
+                tags: Array.isArray(t.tags) ? t.tags : [],
+                entryFee: Number(t.entryFee) || 0,
+                perKillPrize: Number(t.perKillPrize) || 0,
+                prizePool: Number(t.prizePool) || 0,
+                startTime: Number(t.startTime) || 0,
+                status: t.status,
+                bannerUrl: typeof t.bannerUrl === 'string' ? t.bannerUrl : '',
+                maxPlayers: Number(t.maxPlayers) || 0,
+                registeredCount:
+                  t.registeredPlayers && typeof t.registeredPlayers === 'object'
+                    ? Object.keys(t.registeredPlayers).length
+                    : 0,
+              }))
+          : [];
+
+      res.status(200).json({
+        ok: true,
+        configured: true,
+        org: orgNode
+          ? {
+              name: String(orgNode.name || slug),
+              appDownloadUrl: orgNode.appDownloadUrl || null,
+              appUpdateVersion: orgNode.appUpdateVersion || null,
+            }
+          : null,
+        settings: settingsNode
+          ? {
+              appName: settingsNode.appName || null,
+              logoUrl: settingsNode.logoUrl || null,
+              currencySymbol: settingsNode.currencySymbol || 'rupee',
+              signupBonus: Number(settingsNode.signupBonus) || 0,
+              referralBonus: Number(settingsNode.referralBonus) || 0,
+              supportContact: settingsNode.supportContact || null,
+              updateConfig: settingsNode.updateConfig
+                ? {
+                    appLink: settingsNode.updateConfig.appLink || null,
+                    appVersion: settingsNode.updateConfig.appVersion || null,
+                  }
+                : null,
+            }
+          : null,
+        games,
+        tournaments,
+      });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: err?.message || 'Failed to load org preview.' });
+    }
+    return;
+  }
+
   if (action === 'processScheduled') {
     if (!sa) {
       res.status(200).json({ ok: false, configured: false, processedOrgs: 0 });
