@@ -581,9 +581,15 @@ const AdminReports: React.FC = () => {
                   <Card key={entry.id}>
                     <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <Chip color="danger" variant="soft" size="sm">
+                        <Chip
+                          color={entry.violationType === 'duplicate' ? 'warning' : 'danger'}
+                          variant="soft"
+                          size="sm"
+                        >
                           <PhoneOff size={12} />
-                          Suspicious Number: {entry.suspiciousNumber}
+                          {entry.violationType === 'duplicate'
+                            ? `Duplicate Number: ${entry.suspiciousNumber}`
+                            : `Blacklisted Number: ${entry.suspiciousNumber}`}
                         </Chip>
                         <Chip color="default" variant="soft" size="sm">
                           Method: {(entry.attemptedMethod || 'sms').toUpperCase()}
@@ -677,11 +683,13 @@ const AdminReports: React.FC = () => {
                           </Card.Content>
                         </Card>
 
-                        {/* Linked Banned Account Details */}
+                        {/* Linked Associated Account Details */}
                         <Card variant="secondary">
                           <Card.Header>
                             <Card.Title className="text-xs tracking-wider text-danger uppercase">
-                              Blacklisted Number Associated Account
+                              {entry.violationType === 'duplicate'
+                                ? 'Existing Linked Account'
+                                : 'Blacklisted Number Associated Account'}
                             </Card.Title>
                           </Card.Header>
                           <Card.Content className="space-y-2 text-xs">
@@ -717,19 +725,19 @@ const AdminReports: React.FC = () => {
                             <Separator />
 
                             <div className="flex justify-between gap-2">
-                              <span className="text-muted">Banned UID</span>
+                              <span className="text-muted">Associated UID</span>
                               <span className="truncate font-mono text-foreground">
                                 {entry.associatedBannedAccount?.uid}
                               </span>
                             </div>
                             <div className="flex justify-between gap-2">
-                              <span className="text-muted">Ban Type</span>
+                              <span className="text-muted">Account Status</span>
                               <span className="font-semibold uppercase text-danger">
                                 {entry.associatedBannedAccount?.banType || 'permanent'}
                               </span>
                             </div>
                             <div className="flex justify-between gap-2">
-                              <span className="text-muted">Ban Reason</span>
+                              <span className="text-muted">Note / Reason</span>
                               <span className="text-right text-foreground">
                                 {entry.associatedBannedAccount?.blockReason || 'N/A'}
                               </span>

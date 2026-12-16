@@ -119,6 +119,10 @@
       ".read": "auth != null",
       ".write": "auth != null"
     },
+    "verifiedNumbers": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "suspiciousActivity": {
       ".read": "auth != null",
       ".write": "auth != null"

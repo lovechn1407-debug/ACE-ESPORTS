@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { formatBanCountdown, isBanActive, isTemporaryBanActive } from '../../utils/banStatus';
-import { syncUserBanBlacklist } from '../../utils/antiSpam';
+import { syncUserBanBlacklist, removeVerifiedNumberIndex } from '../../utils/antiSpam';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 
 interface UserProfile {
@@ -295,6 +295,8 @@ const AdminUsers: React.FC = () => {
 
     try {
       await remove(ref(db, `users/${selectedUser.uid}`));
+      await removeVerifiedNumberIndex(db, selectedUser.uid, selectedUser.mobileNumber);
+      await syncUserBanBlacklist(db, selectedUser, false);
       setFeedback({ text: `Deleted profile for ${selectedUser.displayName}.`, type: 'success' });
       setShowModal(false);
       fetchUsers();

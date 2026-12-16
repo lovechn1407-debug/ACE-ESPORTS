@@ -8,9 +8,11 @@ import {
   type MasterOtpMethodsConfig,
   type OtpMethodKey,
   findBlacklistedNumberRecord,
+  findVerifiedNumberOwner,
   isValidPhoneNumber,
   logBlacklistedNumberUsage,
   normalizePhoneNumber,
+  saveVerifiedNumberIndex,
 } from '../../utils/antiSpam';
 
 interface MobileVerificationModalProps {
@@ -125,26 +127,62 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
       targetPhone,
       userProfile.uid
     );
-    if (!blacklistedRecord) return false;
+    if (blacklistedRecord) {
+      await logBlacklistedNumberUsage(db, {
+        violationType: 'blacklisted',
+        attemptingUser: {
+          uid: userProfile.uid,
+          displayName: userProfile.displayName || currentUser.displayName || 'Player',
+          email: userProfile.email || currentUser.email || '',
+          photoURL: userProfile.photoURL || currentUser.photoURL || undefined,
+          gameUid: userProfile.gameUid,
+          mobileNumber: userProfile.mobileNumber || null,
+        },
+        suspiciousNumber: targetPhone,
+        attemptedMethod: method,
+        associatedBannedAccount: blacklistedRecord,
+      }).catch((logErr) => {
+        console.error('Failed to log blacklisted number usage:', logErr);
+      });
 
-    await logBlacklistedNumberUsage(db, {
-      attemptingUser: {
-        uid: userProfile.uid,
-        displayName: userProfile.displayName || currentUser.displayName || 'Player',
-        email: userProfile.email || currentUser.email || '',
-        photoURL: userProfile.photoURL || currentUser.photoURL || undefined,
-        gameUid: userProfile.gameUid,
-        mobileNumber: userProfile.mobileNumber || null,
-      },
-      suspiciousNumber: targetPhone,
-      attemptedMethod: method,
-      associatedBannedAccount: blacklistedRecord,
-    }).catch((logErr) => {
-      console.error('Failed to log blacklisted number usage:', logErr);
-    });
+      setErrorMsg('This number is blacklisted. Sign in with associated account to know more.');
+      return true;
+    }
 
-    setErrorMsg('This number is blacklisted. Sign in with associated account to know more.');
-    return true;
+    const existingOwner = await findVerifiedNumberOwner(db, targetPhone, userProfile.uid);
+    if (existingOwner) {
+      await logBlacklistedNumberUsage(db, {
+        violationType: 'duplicate',
+        attemptingUser: {
+          uid: userProfile.uid,
+          displayName: userProfile.displayName || currentUser.displayName || 'Player',
+          email: userProfile.email || currentUser.email || '',
+          photoURL: userProfile.photoURL || currentUser.photoURL || undefined,
+          gameUid: userProfile.gameUid,
+          mobileNumber: userProfile.mobileNumber || null,
+        },
+        suspiciousNumber: targetPhone,
+        attemptedMethod: method,
+        associatedBannedAccount: {
+          uid: existingOwner.uid,
+          displayName: existingOwner.displayName,
+          email: existingOwner.email,
+          photoURL: existingOwner.photoURL,
+          banType: 'active',
+          blockReason: 'Already verified on another account in this organisation',
+          bannedAt: existingOwner.verifiedAt,
+        },
+      }).catch((logErr) => {
+        console.error('Failed to log duplicate number attempt:', logErr);
+      });
+
+      setErrorMsg(
+        'This number is already registered with another account. Use a different number or sign in with the existing account.'
+      );
+      return true;
+    }
+
+    return false;
   };
 
   const handleSendSmsOtp = async (e?: React.FormEvent) => {
@@ -300,6 +338,18 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
         mobileVerifiedAt: Date.now(),
         mobileVerificationMethod: 'sms',
       });
+
+      await saveVerifiedNumberIndex(
+        db,
+        {
+          uid: userProfile.uid,
+          displayName: userProfile.displayName || currentUser.displayName || 'Player',
+          email: userProfile.email || currentUser.email || '',
+          gameUid: userProfile.gameUid,
+          photoURL: userProfile.photoURL || currentUser.photoURL || undefined,
+        },
+        targetPhone
+      ).catch(() => {});
     } catch (err: any) {
       triggerOtpError(err?.message || 'Verification failed. Please try again.');
     } finally {

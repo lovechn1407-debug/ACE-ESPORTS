@@ -33,8 +33,20 @@ export interface BlacklistedNumberRecord {
   bannedAt?: number;
 }
 
+export interface VerifiedNumberRecord {
+  phone: string;
+  phoneKey: string;
+  uid: string;
+  displayName: string;
+  email: string;
+  gameUid?: string;
+  photoURL?: string;
+  verifiedAt: number;
+}
+
 export interface BlacklistedNumberUsageRecord {
   id: string;
+  violationType?: 'blacklisted' | 'duplicate';
   suspiciousNumber: string;
   attemptedMethod: string;
   attemptedAt: number;
@@ -241,11 +253,139 @@ export async function findBlacklistedNumberRecord(
 }
 
 /**
- * Logs an attempt by a player to verify using a blacklisted mobile number.
+ * Saves an O(1) lookup index mapping normalized phone number -> verified owner uid in this org.
+ */
+export async function saveVerifiedNumberIndex(
+  db: any,
+  user: {
+    uid: string;
+    displayName?: string;
+    email?: string;
+    gameUid?: string;
+    photoURL?: string;
+  },
+  rawPhone: string
+): Promise<void> {
+  const normalized = normalizePhoneNumber(rawPhone);
+  const phoneKey = phoneToStorageKey(normalized);
+  if (!normalized || !phoneKey || !isValidPhoneNumber(normalized)) return;
+
+  const payload: VerifiedNumberRecord = {
+    phone: normalized,
+    phoneKey,
+    uid: user.uid,
+    displayName: user.displayName || 'Player',
+    email: user.email || '',
+    ...(user.gameUid ? { gameUid: user.gameUid } : {}),
+    ...(user.photoURL ? { photoURL: user.photoURL } : {}),
+    verifiedAt: Date.now(),
+  };
+  await set(ref(db, `verifiedNumbers/${phoneKey}`), payload);
+}
+
+/**
+ * Removes verifiedNumbers/{phoneKey} when an account is deleted (only if owned by that uid).
+ */
+export async function removeVerifiedNumberIndex(
+  db: any,
+  uid: string,
+  rawPhone?: string | null
+): Promise<void> {
+  const normalized = normalizePhoneNumber(rawPhone);
+  const phoneKey = phoneToStorageKey(normalized);
+  if (!normalized || !phoneKey) return;
+
+  try {
+    const idxRef = ref(db, `verifiedNumbers/${phoneKey}`);
+    const snap = await get(idxRef);
+    if (snap.exists() && snap.val()?.uid === uid) {
+      await remove(idxRef);
+    }
+  } catch (err) {
+    console.error('Failed to remove verified number index:', err);
+  }
+}
+
+/**
+ * Checks if a mobile number is already verified/registered to a different account in the same org.
+ */
+export async function findVerifiedNumberOwner(
+  db: any,
+  rawPhone: string,
+  excludeUid: string
+): Promise<VerifiedNumberRecord | null> {
+  const normalized = normalizePhoneNumber(rawPhone);
+  const phoneKey = phoneToStorageKey(normalized);
+  if (!normalized || !phoneKey) return null;
+
+  try {
+    const idxRef = ref(db, `verifiedNumbers/${phoneKey}`);
+    const directSnap = await get(idxRef);
+    if (directSnap.exists()) {
+      const val = directSnap.val() as VerifiedNumberRecord;
+      if (val.uid && val.uid !== excludeUid) {
+        // Confirm user still exists when users/$uid is readable
+        try {
+          const ownerSnap = await get(ref(db, `users/${val.uid}`));
+          if (!ownerSnap.exists()) {
+            await remove(idxRef).catch(() => {});
+          } else {
+            const owner = ownerSnap.val();
+            if (owner.status === 'deleted') {
+              await remove(idxRef).catch(() => {});
+            } else {
+              return val;
+            }
+          }
+        } catch {
+          return val;
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Verified number direct lookup failed:', err);
+  }
+
+  // Fallback scan across org users in case existing verified accounts predate verifiedNumbers index
+  try {
+    const usersSnap = await get(ref(db, 'users'));
+    if (usersSnap.exists()) {
+      const allUsers = usersSnap.val() as Record<string, any>;
+      for (const [uid, u] of Object.entries(allUsers)) {
+        if (!u || typeof u !== 'object' || uid === excludeUid) continue;
+        if (u.status === 'deleted') continue;
+        if (!u.mobileVerified && !u.mobileNumber) continue;
+        const userPhone = normalizePhoneNumber(u.mobileNumber);
+        if (userPhone && userPhone === normalized && u.mobileVerified) {
+          const record: VerifiedNumberRecord = {
+            phone: normalized,
+            phoneKey,
+            uid,
+            displayName: u.displayName || 'Player',
+            email: u.email || '',
+            ...(u.gameUid ? { gameUid: u.gameUid } : {}),
+            ...(u.photoURL ? { photoURL: u.photoURL } : {}),
+            verifiedAt: typeof u.mobileVerifiedAt === 'number' ? u.mobileVerifiedAt : Date.now(),
+          };
+          set(ref(db, `verifiedNumbers/${phoneKey}`), record).catch(() => {});
+          return record;
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Verified number fallback scan failed:', err);
+  }
+
+  return null;
+}
+
+/**
+ * Logs an attempt by a player to verify using a blacklisted or duplicate mobile number.
  */
 export async function logBlacklistedNumberUsage(
   db: any,
   params: {
+    violationType?: 'blacklisted' | 'duplicate';
     attemptingUser: {
       uid: string;
       displayName?: string;
@@ -256,7 +396,15 @@ export async function logBlacklistedNumberUsage(
     };
     suspiciousNumber: string;
     attemptedMethod: OtpMethodKey;
-    associatedBannedAccount: BlacklistedNumberRecord;
+    associatedBannedAccount: {
+      uid: string;
+      displayName?: string;
+      email?: string;
+      photoURL?: string;
+      banType?: string;
+      blockReason?: string;
+      bannedAt?: number;
+    };
   }
 ): Promise<void> {
   const listRef = ref(db, 'suspiciousActivity/blacklistedNumberUsage');
@@ -266,6 +414,7 @@ export async function logBlacklistedNumberUsage(
 
   const payload: BlacklistedNumberUsageRecord = {
     id,
+    violationType: params.violationType || 'blacklisted',
     suspiciousNumber: params.suspiciousNumber,
     attemptedMethod: params.attemptedMethod,
     attemptedAt: Date.now(),
@@ -280,12 +429,12 @@ export async function logBlacklistedNumberUsage(
     },
     associatedBannedAccount: {
       uid: params.associatedBannedAccount.uid,
-      displayName: params.associatedBannedAccount.displayName || 'Banned Player',
+      displayName: params.associatedBannedAccount.displayName || 'Associated Account',
       email: params.associatedBannedAccount.email || '',
       ...(params.associatedBannedAccount.photoURL
         ? { photoURL: params.associatedBannedAccount.photoURL }
         : {}),
-      banType: params.associatedBannedAccount.banType || 'permanent',
+      banType: params.associatedBannedAccount.banType || 'none',
       blockReason: params.associatedBannedAccount.blockReason || '',
       bannedAt: params.associatedBannedAccount.bannedAt || 0,
     },
