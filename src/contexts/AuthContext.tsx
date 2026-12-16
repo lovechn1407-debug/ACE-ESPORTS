@@ -1,6 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
-import type { User } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  onAuthStateChanged,
+  setPersistence,
+  type User,
+} from 'firebase/auth';
 import { ref, onValue, get, set, update } from 'firebase/database';
 import { isDemoMode } from '../firebase-database-wrapper';
 import { DEMO_AUTH_USER } from '../demo/demoSeedData';
@@ -167,6 +171,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setEmailVerified(Boolean(user?.emailVerified));
 
       if (user) {
+        // Keep session refresh token backed in localStorage so mobile/WebView sleep does not wipe IndexedDB
+        setPersistence(auth, browserLocalPersistence).catch(() => {});
+      }
+
+      if (user) {
         const shouldGateSignup =
           !user.emailVerified &&
           (signupIntentRef.current || readPendingSignupUid() === user.uid);
@@ -260,6 +269,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else {
             setUserProfile(null);
           }
+        }, (profileErr) => {
+          console.error('Error streaming user profile:', profileErr);
         });
 
         // Stream the admin config in real-time to prevent race conditions during setup
@@ -288,7 +299,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     });
 
+    const keepTokenFresh = () => {
+      const activeUser = auth.currentUser;
+      if (!activeUser) return;
+      activeUser.getIdToken(false).catch(() => {});
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        keepTokenFresh();
+      }
+    };
+
+    const refreshIntervalId = window.setInterval(keepTokenFresh, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', keepTokenFresh);
+
     return () => {
+      window.clearInterval(refreshIntervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', keepTokenFresh);
       unsubscribeAuth();
       if (unsubscribeProfile) unsubscribeProfile();
     };

@@ -303,11 +303,16 @@ export const AdminPermissionsProvider: React.FC<{
   useEffect(() => {
     const uid = staffSession?.uid;
     if (!uid || !org) return;
+    if (staffSession?.org && staffSession.org !== org) {
+      sessionStorage.removeItem('loggedInStaff');
+      setStaffSession(null);
+      return;
+    }
     const staffRef = ref(db, `organisations/${org}/staffs/${uid}`);
     const unsub = onValue(staffRef, (snap) => {
       if (!snap.exists()) {
         sessionStorage.removeItem('loggedInStaff');
-        auth.signOut().finally(() => window.location.reload());
+        setStaffSession(null);
         return;
       }
       const val = snap.val();
@@ -329,7 +334,7 @@ export const AdminPermissionsProvider: React.FC<{
       });
     });
     return () => unsub();
-  }, [org, staffSession?.uid]);
+  }, [org, staffSession?.uid, staffSession?.org]);
 
   const value = useMemo<AdminPermissionsContextValue>(() => {
     const isStaff = Boolean(staffSession);

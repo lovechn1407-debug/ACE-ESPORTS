@@ -334,6 +334,42 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             )}
           </button>
 
+          {/* Verified Mobile Number Badge - Top Right Dark Strip */}
+          {(userProfile as any)?.mobileVerified && (userProfile as any)?.mobileNumber && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '4%',
+                right: '3%',
+                zIndex: 12,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                color: '#22C55E',
+                fontSize: 'clamp(0.58rem, 2.3vw, 0.74rem)',
+                fontWeight: 700,
+                letterSpacing: '0.01em',
+                textShadow: '0 1px 4px rgba(0, 0, 0, 0.85)',
+                pointerEvents: 'none',
+                maxWidth: '58%',
+              }}
+            >
+              <i
+                className="bi bi-shield-fill-check"
+                style={{ fontSize: 'clamp(0.68rem, 2.5vw, 0.84rem)', color: '#22C55E', flexShrink: 0 }}
+              ></i>
+              <span
+                style={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {(userProfile as any).mobileNumber} Verified
+              </span>
+            </div>
+          )}
+
           {/* Avatar Helper Box (With overflow: visible to allow camera button and badge to lie half inside/outside) */}
           <div
             style={{
@@ -598,6 +634,26 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           </div>
 
           <div className="profile-email" style={{ zIndex: 2, position: 'relative' }}>{currentUser?.email || 'N/A'}</div>
+
+          {(userProfile as any)?.mobileVerified && (userProfile as any)?.mobileNumber && (
+            <div
+              style={{
+                zIndex: 2,
+                position: 'relative',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                color: '#22C55E',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                marginTop: '4px',
+                textShadow: '0 1px 4px rgba(0,0,0,0.65)',
+              }}
+            >
+              <i className="bi bi-shield-fill-check" style={{ color: '#22C55E' }}></i>
+              <span>{(userProfile as any).mobileNumber} Verified</span>
+            </div>
+          )}
 
           <div className="profile-stats" style={{ zIndex: 2, position: 'relative' }}>
             <div className="stat-item">

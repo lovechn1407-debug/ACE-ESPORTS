@@ -1,5 +1,12 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  type Auth,
+} from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
 export const firebaseConfig = {
@@ -14,6 +21,20 @@ export const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+
+let resolvedAuth: Auth;
+try {
+  resolvedAuth = initializeAuth(app, {
+    persistence: [
+      browserLocalPersistence,
+      indexedDBLocalPersistence,
+      browserSessionPersistence,
+    ],
+  });
+} catch {
+  resolvedAuth = getAuth(app);
+}
+
+export const auth = resolvedAuth;
 export const db = getDatabase(app);
 export default app;

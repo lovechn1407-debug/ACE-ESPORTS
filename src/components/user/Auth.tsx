@@ -2,10 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   GoogleAuthProvider,
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
   getRedirectResult,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -146,6 +148,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
     setMessage(null);
     try {
       clearSignupVerification();
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (err: any) {
       console.error(err);
@@ -191,6 +194,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
     setMessage(null);
     try {
       beginSignupVerification();
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
 
       await updateProfile(cred.user, { displayName: name.trim() });
@@ -296,6 +300,7 @@ const Auth: React.FC<AuthProps> = ({ initialVerificationPending = false }) => {
     setGoogleLoading(true);
     clearSignupVerification();
     try {
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth, provider);
