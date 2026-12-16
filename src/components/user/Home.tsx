@@ -52,6 +52,8 @@ interface Tournament {
   maxPlayers?: number;
   registeredPlayers?: Record<string, any>;
   showIdPass?: boolean;
+  roomScheduleEnabled?: boolean;
+  roomScheduleTime?: number | null;
 }
 
 interface HomeProps {
@@ -106,7 +108,13 @@ const Home: React.FC<HomeProps> = ({
   const [loadingPromos, setLoadingPromos] = useState(!initialPromos);
   const [loadingGames, setLoadingGames] = useState(!initialGames);
   const [loadingContests, setLoadingContests] = useState(!initialContests);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const swiperRef = useRef<SwiperType | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Filter category tab
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'battle' | 'arcade' | 'casual'>('all');
@@ -364,8 +372,15 @@ const Home: React.FC<HomeProps> = ({
               : 0;
             const maxP = t.maxPlayers || 0;
             const spotsL = maxP > 0 ? Math.max(0, maxP - regCount) : Infinity;
-            const showIdBtn = t.status === 'ongoing' || 
-              (t.status === 'upcoming' && t.showIdPass && Date.now() > t.startTime - 900000);
+            const isScheduledCredsUnlocked = Boolean(
+              t.roomScheduleEnabled &&
+              typeof t.roomScheduleTime === 'number' &&
+              t.roomScheduleTime > 0 &&
+              nowMs >= t.roomScheduleTime
+            );
+            const showIdBtn =
+              t.status === 'ongoing' ||
+              (t.status === 'upcoming' && Boolean(t.showIdPass || isScheduledCredsUnlocked));
 
             // Resolve game name
             const gameObj = games.find(g => g.id === t.gameId);

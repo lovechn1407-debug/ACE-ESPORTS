@@ -52,6 +52,7 @@ import {
 
 import { AdminPermissionsProvider, useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { useBackModal, useBackSubView } from '../../hooks/useBackNav';
+import { triggerScheduledPushCheck } from '../../utils/pushNotifications';
 import AdminDashboard from './AdminDashboard';
 import AdminGames from './AdminGames';
 import AdminTournaments from './AdminTournaments';
@@ -186,6 +187,16 @@ const AdminLayoutInner: React.FC = () => {
       if (snap.exists()) setSupportSettings(snap.val());
     });
   }, []);
+
+  useEffect(() => {
+    const targetOrg = org || 'default';
+    if (targetOrg === 'demo') return;
+    void triggerScheduledPushCheck(targetOrg);
+    const timer = window.setInterval(() => {
+      void triggerScheduledPushCheck(targetOrg);
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [org]);
 
   useEffect(() => {
     if (loginLoggedRef.current) return;

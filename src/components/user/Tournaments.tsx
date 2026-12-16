@@ -50,6 +50,8 @@ interface Tournament {
   roomId?: string;
   roomPassword?: string;
   showIdPass?: boolean;
+  roomScheduleEnabled?: boolean;
+  roomScheduleTime?: number | null;
   bannedItems?: BannedItem[];
   registeredPlayers?: Record<string, any>;
   fullResults?: any[];
@@ -163,6 +165,12 @@ const Tournaments: React.FC<TournamentsProps> = ({
 
   // Cancelled matches local dismissal tracking
   const [dismissedTournaments, setDismissedTournaments] = useState<string[]>([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const handleDismissCancelled = (id: string) => {
     localStorage.setItem(`dismissed_cancelled_match_${id}`, 'true');
@@ -730,8 +738,15 @@ const Tournaments: React.FC<TournamentsProps> = ({
               const spotsL = maxP > 0 ? Math.max(0, maxP - regCount) : Infinity;
               const isFull = maxP > 0 && spotsL <= 0;
               const isJoined = currentUser && userProfile?.joinedTournaments?.[t.id];
-              const showIdBtn = t.status === 'ongoing' || 
-                (t.status === 'upcoming' && t.showIdPass && Date.now() > t.startTime - 900000);
+              const isScheduledCredsUnlocked = Boolean(
+                t.roomScheduleEnabled &&
+                typeof t.roomScheduleTime === 'number' &&
+                t.roomScheduleTime > 0 &&
+                nowMs >= t.roomScheduleTime
+              );
+              const showIdBtn =
+                t.status === 'ongoing' ||
+                (t.status === 'upcoming' && Boolean(t.showIdPass || isScheduledCredsUnlocked));
 
               let timerTxt = t.status?.toUpperCase() || 'N/A';
               if (t.status === 'cancelled') timerTxt = 'CANCELLED';

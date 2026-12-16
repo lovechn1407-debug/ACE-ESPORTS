@@ -281,10 +281,11 @@ export function subscribeForegroundPushMessages(
 }
 
 export async function dispatchServerPushNotification(params: {
-  targetType: 'org' | 'user' | 'multiOrg';
+  targetType: 'org' | 'user' | 'multiOrg' | 'tournamentPlayers';
   org?: string;
   targetUid?: string;
   targetOrgs?: string[];
+  tournamentId?: string;
   title: string;
   body: string;
   imageUrl?: string;
@@ -327,5 +328,42 @@ export async function dispatchServerPushNotification(params: {
       sentCount: 0,
       message: err?.message || 'Push request failed.',
     };
+  }
+}
+
+let lastSchedulePingMs = 0;
+
+export async function triggerScheduledPushCheck(
+  org?: string,
+  force = false
+): Promise<{
+  ok: boolean;
+  roomUnlockedCount?: number;
+  startNotifiedCount?: number;
+  pushSentCount?: number;
+}> {
+  if (typeof window === 'undefined' || isDemoMode() || org === 'demo') {
+    return { ok: false };
+  }
+  const now = Date.now();
+  if (!force && now - lastSchedulePingMs < 20000) {
+    return { ok: false };
+  }
+  lastSchedulePingMs = now;
+  try {
+    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+    const qs = org ? `?action=processScheduled&org=${encodeURIComponent(org)}` : '?action=processScheduled';
+    const resp = await fetch(`/api/push${qs}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+      },
+      body: JSON.stringify({ action: 'processScheduled', ...(org ? { org } : {}) }),
+    });
+    if (!resp.ok) return { ok: false };
+    return (await resp.json().catch(() => ({ ok: false }))) || { ok: false };
+  } catch {
+    return { ok: false };
   }
 }

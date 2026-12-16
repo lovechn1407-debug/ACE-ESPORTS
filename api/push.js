@@ -138,6 +138,55 @@ async function rtdbDelete(path, accessToken) {
   }).catch(() => undefined);
 }
 
+async function rtdbPatch(path, data, accessToken) {
+  const resp = await fetch(rtdbUrl(path), {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+  return resp.ok;
+}
+
+async function rtdbPush(path, data, accessToken) {
+  const resp = await fetch(rtdbUrl(path), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+  return resp.ok;
+}
+
+async function rtdbClaimNullFlag(path, value, accessToken) {
+  const getResp = await fetch(rtdbUrl(path), {
+    headers: {
+      'X-Firebase-ETag': 'true',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+  });
+  if (!getResp.ok) return false;
+  const etag = getResp.headers.get('etag');
+  const current = await getResp.json().catch(() => null);
+  if (current !== null && current !== undefined && current !== false) {
+    return false;
+  }
+  const putResp = await fetch(rtdbUrl(path), {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(etag ? { 'If-Match': etag } : {}),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(value),
+  });
+  return putResp.ok;
+}
+
 function collectTokensFromUserNode(orgSlug, uid, userVal, out) {
   if (!userVal || typeof userVal !== 'object') return;
   if (userVal.notificationsEnabled === false) return;
@@ -213,6 +262,206 @@ async function sendFcmSingle(projectId, accessToken, target, payload) {
   };
 }
 
+async function collectTargetsForUids(orgSlug, uids, accessToken) {
+  const targets = [];
+  const BATCH = 20;
+  for (let i = 0; i < uids.length; i += BATCH) {
+    const slice = uids.slice(i, i + BATCH);
+    const userNodes = await Promise.all(
+      slice.map((uid) => rtdbGet(`orgs/${orgSlug}/users/${uid}`, accessToken))
+    );
+    slice.forEach((uid, idx) => {
+      collectTokensFromUserNode(orgSlug, uid, userNodes[idx], targets);
+    });
+  }
+  return targets;
+}
+
+async function sendTargetsBatch(projectId, accessToken, rawTargets, payload) {
+  const seenTokens = new Set();
+  const uniqueTargets = rawTargets.filter((t) => {
+    if (!t?.token || seenTokens.has(t.token)) return false;
+    seenTokens.add(t.token);
+    return true;
+  });
+
+  if (uniqueTargets.length === 0) {
+    return { sentCount: 0, failedCount: 0, cleanedCount: 0, totalDevices: 0 };
+  }
+
+  let sentCount = 0;
+  let failedCount = 0;
+  const staleDeletes = [];
+  const BATCH_SIZE = 15;
+
+  for (let i = 0; i < uniqueTargets.length; i += BATCH_SIZE) {
+    const batch = uniqueTargets.slice(i, i + BATCH_SIZE);
+    const results = await Promise.all(
+      batch.map((t) =>
+        sendFcmSingle(projectId, accessToken, t, {
+          title: payload.title,
+          body: payload.body,
+          imageUrl: payload.imageUrl,
+          url: payload.url || `/${t.org}`,
+        })
+      )
+    );
+    results.forEach((r, idx) => {
+      if (r.ok) {
+        sentCount += 1;
+      } else {
+        failedCount += 1;
+        if (r.stale) {
+          const staleTarget = batch[idx];
+          staleDeletes.push(
+            rtdbDelete(
+              `orgs/${staleTarget.org}/users/${staleTarget.uid}/pushTokens/${staleTarget.tokenKey}`,
+              accessToken
+            )
+          );
+        }
+      }
+    });
+  }
+
+  if (staleDeletes.length > 0) {
+    await Promise.allSettled(staleDeletes);
+  }
+
+  return {
+    sentCount,
+    failedCount,
+    cleanedCount: staleDeletes.length,
+    totalDevices: uniqueTargets.length,
+  };
+}
+
+async function notifyRegisteredPlayers(projectId, accessToken, orgSlug, uids, payload, writeInApp) {
+  if (!uids.length) return { sentCount: 0, totalDevices: 0 };
+  const now = Date.now();
+  if (writeInApp) {
+    const BATCH = 20;
+    for (let i = 0; i < uids.length; i += BATCH) {
+      const slice = uids.slice(i, i + BATCH);
+      await Promise.allSettled(
+        slice.map((uid) =>
+          rtdbPush(
+            `orgs/${orgSlug}/users/${uid}/notifications`,
+            {
+              title: payload.title,
+              message: payload.body,
+              timestamp: now,
+              read: false,
+            },
+            accessToken
+          )
+        )
+      );
+    }
+  }
+  const targets = await collectTargetsForUids(orgSlug, uids, accessToken);
+  return sendTargetsBatch(projectId, accessToken, targets, payload);
+}
+
+async function processScheduledForOrg(projectId, accessToken, orgSlug, now) {
+  const tournamentsMap = await rtdbGet(`orgs/${orgSlug}/tournaments`, accessToken);
+  if (!tournamentsMap || typeof tournamentsMap !== 'object') {
+    return { roomUnlockedCount: 0, startNotifiedCount: 0, pushSentCount: 0 };
+  }
+
+  let roomUnlockedCount = 0;
+  let startNotifiedCount = 0;
+  let pushSentCount = 0;
+
+  for (const [tid, t] of Object.entries(tournamentsMap)) {
+    if (!t || typeof t !== 'object' || t.status !== 'upcoming') continue;
+    const regUids =
+      t.registeredPlayers && typeof t.registeredPlayers === 'object'
+        ? Object.keys(t.registeredPlayers)
+        : [];
+    const matchName = String(t.name || 'Tournament').trim();
+
+    // 1. Scheduled ID & Password Auto-Toggle + Registered Players Push
+    const schedTime = Number(t.roomScheduleTime) || 0;
+    if (
+      t.roomScheduleEnabled === true &&
+      schedTime > 0 &&
+      now >= schedTime &&
+      now - schedTime <= 6 * 60 * 60 * 1000 &&
+      !t.showIdPass &&
+      !t.roomScheduleExecutedAt
+    ) {
+      const wonClaim = await rtdbClaimNullFlag(
+        `orgs/${orgSlug}/tournaments/${tid}/roomScheduleExecutedAt`,
+        now,
+        accessToken
+      );
+      if (wonClaim) {
+        await rtdbPatch(
+          `orgs/${orgSlug}/tournaments/${tid}`,
+          {
+            showIdPass: true,
+            roomScheduleExecutedAt: now,
+            manualIdPassPushSentAt: now,
+          },
+          accessToken
+        );
+        roomUnlockedCount += 1;
+        if (regUids.length > 0) {
+          const pushRes = await notifyRegisteredPlayers(
+            projectId,
+            accessToken,
+            orgSlug,
+            regUids,
+            {
+              title: 'Room ID & Password Live',
+              body: `Room credentials for "${matchName}" are now visible. Open the match to view ID & Password!`,
+              url: `/${orgSlug}`,
+            },
+            true
+          );
+          pushSentCount += pushRes.sentCount;
+        }
+      }
+    }
+
+    // 2. Scheduled Match Start Time Reached -> Push Registered Players
+    const startTime = Number(t.startTime) || 0;
+    if (
+      startTime > 0 &&
+      now >= startTime &&
+      now - startTime <= 2 * 60 * 60 * 1000 &&
+      !t.startPushSentAt
+    ) {
+      const wonStartClaim = await rtdbClaimNullFlag(
+        `orgs/${orgSlug}/tournaments/${tid}/startPushSentAt`,
+        now,
+        accessToken
+      );
+      if (wonStartClaim) {
+        startNotifiedCount += 1;
+        if (regUids.length > 0) {
+          const pushRes = await notifyRegisteredPlayers(
+            projectId,
+            accessToken,
+            orgSlug,
+            regUids,
+            {
+              title: 'Match Starting Now!',
+              body: `"${matchName}" has reached its scheduled start time. Join the room now!`,
+              url: `/${orgSlug}`,
+            },
+            true
+          );
+          pushSentCount += pushRes.sentCount;
+        }
+      }
+    }
+  }
+
+  return { roomUnlockedCount, startNotifiedCount, pushSentCount };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -247,6 +496,73 @@ export default async function handler(req, res) {
       vapidKey: vapidKey || null,
       projectId: sa?.projectId || DEFAULT_PROJECT_ID,
     });
+    return;
+  }
+
+  if (action === 'processScheduled') {
+    if (!sa) {
+      res.status(200).json({ ok: false, configured: false, processedOrgs: 0 });
+      return;
+    }
+    const cronSecret = (process.env.CRON_SECRET || '').trim();
+    const authHeader = String(req.headers?.authorization || '');
+    const querySecret = String(req.query?.secret || body.secret || '').trim();
+    if (
+      cronSecret &&
+      authHeader !== `Bearer ${cronSecret}` &&
+      querySecret !== cronSecret
+    ) {
+      // Also allow signed-in browser heartbeat with no secret if query org specified?
+      // Wait: if CRON_SECRET is set on Vercel, verify bearer/query OR valid Firebase idToken.
+      const maybeIdToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const validUid = maybeIdToken ? await verifyCallerUid(maybeIdToken) : null;
+      if (!validUid) {
+        res.status(401).json({ error: 'Unauthorized scheduler request.' });
+        return;
+      }
+    }
+
+    try {
+      const accessToken = await getGoogleAccessToken(sa);
+      const requestedOrg = String(req.query?.org || body.org || '').trim();
+      let orgSlugs = [];
+      if (requestedOrg) {
+        if (requestedOrg !== 'demo') orgSlugs = [requestedOrg];
+      } else {
+        const orgsMap = await rtdbGet('organisations', accessToken);
+        if (orgsMap && typeof orgsMap === 'object') {
+          orgSlugs = Object.keys(orgsMap).filter(
+            (slug) => slug && slug !== 'demo' && slug !== 'supportSettings' && !orgsMap[slug]?.subClosed
+          );
+        }
+      }
+
+      const now = Date.now();
+      let roomUnlockedCount = 0;
+      let startNotifiedCount = 0;
+      let pushSentCount = 0;
+
+      for (const slug of orgSlugs) {
+        const stats = await processScheduledForOrg(sa.projectId, accessToken, slug, now);
+        roomUnlockedCount += stats.roomUnlockedCount;
+        startNotifiedCount += stats.startNotifiedCount;
+        pushSentCount += stats.pushSentCount;
+      }
+
+      res.status(200).json({
+        ok: true,
+        configured: true,
+        processedOrgs: orgSlugs.length,
+        roomUnlockedCount,
+        startNotifiedCount,
+        pushSentCount,
+      });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err?.message || 'Failed to process scheduled tournament alerts.',
+      });
+    }
     return;
   }
 
@@ -337,6 +653,21 @@ export default async function handler(req, res) {
       }
       const userVal = await rtdbGet(`orgs/${org}/users/${targetUid}`, accessToken);
       collectTokensFromUserNode(org, targetUid, userVal, targets);
+    } else if (targetType === 'tournamentPlayers') {
+      const tournamentId = String(body.tournamentId || '').trim();
+      if (!tournamentId) {
+        res.status(400).json({ error: 'Missing tournamentId.' });
+        return;
+      }
+      const regPlayers = await rtdbGet(
+        `orgs/${org}/tournaments/${tournamentId}/registeredPlayers`,
+        accessToken
+      );
+      if (regPlayers && typeof regPlayers === 'object') {
+        const regUids = Object.keys(regPlayers);
+        const matchTargets = await collectTargetsForUids(org, regUids, accessToken);
+        targets.push(...matchTargets);
+      }
     } else if (targetType === 'multiOrg') {
       const orgList = Array.isArray(body.targetOrgs)
         ? body.targetOrgs.map((s) => String(s || '').trim()).filter((s) => s && s !== 'demo')
@@ -358,65 +689,17 @@ export default async function handler(req, res) {
       }
     }
 
-    // Deduplicate identical tokens
-    const seenTokens = new Set();
-    const uniqueTargets = targets.filter((t) => {
-      if (seenTokens.has(t.token)) return false;
-      seenTokens.add(t.token);
-      return true;
+    const batchResult = await sendTargetsBatch(sa.projectId, accessToken, targets, {
+      title,
+      body: messageBody,
+      imageUrl,
+      url: typeof body.url === 'string' && body.url ? body.url : '',
     });
-
-    if (uniqueTargets.length === 0) {
-      res.status(200).json({ ok: true, configured: true, sentCount: 0, totalDevices: 0 });
-      return;
-    }
-
-    let sentCount = 0;
-    let failedCount = 0;
-    const staleDeletes = [];
-    const BATCH_SIZE = 15;
-
-    for (let i = 0; i < uniqueTargets.length; i += BATCH_SIZE) {
-      const batch = uniqueTargets.slice(i, i + BATCH_SIZE);
-      const results = await Promise.all(
-        batch.map((t) =>
-          sendFcmSingle(sa.projectId, accessToken, t, {
-            title,
-            body: messageBody,
-            imageUrl,
-            url: typeof body.url === 'string' && body.url ? body.url : `/${t.org}`,
-          })
-        )
-      );
-      results.forEach((r, idx) => {
-        if (r.ok) {
-          sentCount += 1;
-        } else {
-          failedCount += 1;
-          if (r.stale) {
-            const staleTarget = batch[idx];
-            staleDeletes.push(
-              rtdbDelete(
-                `orgs/${staleTarget.org}/users/${staleTarget.uid}/pushTokens/${staleTarget.tokenKey}`,
-                accessToken
-              )
-            );
-          }
-        }
-      });
-    }
-
-    if (staleDeletes.length > 0) {
-      await Promise.allSettled(staleDeletes);
-    }
 
     res.status(200).json({
       ok: true,
       configured: true,
-      sentCount,
-      failedCount,
-      cleanedCount: staleDeletes.length,
-      totalDevices: uniqueTargets.length,
+      ...batchResult,
     });
   } catch (err) {
     res.status(502).json({

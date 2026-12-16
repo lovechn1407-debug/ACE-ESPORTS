@@ -2,8 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ref, get, set, update, remove, runTransaction, push, serverTimestamp, onValue } from 'firebase/database';
 import { db } from '../../firebase';
+import { getCurrentOrg, isDemoMode } from '../../firebase-database-wrapper';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 import { makeSvgPlaceholder } from '../../utils/imageCache';
+import {
+  dispatchServerPushNotification,
+  triggerScheduledPushCheck,
+} from '../../utils/pushNotifications';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 import {
   Alert,
@@ -26,12 +31,15 @@ import {
 import {
   Ban,
   Calendar,
+  CalendarClock,
   Check,
+  Clock,
   CornerDownRight,
   ExternalLink,
   Eye,
   Gamepad2,
   Image as ImageIcon,
+  KeyRound,
   Pencil,
   Plus,
   Search,
@@ -73,9 +81,20 @@ interface Tournament {
   roomId?: string;
   roomPassword?: string;
   showIdPass?: boolean;
+  roomScheduleEnabled?: boolean;
+  roomScheduleTime?: number | null;
+  roomScheduleExecutedAt?: number | null;
+  startPushSentAt?: number | null;
+  manualIdPassPushSentAt?: number | null;
   prizeDistribution?: Record<string, number> | string;
   bannedItems?: BannedItem[];
   registeredPlayers?: Record<string, any>;
+}
+
+function toLocalDateTimeInput(ts: number): string {
+  const date = new Date(ts);
+  const tzoffset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - tzoffset).toISOString().slice(0, 16);
 }
 
 const FfResultThumb: React.FC<{
@@ -253,7 +272,19 @@ const AdminTournaments: React.FC = () => {
   const bannerFileInputRef = React.useRef<HTMLInputElement>(null);
   const [roomPassword, setRoomPassword] = useState('');
   const [showIdPass, setShowIdPass] = useState(false);
+  const [roomScheduleEnabled, setRoomScheduleEnabled] = useState(false);
+  const [roomScheduleTimeStr, setRoomScheduleTimeStr] = useState('');
   const [showCardPreview, setShowCardPreview] = useState(false);
+
+  // Quick ID/Password & Schedule modal state
+  const [scheduleTarget, setScheduleTarget] = useState<Tournament | null>(null);
+  const [quickRoomId, setQuickRoomId] = useState('');
+  const [quickRoomPass, setQuickRoomPass] = useState('');
+  const [quickShowIdPass, setQuickShowIdPass] = useState(false);
+  const [quickScheduleEnabled, setQuickScheduleEnabled] = useState(false);
+  const [quickScheduleTimeStr, setQuickScheduleTimeStr] = useState('');
+  const [quickSaving, setQuickSaving] = useState(false);
+  const [quickErr, setQuickErr] = useState('');
   const [prizeDistStr, setPrizeDistStr] = useState('');
   const [bannedItems, setBannedItems] = useState<BannedItem[]>([]);
 
@@ -347,6 +378,108 @@ const AdminTournaments: React.FC = () => {
   useEffect(() => {
     fetchGamesAndTournaments();
   }, []);
+
+  const notifyRegisteredMatchPlayers = async (
+    tournamentId: string,
+    registeredPlayers: Record<string, any> | undefined,
+    title: string,
+    body: string
+  ) => {
+    const uids =
+      registeredPlayers && typeof registeredPlayers === 'object'
+        ? Object.keys(registeredPlayers)
+        : [];
+    if (uids.length === 0) return null;
+
+    await Promise.allSettled(
+      uids.map((uid) => {
+        const notifRef = push(ref(db, `users/${uid}/notifications`));
+        return set(notifRef, {
+          title,
+          message: body,
+          timestamp: serverTimestamp(),
+          read: false,
+        });
+      })
+    );
+
+    const orgSlug = org || getCurrentOrg() || 'default';
+    return dispatchServerPushNotification({
+      targetType: 'tournamentPlayers',
+      org: orgSlug,
+      tournamentId,
+      title,
+      body,
+      url: `/${orgSlug}`,
+    });
+  };
+
+  useEffect(() => {
+    if (tournaments.length === 0) return;
+
+    const checkDueTournaments = async () => {
+      const now = Date.now();
+      const dueUnlock = tournaments.filter(
+        (t) =>
+          t.status === 'upcoming' &&
+          t.roomScheduleEnabled === true &&
+          typeof t.roomScheduleTime === 'number' &&
+          t.roomScheduleTime > 0 &&
+          now >= t.roomScheduleTime &&
+          !t.showIdPass &&
+          !t.roomScheduleExecutedAt
+      );
+      const dueStart = tournaments.filter(
+        (t) =>
+          t.status === 'upcoming' &&
+          typeof t.startTime === 'number' &&
+          t.startTime > 0 &&
+          now >= t.startTime &&
+          now - t.startTime <= 2 * 60 * 60 * 1000 &&
+          !t.startPushSentAt
+      );
+      if (dueUnlock.length === 0 && dueStart.length === 0) return;
+
+      const orgSlug = org || getCurrentOrg() || 'default';
+      if (isDemoMode() || orgSlug === 'demo') {
+        for (const t of dueUnlock) {
+          await update(ref(db, `tournaments/${t.id}`), {
+            showIdPass: true,
+            roomScheduleExecutedAt: now,
+            manualIdPassPushSentAt: now,
+          });
+          await notifyRegisteredMatchPlayers(
+            t.id,
+            t.registeredPlayers,
+            'Room ID & Password Live',
+            `Room credentials for "${t.name}" are now visible. Open the match to view ID & Password!`
+          );
+        }
+        for (const t of dueStart) {
+          await update(ref(db, `tournaments/${t.id}`), { startPushSentAt: now });
+          await notifyRegisteredMatchPlayers(
+            t.id,
+            t.registeredPlayers,
+            'Match Starting Now!',
+            `"${t.name}" has reached its scheduled start time. Join the room now!`
+          );
+        }
+        fetchGamesAndTournaments();
+        return;
+      }
+
+      const res = await triggerScheduledPushCheck(orgSlug, true);
+      if ((res.roomUnlockedCount || 0) > 0 || (res.startNotifiedCount || 0) > 0) {
+        fetchGamesAndTournaments();
+      }
+    };
+
+    void checkDueTournaments();
+    const timer = window.setInterval(() => {
+      void checkDueTournaments();
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [tournaments, org]);
 
   const handleOpenPlayers = async (t: Tournament) => {
     if (!canViewPlayers) return;
@@ -518,9 +651,10 @@ const AdminTournaments: React.FC = () => {
     setGameId(games[0]?.id || '');
     const now = new Date();
     now.setHours(now.getHours() + 1);
-    const tzoffset = now.getTimezoneOffset() * 60000;
-    const localISOTime = new Date(now.getTime() - tzoffset).toISOString().slice(0, 16);
-    setStartTimeStr(localISOTime);
+    setStartTimeStr(toLocalDateTimeInput(now.getTime()));
+    const defaultRoomTime = new Date(now.getTime() - 15 * 60 * 1000);
+    setRoomScheduleEnabled(false);
+    setRoomScheduleTimeStr(toLocalDateTimeInput(defaultRoomTime.getTime()));
 
     setStatus('upcoming');
     setMode('Solo');
@@ -550,10 +684,16 @@ const AdminTournaments: React.FC = () => {
     setName(t.name);
     setGameId(t.gameId);
 
-    const date = new Date(t.startTime);
-    const tzoffset = date.getTimezoneOffset() * 60000;
-    const localISOTime = new Date(date.getTime() - tzoffset).toISOString().slice(0, 16);
-    setStartTimeStr(localISOTime);
+    setStartTimeStr(toLocalDateTimeInput(t.startTime));
+    setRoomScheduleEnabled(Boolean(t.roomScheduleEnabled));
+    const fallbackSchedTs = t.startTime ? t.startTime - 15 * 60 * 1000 : Date.now() + 30 * 60 * 1000;
+    setRoomScheduleTimeStr(
+      toLocalDateTimeInput(
+        typeof t.roomScheduleTime === 'number' && t.roomScheduleTime > 0
+          ? t.roomScheduleTime
+          : fallbackSchedTs
+      )
+    );
 
     setStatus(t.status);
     setMode(t.mode || 'Solo');
@@ -710,6 +850,16 @@ const AdminTournaments: React.FC = () => {
     setMsg(null);
 
     const timestamp = new Date(startTimeStr).getTime();
+    const parsedRoomSchedTs =
+      roomScheduleEnabled && roomScheduleTimeStr ? new Date(roomScheduleTimeStr).getTime() : NaN;
+    if (roomScheduleEnabled && (!Number.isFinite(parsedRoomSchedTs) || parsedRoomSchedTs <= 0)) {
+      setSaving(false);
+      setMsg({ text: 'Please select a valid schedule date & time for Room ID & Password.', type: 'danger' });
+      return;
+    }
+
+    const prevTourney = editId ? tournaments.find((item) => item.id === editId) : undefined;
+    const wasShowingIdPass = Boolean(prevTourney?.showIdPass);
     const tags = tagsStr
       .split(',')
       .map((x) => x.trim())
@@ -733,11 +883,23 @@ const AdminTournaments: React.FC = () => {
       roomId: roomId.trim() || null,
       roomPassword: roomPassword.trim() || null,
       showIdPass,
+      roomScheduleEnabled: !showIdPass && roomScheduleEnabled,
+      roomScheduleTime:
+        !showIdPass && roomScheduleEnabled && Number.isFinite(parsedRoomSchedTs)
+          ? parsedRoomSchedTs
+          : null,
+      ...(showIdPass ||
+      !roomScheduleEnabled ||
+      (prevTourney?.roomScheduleTime && prevTourney.roomScheduleTime !== parsedRoomSchedTs)
+        ? { roomScheduleExecutedAt: null }
+        : {}),
       prizeDistribution,
       bannedItems,
     };
 
     try {
+      let savedTournamentId = editId || '';
+      let registeredMapForNotify = prevTourney?.registeredPlayers;
       if (editId) {
         if (status === 'cancelled') {
           const tSnap = await get(ref(db, `tournaments/${editId}`));
@@ -790,15 +952,32 @@ const AdminTournaments: React.FC = () => {
         }
 
         tData.updatedAt = serverTimestamp();
+        if (!wasShowingIdPass && showIdPass) {
+          tData.manualIdPassPushSentAt = Date.now();
+        }
         await update(ref(db, `tournaments/${editId}`), tData);
       } else {
         tData.createdAt = serverTimestamp();
         tData.registeredPlayers = {};
         const newRef = push(ref(db, 'tournaments'));
+        savedTournamentId = newRef.key || '';
         await set(newRef, tData);
       }
 
-      setFeedback({ status: 'success', text: 'Tournament saved successfully!' });
+      let pushInfo = '';
+      if (!wasShowingIdPass && showIdPass && savedTournamentId) {
+        const pushRes = await notifyRegisteredMatchPlayers(
+          savedTournamentId,
+          registeredMapForNotify,
+          'Room ID & Password Live',
+          `Room credentials for "${name.trim()}" are now visible. Open the match to view ID & Password!`
+        );
+        if (pushRes?.configured && pushRes.sentCount > 0) {
+          pushInfo = ` Push sent to ${pushRes.sentCount} registered player device${pushRes.sentCount === 1 ? '' : 's'}.`;
+        }
+      }
+
+      setFeedback({ status: 'success', text: `Tournament saved successfully!${pushInfo}` });
 
       // Persist newly typed custom map so it appears directly in dropdown next time
       const allKnownMaps = [...DEFAULT_MAP_OPTIONS, ...savedCustomMaps];
@@ -820,6 +999,90 @@ const AdminTournaments: React.FC = () => {
       setMsg({ text: err.message || 'Saving failed.', type: 'danger' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleOpenQuickSchedule = (t: Tournament) => {
+    if (!canEdit) return;
+    setScheduleTarget(t);
+    setQuickRoomId(t.roomId || '');
+    setQuickRoomPass(t.roomPassword || '');
+    setQuickShowIdPass(Boolean(t.showIdPass));
+    setQuickScheduleEnabled(Boolean(t.roomScheduleEnabled));
+    const fallbackTs = t.startTime ? t.startTime - 15 * 60 * 1000 : Date.now() + 15 * 60 * 1000;
+    setQuickScheduleTimeStr(
+      toLocalDateTimeInput(
+        typeof t.roomScheduleTime === 'number' && t.roomScheduleTime > 0
+          ? t.roomScheduleTime
+          : fallbackTs
+      )
+    );
+    setQuickErr('');
+  };
+
+  const handleSaveQuickSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scheduleTarget) return;
+    setQuickErr('');
+    const parsedSched =
+      !quickShowIdPass && quickScheduleEnabled && quickScheduleTimeStr
+        ? new Date(quickScheduleTimeStr).getTime()
+        : NaN;
+    if (!quickShowIdPass && quickScheduleEnabled && (!Number.isFinite(parsedSched) || parsedSched <= 0)) {
+      setQuickErr('Select a valid date & time to schedule ID & Password reveal.');
+      return;
+    }
+
+    setQuickSaving(true);
+    try {
+      const wasShowing = Boolean(scheduleTarget.showIdPass);
+      const updates: Record<string, any> = {
+        roomId: quickRoomId.trim() || null,
+        roomPassword: quickRoomPass.trim() || null,
+        showIdPass: quickShowIdPass,
+        roomScheduleEnabled: !quickShowIdPass && quickScheduleEnabled,
+        roomScheduleTime:
+          !quickShowIdPass && quickScheduleEnabled && Number.isFinite(parsedSched)
+            ? parsedSched
+            : null,
+        updatedAt: serverTimestamp(),
+      };
+      if (
+        quickShowIdPass ||
+        !quickScheduleEnabled ||
+        scheduleTarget.roomScheduleTime !== parsedSched
+      ) {
+        updates.roomScheduleExecutedAt = null;
+      }
+      if (!wasShowing && quickShowIdPass) {
+        updates.manualIdPassPushSentAt = Date.now();
+      }
+
+      await update(ref(db, `tournaments/${scheduleTarget.id}`), updates);
+
+      let statusNote = 'ID & Password schedule updated.';
+      if (!wasShowing && quickShowIdPass) {
+        const pushRes = await notifyRegisteredMatchPlayers(
+          scheduleTarget.id,
+          scheduleTarget.registeredPlayers,
+          'Room ID & Password Live',
+          `Room credentials for "${scheduleTarget.name}" are now visible. Open the match to view ID & Password!`
+        );
+        const pushCount = pushRes?.configured && pushRes.sentCount > 0 ? pushRes.sentCount : 0;
+        statusNote = pushCount
+          ? `ID & Password shown! Push delivered to ${pushCount} device${pushCount === 1 ? '' : 's'}.`
+          : 'ID & Password shown and registered players notified!';
+      } else if (!quickShowIdPass && quickScheduleEnabled && Number.isFinite(parsedSched)) {
+        statusNote = `ID & Password scheduled to auto-show at ${new Date(parsedSched).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}.`;
+      }
+
+      setFeedback({ status: 'success', text: statusNote });
+      setScheduleTarget(null);
+      fetchGamesAndTournaments();
+    } catch (err: any) {
+      setQuickErr(err?.message || 'Failed to save ID & Password settings.');
+    } finally {
+      setQuickSaving(false);
     }
   };
 
@@ -930,6 +1193,26 @@ const AdminTournaments: React.FC = () => {
                                 >
                                   <Users size={14} />
                                   Players
+                                </Button>
+                              )}
+                              {canEdit && (
+                                <Button
+                                  variant={t.showIdPass ? 'primary' : t.roomScheduleEnabled ? 'secondary' : 'tertiary'}
+                                  size="sm"
+                                  isDisabled={isTournamentsLocked}
+                                  onPress={() => handleOpenQuickSchedule(t)}
+                                  aria-label={`Schedule ID and Password for ${t.name}`}
+                                >
+                                  {t.showIdPass ? (
+                                    <KeyRound size={14} />
+                                  ) : (
+                                    <CalendarClock size={14} />
+                                  )}
+                                  {t.showIdPass
+                                    ? 'ID Live'
+                                    : t.roomScheduleEnabled
+                                    ? 'Scheduled'
+                                    : 'Schedule ID'}
                                 </Button>
                               )}
                               {canEdit && (
@@ -1299,7 +1582,10 @@ const AdminTournaments: React.FC = () => {
                       </span>
                       <Switch
                         isSelected={showIdPass}
-                        onChange={setShowIdPass}
+                        onChange={(val) => {
+                          setShowIdPass(val);
+                          if (val) setRoomScheduleEnabled(false);
+                        }}
                         aria-label="Show credentials to players"
                       >
                         <Switch.Content>
@@ -1309,6 +1595,61 @@ const AdminTournaments: React.FC = () => {
                         </Switch.Content>
                       </Switch>
                     </div>
+                    {!showIdPass && (
+                      <div className="space-y-2.5 border-t border-white/10 pt-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                              <CalendarClock size={14} className="text-accent" />
+                              Schedule Auto-Show ID &amp; Password
+                            </div>
+                            <p className="text-[11px] text-muted">
+                              Automatically turns ON Show Credentials at the chosen time and sends a push alert to registered players.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={roomScheduleEnabled ? 'primary' : 'tertiary'}
+                            onPress={() => setRoomScheduleEnabled((prev) => !prev)}
+                          >
+                            <Clock size={13} />
+                            {roomScheduleEnabled ? 'Scheduled' : 'Schedule'}
+                          </Button>
+                        </div>
+                        {roomScheduleEnabled && (
+                          <div className="space-y-2">
+                            <Input
+                              variant="secondary"
+                              type="datetime-local"
+                              value={roomScheduleTimeStr}
+                              onChange={(e) => setRoomScheduleTimeStr(e.target.value)}
+                            />
+                            {startTimeStr && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {[15, 10, 5].map((mins) => (
+                                  <Button
+                                    key={mins}
+                                    type="button"
+                                    size="sm"
+                                    variant="tertiary"
+                                    className="h-7 px-2.5 text-xs"
+                                    onPress={() => {
+                                      const base = new Date(startTimeStr).getTime();
+                                      if (Number.isFinite(base)) {
+                                        setRoomScheduleTimeStr(toLocalDateTimeInput(base - mins * 60 * 1000));
+                                      }
+                                    }}
+                                  >
+                                    {mins}m before start
+                                  </Button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -2128,6 +2469,158 @@ const AdminTournaments: React.FC = () => {
                       <Button type="submit" variant="danger" isDisabled={removeLoading}>
                         {removeLoading && <Spinner size="sm" color="current" />}
                         {removeLoading ? 'Removing & Refunding...' : 'Confirm Remove'}
+                      </Button>
+                    </Modal.Footer>
+                  </form>
+                </>
+              )}
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+
+      {/* Quick ID & Password Schedule Modal */}
+      <Modal
+        isOpen={Boolean(scheduleTarget)}
+        onOpenChange={(open) => !open && setScheduleTarget(null)}
+      >
+        <Modal.Backdrop variant="blur">
+          <Modal.Container size="sm">
+            <Modal.Dialog>
+              <Modal.CloseTrigger />
+              {scheduleTarget && (
+                <>
+                  <Modal.Header>
+                    <Modal.Heading className="flex items-center gap-2">
+                      <CalendarClock size={16} className="text-accent" />
+                      ID &amp; Password — {scheduleTarget.name}
+                    </Modal.Heading>
+                  </Modal.Header>
+                  <form onSubmit={handleSaveQuickSchedule}>
+                    <Modal.Body className="space-y-4">
+                      {quickErr && (
+                        <Alert status="danger">
+                          <Alert.Indicator />
+                          <Alert.Content>
+                            <Alert.Description>{quickErr}</Alert.Description>
+                          </Alert.Content>
+                        </Alert>
+                      )}
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <TextField fullWidth>
+                          <Label>Room ID</Label>
+                          <Input
+                            variant="secondary"
+                            value={quickRoomId}
+                            onChange={(e) => setQuickRoomId(e.target.value)}
+                            placeholder="Room ID"
+                          />
+                        </TextField>
+                        <TextField fullWidth>
+                          <Label>Room Password</Label>
+                          <Input
+                            variant="secondary"
+                            value={quickRoomPass}
+                            onChange={(e) => setQuickRoomPass(e.target.value)}
+                            placeholder="Password"
+                          />
+                        </TextField>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3">
+                        <div>
+                          <div className="text-sm font-medium text-foreground">
+                            Show ID &amp; Password Now
+                          </div>
+                          <div className="text-[11px] text-muted">
+                            Turning ON sends instant push alert to joined players
+                          </div>
+                        </div>
+                        <Switch
+                          isSelected={quickShowIdPass}
+                          onChange={(val) => {
+                            setQuickShowIdPass(val);
+                            if (val) setQuickScheduleEnabled(false);
+                          }}
+                          aria-label="Show Room ID and Password now"
+                        >
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
+                        </Switch>
+                      </div>
+
+                      {!quickShowIdPass && (
+                        <div className="space-y-3 rounded-xl bg-surface-secondary p-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <div className="text-sm font-medium text-foreground">
+                                Schedule Auto-Show
+                              </div>
+                              <div className="text-[11px] text-muted">
+                                Automatically switches ON at this exact time &amp; sends push
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={quickScheduleEnabled ? 'primary' : 'tertiary'}
+                              onPress={() => setQuickScheduleEnabled((p) => !p)}
+                            >
+                              <Clock size={13} />
+                              {quickScheduleEnabled ? 'Enabled' : 'Schedule'}
+                            </Button>
+                          </div>
+
+                          {quickScheduleEnabled && (
+                            <div className="space-y-2">
+                              <Input
+                                variant="secondary"
+                                type="datetime-local"
+                                value={quickScheduleTimeStr}
+                                onChange={(e) => setQuickScheduleTimeStr(e.target.value)}
+                              />
+                              {scheduleTarget.startTime > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {[15, 10, 5].map((mins) => (
+                                    <Button
+                                      key={mins}
+                                      type="button"
+                                      size="sm"
+                                      variant="tertiary"
+                                      className="h-7 px-2.5 text-xs"
+                                      onPress={() =>
+                                        setQuickScheduleTimeStr(
+                                          toLocalDateTimeInput(
+                                            scheduleTarget.startTime - mins * 60 * 1000
+                                          )
+                                        )
+                                      }
+                                    >
+                                      {mins}m before match
+                                    </Button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Modal.Body>
+                    <Modal.Footer className="gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onPress={() => setScheduleTarget(null)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" variant="primary" isDisabled={quickSaving}>
+                        {quickSaving && <Spinner size="sm" color="current" />}
+                        {quickSaving ? 'Saving...' : 'Save Settings'}
                       </Button>
                     </Modal.Footer>
                   </form>

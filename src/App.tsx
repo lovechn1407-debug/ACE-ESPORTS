@@ -47,6 +47,7 @@ import {
 import {
   subscribeForegroundPushMessages,
   syncPushTokenForUser,
+  triggerScheduledPushCheck,
   type ForegroundPushPayload,
 } from './utils/pushNotifications';
 
@@ -141,6 +142,16 @@ const PlayerApp: React.FC = () => {
     if (userProfile?.notificationsEnabled === false) return;
     void syncPushTokenForUser(currentUser.uid, false);
   }, [currentUser?.uid, userProfile?.notificationsEnabled, org]);
+
+  useEffect(() => {
+    if (!currentUser?.uid || isDemoMode()) return;
+    const targetOrg = org || 'default';
+    void triggerScheduledPushCheck(targetOrg);
+    const timer = window.setInterval(() => {
+      void triggerScheduledPushCheck(targetOrg);
+    }, 45000);
+    return () => window.clearInterval(timer);
+  }, [currentUser?.uid, org]);
 
   useEffect(() => {
     const unsubPush = subscribeForegroundPushMessages((payload) => {
