@@ -402,7 +402,8 @@ const AdminTournaments: React.FC = () => {
     tournamentId: string,
     registeredPlayers: Record<string, any> | undefined,
     title: string,
-    body: string
+    body: string,
+    roomCreds?: { roomId?: string | null; roomPassword?: string | null }
   ) => {
     const uids =
       registeredPlayers && typeof registeredPlayers === 'object'
@@ -410,12 +411,18 @@ const AdminTournaments: React.FC = () => {
         : [];
     if (uids.length === 0) return null;
 
+    const cleanId = typeof roomCreds?.roomId === 'string' ? roomCreds.roomId.trim() : '';
+    const cleanPass =
+      typeof roomCreds?.roomPassword === 'string' ? roomCreds.roomPassword.trim() : '';
+
     await Promise.allSettled(
       uids.map((uid) => {
         const notifRef = push(ref(db, `users/${uid}/notifications`));
         return set(notifRef, {
           title,
           message: body,
+          ...(cleanId ? { roomId: cleanId } : {}),
+          ...(cleanPass ? { roomPassword: cleanPass } : {}),
           timestamp: serverTimestamp(),
           read: false,
         });
@@ -430,6 +437,8 @@ const AdminTournaments: React.FC = () => {
       title,
       body,
       url: `/${orgSlug}`,
+      ...(cleanId ? { roomId: cleanId } : {}),
+      ...(cleanPass ? { roomPassword: cleanPass } : {}),
     });
   };
 
@@ -472,7 +481,8 @@ const AdminTournaments: React.FC = () => {
             t.id,
             t.registeredPlayers,
             credMsg.title,
-            credMsg.body
+            credMsg.body,
+            { roomId: t.roomId, roomPassword: t.roomPassword }
           );
         }
         for (const t of dueStart) {
@@ -492,7 +502,8 @@ const AdminTournaments: React.FC = () => {
             t.id,
             t.registeredPlayers,
             `Match Starting Now — ${t.name}`,
-            startBody
+            startBody,
+            t.showIdPass ? { roomId: t.roomId, roomPassword: t.roomPassword } : undefined
           );
         }
         fetchGamesAndTournaments();
@@ -1002,7 +1013,8 @@ const AdminTournaments: React.FC = () => {
           savedTournamentId,
           registeredMapForNotify,
           credMsg.title,
-          credMsg.body
+          credMsg.body,
+          { roomId, roomPassword }
         );
         if (pushRes?.configured && pushRes.sentCount > 0) {
           pushInfo = ` Push sent to ${pushRes.sentCount} registered player device${pushRes.sentCount === 1 ? '' : 's'}.`;
@@ -1103,7 +1115,8 @@ const AdminTournaments: React.FC = () => {
           scheduleTarget.id,
           scheduleTarget.registeredPlayers,
           credMsg.title,
-          credMsg.body
+          credMsg.body,
+          { roomId: quickRoomId, roomPassword: quickRoomPass }
         );
         const pushCount = pushRes?.configured && pushRes.sentCount > 0 ? pushRes.sentCount : 0;
         statusNote = pushCount

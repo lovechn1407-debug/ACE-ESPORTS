@@ -4,6 +4,8 @@ import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   checkPushMessagingSupported,
+  copyTextToClipboard,
+  extractRoomCredsFromText,
   getBrowserNotificationPermission,
   resolveVapidPublicKey,
   syncPushTokenForUser,
@@ -20,6 +22,8 @@ interface NotificationItem {
   timestamp: number;
   imageUrl?: string;
   sentByMaster?: boolean;
+  roomId?: string;
+  roomPassword?: string;
 }
 
 const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
@@ -28,6 +32,16 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
   const [loading, setLoading] = useState(true);
   const [canPromptPush, setCanPromptPush] = useState(false);
   const [pushEnabling, setPushEnabling] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopyCred = async (key: string, value: string) => {
+    if (!value) return;
+    await copyTextToClipboard(value);
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
 
   useEffect(() => {
     let active = true;
@@ -408,6 +422,126 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
                       >
                         {notif.message}
                       </p>
+
+                      {(() => {
+                        const parsed = extractRoomCredsFromText(notif.message);
+                        const rId = (notif.roomId || parsed.roomId || '').trim();
+                        const rPass = (notif.roomPassword || parsed.roomPassword || '').trim();
+                        if (!rId && !rPass) return null;
+                        const bothValue = [
+                          rId ? `Room ID: ${rId}` : '',
+                          rPass ? `Password: ${rPass}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' | ');
+                        return (
+                          <div
+                            style={{
+                              marginTop: '10px',
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              gap: '6px',
+                            }}
+                          >
+                            {rId && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyCred(`${notif.id}-id`, rId)}
+                                style={{
+                                  border: 'none',
+                                  borderRadius: '8px',
+                                  padding: '5px 10px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  background:
+                                    copiedKey === `${notif.id}-id`
+                                      ? 'rgba(34, 197, 94, 0.2)'
+                                      : 'rgba(250, 204, 21, 0.14)',
+                                  color:
+                                    copiedKey === `${notif.id}-id` ? '#4ADE80' : '#FACC15',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <i
+                                  className={`bi ${
+                                    copiedKey === `${notif.id}-id`
+                                      ? 'bi-check2'
+                                      : 'bi-clipboard'
+                                  }`}
+                                ></i>
+                                {copiedKey === `${notif.id}-id` ? 'ID Copied' : 'Copy ID'}
+                              </button>
+                            )}
+                            {rPass && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyCred(`${notif.id}-pass`, rPass)}
+                                style={{
+                                  border: 'none',
+                                  borderRadius: '8px',
+                                  padding: '5px 10px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  background:
+                                    copiedKey === `${notif.id}-pass`
+                                      ? 'rgba(34, 197, 94, 0.2)'
+                                      : 'rgba(56, 189, 248, 0.14)',
+                                  color:
+                                    copiedKey === `${notif.id}-pass` ? '#4ADE80' : '#38BDF8',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <i
+                                  className={`bi ${
+                                    copiedKey === `${notif.id}-pass`
+                                      ? 'bi-check2'
+                                      : 'bi-key'
+                                  }`}
+                                ></i>
+                                {copiedKey === `${notif.id}-pass` ? 'Pass Copied' : 'Copy Pass'}
+                              </button>
+                            )}
+                            {rId && rPass && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyCred(`${notif.id}-both`, bothValue)}
+                                style={{
+                                  border: 'none',
+                                  borderRadius: '8px',
+                                  padding: '5px 10px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  background:
+                                    copiedKey === `${notif.id}-both`
+                                      ? 'rgba(34, 197, 94, 0.2)'
+                                      : 'rgba(255, 255, 255, 0.08)',
+                                  color:
+                                    copiedKey === `${notif.id}-both` ? '#4ADE80' : '#E2E8F0',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <i
+                                  className={`bi ${
+                                    copiedKey === `${notif.id}-both`
+                                      ? 'bi-check2-all'
+                                      : 'bi-files'
+                                  }`}
+                                ></i>
+                                {copiedKey === `${notif.id}-both` ? 'Copied Both' : 'Copy Both'}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {isOfficial && (
                         <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'flex-end' }}>

@@ -21,6 +21,53 @@ export interface ForegroundPushPayload {
   body: string;
   imageUrl?: string;
   url?: string;
+  roomId?: string;
+  roomPassword?: string;
+}
+
+export function extractRoomCredsFromText(text?: string): {
+  roomId?: string;
+  roomPassword?: string;
+} {
+  if (!text) return {};
+  const idMatch = text.match(/Room ID:\s*([^|\n\r]+)/i);
+  const passMatch = text.match(/Password:\s*([^|\n\r]+)/i);
+  const roomId = idMatch?.[1]?.trim() || undefined;
+  const roomPassword = passMatch?.[1]?.trim() || undefined;
+  return {
+    ...(roomId ? { roomId } : {}),
+    ...(roomPassword ? { roomPassword } : {}),
+  };
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text || typeof navigator === 'undefined') return false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand below when triggered during a user gesture
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return Boolean(copied);
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export interface PushDispatchResult {
@@ -265,8 +312,12 @@ export function subscribeForegroundPushMessages(
         const imageUrl =
           payload?.notification?.image || payload?.data?.imageUrl || payload?.data?.image || undefined;
         const url = payload?.data?.url || payload?.fcmOptions?.link || undefined;
+        const parsed = extractRoomCredsFromText(body);
+        const roomId = String(payload?.data?.roomId || parsed.roomId || '').trim() || undefined;
+        const roomPassword =
+          String(payload?.data?.roomPassword || parsed.roomPassword || '').trim() || undefined;
         if (title || body) {
-          onReceive({ title, body, imageUrl, url });
+          onReceive({ title, body, imageUrl, url, roomId, roomPassword });
         }
       });
     } catch {
@@ -290,6 +341,8 @@ export async function dispatchServerPushNotification(params: {
   body: string;
   imageUrl?: string;
   url?: string;
+  roomId?: string;
+  roomPassword?: string;
 }): Promise<PushDispatchResult> {
   if (isDemoMode() || params.org === 'demo') {
     return { ok: true, configured: true, sentCount: 0, skippedDemo: true };

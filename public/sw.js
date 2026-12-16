@@ -124,6 +124,16 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+function parseRoomCredsFromBody(bodyText) {
+  if (!bodyText || typeof bodyText !== 'string') return { roomId: '', roomPassword: '' };
+  const idMatch = bodyText.match(/Room ID:\s*([^|\n\r]+)/i);
+  const passMatch = bodyText.match(/Password:\s*([^|\n\r]+)/i);
+  return {
+    roomId: idMatch && idMatch[1] ? idMatch[1].trim() : '',
+    roomPassword: passMatch && passMatch[1] ? passMatch[1].trim() : '',
+  };
+}
+
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -142,6 +152,17 @@ self.addEventListener('push', (event) => {
   const image = notif.image || data.imageUrl || data.image || undefined;
   const targetUrl = String(data.url || data.link || payload?.fcmOptions?.link || '/');
   const tag = String(data.tag || (data.org ? `ace-esports-${data.org}` : 'ace-esports-alert'));
+  const parsedCreds = parseRoomCredsFromBody(body);
+  const roomId = String(data.roomId || parsedCreds.roomId || '').trim();
+  const roomPassword = String(data.roomPassword || parsedCreds.roomPassword || '').trim();
+
+  const actions = [];
+  if (roomId) {
+    actions.push({ action: 'copy_id', title: 'Copy ID' });
+  }
+  if (roomPassword) {
+    actions.push({ action: 'copy_pass', title: 'Copy Pass' });
+  }
 
   const options = {
     body,
@@ -152,8 +173,13 @@ self.addEventListener('push', (event) => {
     data: {
       url: targetUrl,
       org: data.org || '',
+      roomId,
+      roomPassword,
     },
   };
+  if (actions.length > 0) {
+    options.actions = actions.slice(0, 2);
+  }
   if (image) {
     options.image = image;
   }
@@ -163,17 +189,39 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rawUrl = event.notification?.data?.url || '/';
-  let targetUrl;
-  try {
-    targetUrl = new URL(rawUrl, self.location.origin).toString();
-  } catch {
-    targetUrl = self.location.origin + '/';
+  const notifData = event.notification?.data || {};
+  const rawUrl = notifData.url || '/';
+  const clickedAction = String(event.action || '');
+  const roomId = String(notifData.roomId || '').trim();
+  const roomPassword = String(notifData.roomPassword || '').trim();
+
+  let copyLabel = '';
+  let copyValue = '';
+  if (clickedAction === 'copy_id' && roomId) {
+    copyLabel = 'Room ID';
+    copyValue = roomId;
+  } else if (clickedAction === 'copy_pass' && roomPassword) {
+    copyLabel = 'Password';
+    copyValue = roomPassword;
   }
+
+  let targetUrlObj;
+  try {
+    targetUrlObj = new URL(rawUrl, self.location.origin);
+  } catch {
+    targetUrlObj = new URL('/', self.location.origin);
+  }
+
+  const baseTargetUrl = targetUrlObj.toString();
+  if (copyValue) {
+    targetUrlObj.searchParams.set('pushCopyLabel', copyLabel);
+    targetUrlObj.searchParams.set('pushCopyVal', copyValue);
+  }
+  const openUrl = targetUrlObj.toString();
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      const targetPathname = new URL(targetUrl).pathname;
+      const targetPathname = new URL(baseTargetUrl).pathname;
       const matchingClient = windowClients.find((c) => {
         if (!c.url || !c.url.startsWith(self.location.origin)) return false;
         try {
@@ -189,19 +237,27 @@ self.addEventListener('notificationclick', (event) => {
       if (reusableClient && typeof reusableClient.focus === 'function') {
         const navPromise =
           !matchingClient && typeof reusableClient.navigate === 'function'
-            ? reusableClient.navigate(targetUrl).catch(() => reusableClient)
+            ? reusableClient.navigate(openUrl).catch(() => reusableClient)
             : Promise.resolve(reusableClient);
         return navPromise.then((client) =>
           (client || reusableClient).focus().then((focusedClient) => {
             if (focusedClient && typeof focusedClient.postMessage === 'function') {
-              focusedClient.postMessage({ type: 'ACE_PUSH_CLICK', url: targetUrl });
+              focusedClient.postMessage({
+                type: 'ACE_PUSH_CLICK',
+                url: baseTargetUrl,
+                action: clickedAction,
+                copyLabel,
+                copyValue,
+                roomId,
+                roomPassword,
+              });
             }
             return focusedClient;
           })
         );
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
+        return self.clients.openWindow(openUrl);
       }
       return undefined;
     })

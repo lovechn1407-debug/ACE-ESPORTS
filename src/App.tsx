@@ -45,6 +45,8 @@ import {
   type MasterOrgAntiSpamConfig,
 } from './utils/antiSpam';
 import {
+  copyTextToClipboard,
+  extractRoomCredsFromText,
   subscribeForegroundPushMessages,
   syncPushTokenForUser,
   triggerScheduledPushCheck,
@@ -96,6 +98,12 @@ const PlayerApp: React.FC = () => {
   const [policyModal, setPolicyModal] = useState<{ title: string; content: string } | null>(null);
   const [showBannedPopup, setShowBannedPopup] = useState(false);
   const [pushToast, setPushToast] = useState<ForegroundPushPayload | null>(null);
+  const [toastCopiedKey, setToastCopiedKey] = useState<'id' | 'pass' | null>(null);
+  const [pendingCopyPrompt, setPendingCopyPrompt] = useState<{
+    label: string;
+    value: string;
+    autoCopied: boolean;
+  } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const autoLiftedUntilRef = useRef<number | null>(null);
 
@@ -154,15 +162,43 @@ const PlayerApp: React.FC = () => {
   }, [currentUser?.uid, org]);
 
   useEffect(() => {
+    const triggerNotificationCopy = async (label: string, value: string) => {
+      if (!value) return;
+      const autoCopied = await copyTextToClipboard(value);
+      if (mountedRef.current) {
+        setPendingCopyPrompt({ label: label || 'Credential', value, autoCopied });
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      const urlObj = new URL(window.location.href);
+      const copyVal = urlObj.searchParams.get('pushCopyVal');
+      const copyLbl = urlObj.searchParams.get('pushCopyLabel') || 'Credential';
+      if (copyVal) {
+        urlObj.searchParams.delete('pushCopyVal');
+        urlObj.searchParams.delete('pushCopyLabel');
+        window.history.replaceState({}, document.title, urlObj.pathname + urlObj.search + urlObj.hash);
+        void triggerNotificationCopy(copyLbl, copyVal);
+      }
+    }
+
     const unsubPush = subscribeForegroundPushMessages((payload) => {
       if (mountedRef.current) {
+        setToastCopiedKey(null);
         setPushToast(payload);
       }
     });
     const handleSwMessage = (event: MessageEvent) => {
       if (event.data?.type === 'ACE_PUSH_CLICK' && mountedRef.current) {
         setPushToast(null);
-        setShowNotifications(true);
+        if (event.data?.copyValue) {
+          void triggerNotificationCopy(
+            String(event.data.copyLabel || 'Credential'),
+            String(event.data.copyValue)
+          );
+        } else {
+          setShowNotifications(true);
+        }
       }
     };
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -178,9 +214,15 @@ const PlayerApp: React.FC = () => {
 
   useEffect(() => {
     if (!pushToast) return;
-    const timer = window.setTimeout(() => setPushToast(null), 6500);
+    const timer = window.setTimeout(() => setPushToast(null), 8500);
     return () => window.clearTimeout(timer);
   }, [pushToast]);
+
+  useEffect(() => {
+    if (!pendingCopyPrompt?.autoCopied) return;
+    const timer = window.setTimeout(() => setPendingCopyPrompt(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [pendingCopyPrompt]);
 
   const isBlocked = Boolean(isBanActive(userProfile, nowMs) && !isAdmin);
   const isTempBan = Boolean(isTemporaryBanActive(userProfile, nowMs) && !isAdmin);
@@ -1045,103 +1087,267 @@ const PlayerApp: React.FC = () => {
       )}
 
       {/* Foreground Push Alert Toast */}
-      {pushToast && (
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => {
-            setPushToast(null);
-            openNotificationsModal();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+      {pushToast && (() => {
+        const parsed = extractRoomCredsFromText(pushToast.body);
+        const toastRoomId = (pushToast.roomId || parsed.roomId || '').trim();
+        const toastRoomPass = (pushToast.roomPassword || parsed.roomPassword || '').trim();
+
+        return (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => {
               setPushToast(null);
               openNotificationsModal();
-            }
-          }}
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                setPushToast(null);
+                openNotificationsModal();
+              }
+            }}
+            style={{
+              position: 'fixed',
+              top: '14px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: 'min(92vw, 410px)',
+              zIndex: 1080,
+              background: '#111A2E',
+              borderRadius: '14px',
+              padding: '11px 13px',
+              boxShadow: '0 14px 36px rgba(0, 0, 0, 0.58)',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  background: 'rgba(250, 204, 21, 0.14)',
+                  color: '#FACC15',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <i className="bi bi-bell-fill"></i>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '0.82rem',
+                    fontWeight: 800,
+                    color: '#F8FAFC',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {pushToast.title}
+                </div>
+                {pushToast.body && (
+                  <div
+                    style={{
+                      fontSize: '0.73rem',
+                      color: '#94A3B8',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {pushToast.body}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss alert"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPushToast(null);
+                }}
+                style={{
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  color: '#CBD5E1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                <i className="bi bi-x" style={{ fontSize: '0.95rem' }}></i>
+              </button>
+            </div>
+
+            {(toastRoomId || toastRoomPass) && (
+              <div
+                style={{
+                  marginTop: '9px',
+                  paddingLeft: '47px',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '6px',
+                }}
+              >
+                {toastRoomId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void copyTextToClipboard(toastRoomId);
+                      setToastCopiedKey('id');
+                      window.setTimeout(() => setToastCopiedKey((p) => (p === 'id' ? null : p)), 1800);
+                    }}
+                    style={{
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '4px 10px',
+                      fontSize: '0.71rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background:
+                        toastCopiedKey === 'id'
+                          ? 'rgba(34, 197, 94, 0.22)'
+                          : 'rgba(250, 204, 21, 0.16)',
+                      color: toastCopiedKey === 'id' ? '#4ADE80' : '#FACC15',
+                    }}
+                  >
+                    {toastCopiedKey === 'id' ? 'ID Copied!' : 'Copy ID'}
+                  </button>
+                )}
+                {toastRoomPass && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void copyTextToClipboard(toastRoomPass);
+                      setToastCopiedKey('pass');
+                      window.setTimeout(() => setToastCopiedKey((p) => (p === 'pass' ? null : p)), 1800);
+                    }}
+                    style={{
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '4px 10px',
+                      fontSize: '0.71rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background:
+                        toastCopiedKey === 'pass'
+                          ? 'rgba(34, 197, 94, 0.22)'
+                          : 'rgba(56, 189, 248, 0.16)',
+                      color: toastCopiedKey === 'pass' ? '#4ADE80' : '#38BDF8',
+                    }}
+                  >
+                    {toastCopiedKey === 'pass' ? 'Pass Copied!' : 'Copy Pass'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Clipboard Confirmation / Action Banner from Notification Action Click */}
+      {pendingCopyPrompt && (
+        <div
           style={{
             position: 'fixed',
             top: '14px',
             left: '50%',
             transform: 'translateX(-50%)',
-            width: 'min(92vw, 410px)',
-            zIndex: 1080,
+            width: 'min(92vw, 390px)',
+            zIndex: 1090,
             background: '#111A2E',
             borderRadius: '14px',
             padding: '11px 13px',
             boxShadow: '0 14px 36px rgba(0, 0, 0, 0.58)',
             display: 'flex',
             alignItems: 'center',
-            gap: '11px',
-            cursor: 'pointer',
+            justifyContent: 'space-between',
+            gap: '10px',
           }}
         >
-          <div
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
-              background: 'rgba(250, 204, 21, 0.14)',
-              color: '#FACC15',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <i className="bi bi-bell-fill"></i>
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ minWidth: 0 }}>
             <div
               style={{
-                fontSize: '0.82rem',
+                fontSize: '0.78rem',
                 fontWeight: 800,
-                color: '#F8FAFC',
+                color: pendingCopyPrompt.autoCopied ? '#4ADE80' : '#FACC15',
+              }}
+            >
+              {pendingCopyPrompt.autoCopied
+                ? `${pendingCopyPrompt.label} copied!`
+                : `Copy ${pendingCopyPrompt.label}`}
+            </div>
+            <div
+              style={{
+                fontSize: '0.75rem',
+                color: '#E2E8F0',
+                fontWeight: 700,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
               }}
             >
-              {pushToast.title}
+              {pendingCopyPrompt.value}
             </div>
-            {pushToast.body && (
-              <div
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            {!pendingCopyPrompt.autoCopied && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await copyTextToClipboard(pendingCopyPrompt.value);
+                  if (ok) {
+                    setPendingCopyPrompt((prev) =>
+                      prev ? { ...prev, autoCopied: true } : null
+                    );
+                  }
+                }}
                 style={{
-                  fontSize: '0.73rem',
-                  color: '#94A3B8',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '6px 11px',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  background: '#FACC15',
+                  color: '#0F172A',
+                  cursor: 'pointer',
                 }}
               >
-                {pushToast.body}
-              </div>
+                Copy Now
+              </button>
             )}
+            <button
+              type="button"
+              aria-label="Close copy prompt"
+              onClick={() => setPendingCopyPrompt(null)}
+              style={{
+                width: '26px',
+                height: '26px',
+                borderRadius: '999px',
+                border: 'none',
+                background: 'rgba(255, 255, 255, 0.08)',
+                color: '#CBD5E1',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <i className="bi bi-x" style={{ fontSize: '0.95rem' }}></i>
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Dismiss alert"
-            onClick={(e) => {
-              e.stopPropagation();
-              setPushToast(null);
-            }}
-            style={{
-              width: '26px',
-              height: '26px',
-              borderRadius: '999px',
-              border: 'none',
-              background: 'rgba(255, 255, 255, 0.08)',
-              color: '#CBD5E1',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              cursor: 'pointer',
-            }}
-          >
-            <i className="bi bi-x" style={{ fontSize: '0.95rem' }}></i>
-          </button>
         </div>
       )}
 

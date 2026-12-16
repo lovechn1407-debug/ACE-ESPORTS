@@ -217,6 +217,12 @@ async function sendFcmSingle(projectId, accessToken, target, payload) {
   if (payload.imageUrl) {
     dataFields.imageUrl = String(payload.imageUrl);
   }
+  if (payload.roomId) {
+    dataFields.roomId = String(payload.roomId);
+  }
+  if (payload.roomPassword) {
+    dataFields.roomPassword = String(payload.roomPassword);
+  }
 
   const resp = await fetch(
     `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`,
@@ -303,6 +309,8 @@ async function sendTargetsBatch(projectId, accessToken, rawTargets, payload) {
           body: payload.body,
           imageUrl: payload.imageUrl,
           url: payload.url || `/${t.org}`,
+          roomId: payload.roomId,
+          roomPassword: payload.roomPassword,
         })
       )
     );
@@ -350,6 +358,8 @@ async function notifyRegisteredPlayers(projectId, accessToken, orgSlug, uids, pa
             {
               title: payload.title,
               message: payload.body,
+              ...(payload.roomId ? { roomId: payload.roomId } : {}),
+              ...(payload.roomPassword ? { roomPassword: payload.roomPassword } : {}),
               timestamp: now,
               read: false,
             },
@@ -433,6 +443,8 @@ async function processScheduledForOrg(projectId, accessToken, orgSlug, now) {
               title: credMsg.title,
               body: credMsg.body,
               url: `/${orgSlug}`,
+              roomId: typeof t.roomId === 'string' ? t.roomId.trim() : '',
+              roomPassword: typeof t.roomPassword === 'string' ? t.roomPassword.trim() : '',
             },
             true
           );
@@ -477,6 +489,8 @@ async function processScheduledForOrg(projectId, accessToken, orgSlug, now) {
               title: `Match Starting Now — ${matchName}`,
               body: startBody,
               url: `/${orgSlug}`,
+              ...(t.showIdPass && idStr ? { roomId: idStr } : {}),
+              ...(t.showIdPass && passStr ? { roomPassword: passStr } : {}),
             },
             true
           );
@@ -721,6 +735,8 @@ export default async function handler(req, res) {
       body: messageBody,
       imageUrl,
       url: typeof body.url === 'string' && body.url ? body.url : '',
+      roomId: typeof body.roomId === 'string' ? body.roomId.trim() : '',
+      roomPassword: typeof body.roomPassword === 'string' ? body.roomPassword.trim() : '',
     });
 
     res.status(200).json({
