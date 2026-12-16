@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { ref, update } from 'firebase/database';
 import { db } from '../../firebase';
@@ -35,6 +35,7 @@ const COUNTRY_CODES = [
 ];
 
 const COOLDOWN_STORAGE_PREFIX = 'ace_otp_cd_';
+const EMPTY_OTP = ['', '', '', '', '', ''];
 
 function extractInitialPhone(raw?: string): { code: string; local: string } {
   if (!raw) return { code: '+91', local: '' };
@@ -60,7 +61,10 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
   const initialPhone = extractInitialPhone(userProfile.mobileNumber);
   const [countryCode, setCountryCode] = useState(initialPhone.code);
   const [phoneNumber, setPhoneNumber] = useState(initialPhone.local);
-  const [otpInput, setOtpInput] = useState('');
+  const [otpDigits, setOtpDigits] = useState<string[]>([...EMPTY_OTP]);
+  const [otpStatus, setOtpStatus] = useState<'idle' | 'error' | 'confirmed'>('idle');
+  const [errorShakeKey, setErrorShakeKey] = useState(0);
+  const [focusedBox, setFocusedBox] = useState<number>(-1);
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [challengeToken, setChallengeToken] = useState('');
   const [verifiedTargetPhone, setVerifiedTargetPhone] = useState('');
@@ -70,6 +74,16 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (cooldownSec <= 0) return;
     const t = window.setInterval(() => {
@@ -77,6 +91,14 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
     }, 1000);
     return () => window.clearInterval(t);
   }, [cooldownSec]);
+
+  useEffect(() => {
+    if (step !== 'otp') return;
+    const timer = window.setTimeout(() => {
+      otpInputRefs.current[0]?.focus();
+    }, 90);
+    return () => window.clearTimeout(timer);
+  }, [step]);
 
   const buildNormalizedPhone = () => {
     const digits = phoneNumber.replace(/\D/g, '').replace(/^0+/, '');
@@ -86,6 +108,12 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
       return normalizePhoneNumber(`+${digits}`);
     }
     return normalizePhoneNumber(`${countryCode}${digits}`);
+  };
+
+  const triggerOtpError = (message: string) => {
+    setErrorMsg(message);
+    setOtpStatus('error');
+    setErrorShakeKey((k) => k + 1);
   };
 
   const logBlacklistedAttempt = async (
@@ -123,6 +151,7 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
     if (e) e.preventDefault();
     setErrorMsg('');
     setInfoMsg('');
+    setOtpStatus('idle');
 
     const normalized = buildNormalizedPhone();
     if (!isValidPhoneNumber(normalized)) {
@@ -138,6 +167,8 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
       if (isDemoMode()) {
         setVerifiedTargetPhone(normalized);
         setChallengeToken('demo_otp_challenge');
+        setOtpDigits([...EMPTY_OTP]);
+        setOtpStatus('idle');
         setStep('otp');
         setCooldownSec(30);
         setInfoMsg(`Demo Mode: Enter 123456 for ${normalized}.`);
@@ -175,8 +206,9 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
 
       setVerifiedTargetPhone(data.phone || normalized);
       setChallengeToken(data.challengeToken || '');
+      setOtpDigits([...EMPTY_OTP]);
+      setOtpStatus('idle');
       setStep('otp');
-      setOtpInput('');
       setCooldownSec(Number(data.cooldownSeconds) || 60);
       setInfoMsg(`OTP sent to ${data.phone || normalized}`);
     } catch (err: any) {
@@ -208,26 +240,30 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
     );
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const verifyCode = async (overrideCode?: string) => {
+    if (verifyingOtp || otpStatus === 'confirmed') return;
     setErrorMsg('');
     setInfoMsg('');
 
     const targetPhone = verifiedTargetPhone || buildNormalizedPhone();
-    const cleanOtp = otpInput.replace(/\D/g, '');
+    const cleanOtp = (overrideCode ?? otpDigits.join('')).replace(/\D/g, '');
     if (cleanOtp.length !== 6) {
-      setErrorMsg('Enter the 6-digit OTP.');
+      triggerOtpError('Enter all 6 digits of the OTP.');
       return;
     }
 
     setVerifyingOtp(true);
     try {
       const isBlacklisted = await logBlacklistedAttempt(targetPhone, 'sms');
-      if (isBlacklisted) return;
+      if (isBlacklisted) {
+        setOtpStatus('error');
+        setErrorShakeKey((k) => k + 1);
+        return;
+      }
 
       if (isDemoMode()) {
         if (cleanOtp !== '123456') {
-          setErrorMsg('Invalid OTP. In demo mode, enter 123456.');
+          triggerOtpError('Invalid OTP. In demo mode, enter 123456.');
           return;
         }
       } else {
@@ -245,10 +281,18 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || !data?.verified) {
-          setErrorMsg(data?.error || 'Incorrect or expired OTP. Please try again.');
+          triggerOtpError(data?.error || 'Incorrect or expired OTP. Please try again.');
           return;
         }
       }
+
+      // Play confirm emerald wave across all 6 boxes before committing verification
+      setOtpStatus('confirmed');
+      setErrorMsg('');
+      setInfoMsg('Mobile number verified!');
+
+      await new Promise((resolve) => window.setTimeout(resolve, 820));
+      if (!mountedRef.current) return;
 
       await update(ref(db, `users/${userProfile.uid}`), {
         mobileNumber: targetPhone,
@@ -257,9 +301,97 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
         mobileVerificationMethod: 'sms',
       });
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Verification failed. Please try again.');
+      triggerOtpError(err?.message || 'Verification failed. Please try again.');
     } finally {
-      setVerifyingOtp(false);
+      if (mountedRef.current) {
+        setVerifyingOtp(false);
+      }
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await verifyCode();
+  };
+
+  const handleDigitChange = (idx: number, rawVal: string) => {
+    if (otpStatus === 'confirmed' || verifyingOtp) return;
+    if (otpStatus === 'error') setOtpStatus('idle');
+    if (errorMsg) setErrorMsg('');
+
+    const clean = rawVal.replace(/\D/g, '');
+    if (!clean) {
+      const next = [...otpDigits];
+      next[idx] = '';
+      setOtpDigits(next);
+      return;
+    }
+
+    if (clean.length > 1) {
+      const pasted = clean.slice(0, 6).split('');
+      const next = [...otpDigits];
+      pasted.forEach((digit, offset) => {
+        if (idx + offset < 6) {
+          next[idx + offset] = digit;
+        }
+      });
+      setOtpDigits(next);
+      const focusTarget = Math.min(5, idx + pasted.length);
+      otpInputRefs.current[focusTarget]?.focus();
+      if (next.every((d) => d !== '')) {
+        void verifyCode(next.join(''));
+      }
+      return;
+    }
+
+    const next = [...otpDigits];
+    next[idx] = clean;
+    setOtpDigits(next);
+
+    if (idx < 5) {
+      otpInputRefs.current[idx + 1]?.focus();
+    } else if (next.every((d) => d !== '')) {
+      void verifyCode(next.join(''));
+    }
+  };
+
+  const handleDigitKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (otpStatus === 'confirmed' || verifyingOtp) return;
+    if (e.key === 'Backspace') {
+      if (otpStatus === 'error') setOtpStatus('idle');
+      if (errorMsg) setErrorMsg('');
+      e.preventDefault();
+      const next = [...otpDigits];
+      if (next[idx]) {
+        next[idx] = '';
+        setOtpDigits(next);
+      } else if (idx > 0) {
+        next[idx - 1] = '';
+        setOtpDigits(next);
+        otpInputRefs.current[idx - 1]?.focus();
+      }
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      e.preventDefault();
+      otpInputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      e.preventDefault();
+      otpInputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    if (otpStatus === 'confirmed' || verifyingOtp) return;
+    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!text) return;
+    e.preventDefault();
+    if (otpStatus === 'error') setOtpStatus('idle');
+    if (errorMsg) setErrorMsg('');
+    const next = Array.from({ length: 6 }, (_, i) => text[i] || '');
+    setOtpDigits(next);
+    const focusIdx = Math.min(5, Math.max(0, text.length - 1));
+    otpInputRefs.current[focusIdx]?.focus();
+    if (text.length === 6) {
+      void verifyCode(text);
     }
   };
 
@@ -284,6 +416,54 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
         padding: '16px',
       }}
     >
+      <style>{`
+        @keyframes aceOtpPop {
+          0% { transform: scale(0.84); }
+          55% { transform: scale(1.1); }
+          100% { transform: scale(1); }
+        }
+        @keyframes aceOtpErrorShake {
+          0%, 100% { transform: translateX(0); }
+          14% { transform: translateX(-9px) rotate(-1deg); }
+          28% { transform: translateX(9px) rotate(1deg); }
+          42% { transform: translateX(-7px) rotate(-0.6deg); }
+          56% { transform: translateX(6px) rotate(0.6deg); }
+          72% { transform: translateX(-3px); }
+          86% { transform: translateX(2px); }
+        }
+        @keyframes aceOtpConfirmWave {
+          0% { transform: translateY(0) scale(1); }
+          42% { transform: translateY(-7px) scale(1.1); }
+          74% { transform: translateY(2px) scale(0.98); }
+          100% { transform: translateY(0) scale(1.03); }
+        }
+        @keyframes aceOtpBtnMorph {
+          0% { transform: scale(0.96); }
+          50% { transform: scale(1.02); }
+          100% { transform: scale(1); }
+        }
+        .ace-otp-row--error {
+          animation: aceOtpErrorShake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+        .ace-otp-box--pop {
+          animation: aceOtpPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+        .ace-otp-box--confirm {
+          animation: aceOtpConfirmWave 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .ace-otp-btn--confirmed {
+          animation: aceOtpBtnMorph 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .ace-otp-row--error,
+          .ace-otp-box--pop,
+          .ace-otp-box--confirm,
+          .ace-otp-btn--confirmed {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
       <div
         style={{
           width: '100%',
@@ -326,15 +506,27 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
           <div
             className="mb-3 d-flex align-items-start gap-2"
             style={{
-              background: 'rgba(56, 189, 248, 0.12)',
-              color: '#BAE6FD',
+              background:
+                otpStatus === 'confirmed'
+                  ? 'rgba(16, 185, 129, 0.14)'
+                  : 'rgba(56, 189, 248, 0.12)',
+              color: otpStatus === 'confirmed' ? '#6EE7B7' : '#BAE6FD',
               borderRadius: '10px',
               padding: '10px 12px',
               fontSize: '0.8rem',
               lineHeight: 1.45,
+              transition: 'background-color 0.25s ease, color 0.25s ease',
             }}
           >
-            <i className="bi bi-info-circle-fill" style={{ color: '#38BDF8', marginTop: '2px' }}></i>
+            <i
+              className={`bi ${
+                otpStatus === 'confirmed' ? 'bi-check-circle-fill' : 'bi-info-circle-fill'
+              }`}
+              style={{
+                color: otpStatus === 'confirmed' ? '#10B981' : '#38BDF8',
+                marginTop: '2px',
+              }}
+            ></i>
             <span>{infoMsg}</span>
           </div>
         )}
@@ -483,93 +675,167 @@ const MobileVerificationModal: React.FC<MobileVerificationModalProps> = ({
               <span style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
                 Sent to <strong style={{ color: '#FFFFFF' }}>{verifiedTargetPhone}</strong>
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('phone');
-                  setErrorMsg('');
-                  setInfoMsg('');
-                }}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: '#38BDF8',
-                  fontSize: '0.76rem',
-                  fontWeight: 600,
-                  padding: 0,
-                  cursor: 'pointer',
-                }}
-              >
-                Change
-              </button>
+              {otpStatus !== 'confirmed' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('phone');
+                    setOtpDigits([...EMPTY_OTP]);
+                    setOtpStatus('idle');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                  }}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#38BDF8',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                    padding: 0,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Change
+                </button>
+              )}
             </div>
 
-            <div className="mb-3">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                aria-label="6-digit OTP"
-                value={otpInput}
-                onChange={(e) => {
-                  setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6));
-                  if (errorMsg) setErrorMsg('');
-                }}
-                placeholder="Enter 6-digit OTP"
-                required
-                style={{
-                  width: '100%',
-                  background: '#161B26',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '12px',
-                  padding: '12px 14px',
-                  fontSize: '1.1rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.26em',
-                  textAlign: 'center',
-                  outline: 'none',
-                }}
-              />
+            {/* 6 Animated OTP Digit Boxes */}
+            <div
+              key={otpStatus === 'error' ? `err-${errorShakeKey}` : 'otp-row'}
+              className={`mb-3 d-grid ${otpStatus === 'error' ? 'ace-otp-row--error' : ''}`}
+              style={{
+                gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+                gap: '8px',
+              }}
+            >
+              {otpDigits.map((digit, idx) => {
+                const isFocused = focusedBox === idx;
+                const isConfirmed = otpStatus === 'confirmed';
+                const isError = otpStatus === 'error';
+                const hasVal = digit !== '';
+
+                let bg = '#161B26';
+                let color = '#FFFFFF';
+                let shadow = 'none';
+                if (isConfirmed) {
+                  bg = 'rgba(16, 185, 129, 0.2)';
+                  color = '#6EE7B7';
+                  shadow = '0 0 0 2px #10B981, 0 0 20px rgba(16, 185, 129, 0.35)';
+                } else if (isError) {
+                  bg = 'rgba(239, 68, 68, 0.18)';
+                  color = '#FCA5A5';
+                  shadow = '0 0 0 2px rgba(239, 68, 68, 0.85), 0 6px 18px rgba(239, 68, 68, 0.24)';
+                } else if (isFocused) {
+                  bg = '#1D2434';
+                  shadow = '0 0 0 2px rgba(250, 204, 21, 0.72), 0 8px 18px rgba(250, 204, 21, 0.14)';
+                } else if (hasVal) {
+                  bg = '#1B2231';
+                  shadow = '0 0 0 1.5px rgba(255, 255, 255, 0.14)';
+                }
+
+                const boxClass = isConfirmed
+                  ? 'ace-otp-box--confirm'
+                  : hasVal && !isError
+                    ? 'ace-otp-box--pop'
+                    : '';
+
+                return (
+                  <input
+                    key={idx}
+                    ref={(el) => {
+                      otpInputRefs.current[idx] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                    maxLength={6}
+                    aria-label={`OTP digit ${idx + 1}`}
+                    disabled={isConfirmed}
+                    value={digit}
+                    onFocus={(e) => {
+                      setFocusedBox(idx);
+                      e.target.select();
+                    }}
+                    onBlur={() => setFocusedBox((prev) => (prev === idx ? -1 : prev))}
+                    onChange={(e) => handleDigitChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                    onPaste={handleOtpPaste}
+                    className={boxClass}
+                    style={{
+                      width: '100%',
+                      height: '50px',
+                      background: bg,
+                      color,
+                      boxShadow: shadow,
+                      border: 'none',
+                      borderRadius: '12px',
+                      textAlign: 'center',
+                      fontSize: '1.22rem',
+                      fontWeight: 800,
+                      fontVariantNumeric: 'tabular-nums',
+                      outline: 'none',
+                      transform: isFocused && !isConfirmed && !isError ? 'scale(1.04)' : undefined,
+                      transition:
+                        'background-color 0.22s ease, box-shadow 0.22s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                      animationDelay: isConfirmed ? `${idx * 55}ms` : undefined,
+                    }}
+                  />
+                );
+              })}
             </div>
 
             <div className="d-flex flex-column gap-2">
               <button
                 type="submit"
-                disabled={verifyingOtp}
-                className="w-100 fw-bold"
+                disabled={verifyingOtp || otpStatus === 'confirmed'}
+                className={`w-100 fw-bold d-flex align-items-center justify-content-center gap-2 ${
+                  otpStatus === 'confirmed' ? 'ace-otp-btn--confirmed' : ''
+                }`}
                 style={{
                   border: 'none',
                   borderRadius: '11px',
                   padding: '11px 14px',
                   fontSize: '0.9rem',
-                  background: '#FACC15',
-                  color: '#0F172A',
-                  cursor: verifyingOtp ? 'not-allowed' : 'pointer',
-                  opacity: verifyingOtp ? 0.72 : 1,
+                  background: otpStatus === 'confirmed' ? '#10B981' : '#FACC15',
+                  color: otpStatus === 'confirmed' ? '#FFFFFF' : '#0F172A',
+                  cursor: verifyingOtp || otpStatus === 'confirmed' ? 'default' : 'pointer',
+                  opacity: verifyingOtp && otpStatus !== 'confirmed' ? 0.72 : 1,
+                  transition: 'background-color 0.25s ease, color 0.25s ease',
                 }}
               >
-                {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
+                {otpStatus === 'confirmed' ? (
+                  <>
+                    <i className="bi bi-check-circle-fill"></i>
+                    <span>Verified</span>
+                  </>
+                ) : verifyingOtp ? (
+                  <span>Verifying...</span>
+                ) : (
+                  <span>Verify OTP</span>
+                )}
               </button>
 
-              <button
-                type="button"
-                disabled={cooldownSec > 0 || sendingOtp}
-                onClick={() => handleSendSmsOtp()}
-                className="w-100"
-                style={{
-                  border: 'none',
-                  borderRadius: '10px',
-                  padding: '9px',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  color: cooldownSec > 0 ? '#64748B' : '#CBD5E1',
-                  cursor: cooldownSec > 0 || sendingOtp ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {cooldownSec > 0 ? `Resend OTP in ${cooldownSec}s` : 'Resend OTP'}
-              </button>
+              {otpStatus !== 'confirmed' && (
+                <button
+                  type="button"
+                  disabled={cooldownSec > 0 || sendingOtp}
+                  onClick={() => handleSendSmsOtp()}
+                  className="w-100"
+                  style={{
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: '9px',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    background: 'rgba(255, 255, 255, 0.06)',
+                    color: cooldownSec > 0 ? '#64748B' : '#CBD5E1',
+                    cursor: cooldownSec > 0 || sendingOtp ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {cooldownSec > 0 ? `Resend OTP in ${cooldownSec}s` : 'Resend OTP'}
+                </button>
+              )}
             </div>
           </form>
         )}
