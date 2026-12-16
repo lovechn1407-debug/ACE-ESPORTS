@@ -251,10 +251,10 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
           className="profile-premium-card mb-3"
           style={{
             position: 'relative',
-            width: 'calc(100% + 30px)',
-            marginLeft: '-15px',
-            marginRight: '-15px',
-            marginTop: '-15px',
+            width: 'calc(100% + (var(--page-pad, 15px) * 2))',
+            marginLeft: 'calc(var(--page-pad, 15px) * -1)',
+            marginRight: 'calc(var(--page-pad, 15px) * -1)',
+            marginTop: 'calc(var(--page-pad, 15px) * -1)',
             aspectRatio: '404 / 161',
             backgroundColor: 'transparent',
             borderRadius: '0px',
@@ -334,29 +334,30 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
             )}
           </button>
 
-          {/* Verified Mobile Number Badge - Top Right Dark Strip */}
-          {(userProfile as any)?.mobileVerified && (userProfile as any)?.mobileNumber && (
+          {/* Verified Mobile Number Badge - Centered cleanly inside Top Right Dark Strip */}
+          {Boolean((userProfile as any)?.mobileVerified) && Boolean((userProfile as any)?.mobileNumber) && (
             <div
               style={{
                 position: 'absolute',
-                top: '4%',
+                top: '0',
                 right: '3%',
-                zIndex: 12,
+                height: '17%',
+                zIndex: 16,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                color: '#22C55E',
-                fontSize: 'clamp(0.58rem, 2.3vw, 0.74rem)',
+                color: '#4ADE80',
+                fontSize: 'clamp(0.6rem, 2.35vw, 0.76rem)',
                 fontWeight: 700,
-                letterSpacing: '0.01em',
-                textShadow: '0 1px 4px rgba(0, 0, 0, 0.85)',
+                letterSpacing: '0.015em',
+                textShadow: '0 1px 4px rgba(0, 0, 0, 0.9)',
                 pointerEvents: 'none',
-                maxWidth: '58%',
+                maxWidth: '62%',
               }}
             >
               <i
                 className="bi bi-shield-fill-check"
-                style={{ fontSize: 'clamp(0.68rem, 2.5vw, 0.84rem)', color: '#22C55E', flexShrink: 0 }}
+                style={{ fontSize: 'clamp(0.7rem, 2.6vw, 0.88rem)', color: '#22C55E', flexShrink: 0 }}
               ></i>
               <span
                 style={{

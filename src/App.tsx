@@ -72,6 +72,7 @@ const PlayerApp: React.FC = () => {
   const [masterAntiSpamOrg, setMasterAntiSpamOrg] = useState<MasterOrgAntiSpamConfig | null>(null);
   const [masterAntiSpamGlobal, setMasterAntiSpamGlobal] =
     useState<MasterAntiSpamGlobalConfig | null>(null);
+  const [antiSpamConfigLoaded, setAntiSpamConfigLoaded] = useState(false);
 
   // Selected navigation view: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'
   const [activeView, setActiveView] = useState<'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'>('home');
@@ -234,24 +235,51 @@ const PlayerApp: React.FC = () => {
 
   useEffect(() => {
     const targetOrg = org || 'default';
-    const orgNodeRef = ref(db, `organisations/${targetOrg}`);
-    const unsubscribe = onValue(orgNodeRef, (snap) => {
-      if (snap.exists()) {
-        const val = snap.val();
-        setMasterMaintenance(val?.masterMaintenance || null);
-        setMasterMarquee(val?.masterMarquee || null);
-        setMasterAntiSpamOrg(val?.masterAntiSpam || null);
-      } else {
-        setMasterMaintenance(null);
-        setMasterMarquee(null);
-        setMasterAntiSpamOrg(null);
+    let orgLoaded = false;
+    let globalLoaded = false;
+    setAntiSpamConfigLoaded(false);
+    const markLoaded = () => {
+      if (orgLoaded && globalLoaded) {
+        setAntiSpamConfigLoaded(true);
       }
-    });
-    const unsubGlobalAntiSpam = onValue(ref(db, 'masterLibrary/antiSpamConfig'), (snap) => {
-      setMasterAntiSpamGlobal(
-        snap.exists() ? (snap.val() as MasterAntiSpamGlobalConfig) : null
-      );
-    });
+    };
+
+    const orgNodeRef = ref(db, `organisations/${targetOrg}`);
+    const unsubscribe = onValue(
+      orgNodeRef,
+      (snap) => {
+        if (snap.exists()) {
+          const val = snap.val();
+          setMasterMaintenance(val?.masterMaintenance || null);
+          setMasterMarquee(val?.masterMarquee || null);
+          setMasterAntiSpamOrg(val?.masterAntiSpam || null);
+        } else {
+          setMasterMaintenance(null);
+          setMasterMarquee(null);
+          setMasterAntiSpamOrg(null);
+        }
+        orgLoaded = true;
+        markLoaded();
+      },
+      () => {
+        orgLoaded = true;
+        markLoaded();
+      }
+    );
+    const unsubGlobalAntiSpam = onValue(
+      ref(db, 'masterLibrary/antiSpamConfig'),
+      (snap) => {
+        setMasterAntiSpamGlobal(
+          snap.exists() ? (snap.val() as MasterAntiSpamGlobalConfig) : null
+        );
+        globalLoaded = true;
+        markLoaded();
+      },
+      () => {
+        globalLoaded = true;
+        markLoaded();
+      }
+    );
     return () => {
       unsubscribe();
       unsubGlobalAntiSpam();
@@ -391,8 +419,12 @@ const PlayerApp: React.FC = () => {
       !masterAntiSpamGlobal?.globalStickyDisabled
   );
   const needsMobileVerification = Boolean(
-    currentUser &&
+    !loading &&
+      !settingsLoading &&
+      antiSpamConfigLoaded &&
+      currentUser &&
       userProfile &&
+      userProfile.uid === currentUser.uid &&
       !isAdmin &&
       !isBlocked &&
       isAntiSpamEffective &&

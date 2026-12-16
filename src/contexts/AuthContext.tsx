@@ -104,6 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
   const [loading, setLoading] = useState<boolean>(true);
   const signupIntentRef = useRef<boolean>(false);
+  const activeAuthUidRef = useRef<string | null>(null);
 
   const beginSignupVerification = useCallback(() => {
     signupIntentRef.current = true;
@@ -167,10 +168,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let unsubscribeProfile: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      const prevUid = activeAuthUidRef.current;
+      activeAuthUidRef.current = user?.uid ?? null;
+
       setCurrentUser(user);
       setEmailVerified(Boolean(user?.emailVerified));
 
       if (user) {
+        // Prevent any transient flash of wrong profile / admin status when logging in or switching accounts
+        if (prevUid !== user.uid) {
+          setUserProfile(null);
+          setIsAdmin(false);
+        }
+        setLoading(true);
         // Keep session refresh token backed in localStorage so mobile/WebView sleep does not wipe IndexedDB
         setPersistence(auth, browserLocalPersistence).catch(() => {});
       }
@@ -199,6 +209,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (user) {
+        let profileSettled = false;
+        let adminSettled = false;
+        const finishInitialResolve = () => {
+          if (profileSettled && adminSettled && activeAuthUidRef.current === user.uid) {
+            setLoading(false);
+          }
+        };
+
         // Stream the user profile in real-time
         const userProfileRef = ref(db, `users/${user.uid}`);
         const unsubProfile = onValue(userProfileRef, async (snapshot) => {
@@ -269,8 +287,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else {
             setUserProfile(null);
           }
+          profileSettled = true;
+          finishInitialResolve();
         }, (profileErr) => {
           console.error('Error streaming user profile:', profileErr);
+          profileSettled = true;
+          finishInitialResolve();
         });
 
         // Stream the admin config in real-time to prevent race conditions during setup
@@ -282,9 +304,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else {
             setIsAdmin(false);
           }
+          adminSettled = true;
+          finishInitialResolve();
         }, (err) => {
           console.error('Error listening to admin config:', err);
           setIsAdmin(false);
+          adminSettled = true;
+          finishInitialResolve();
         });
 
         unsubscribeProfile = () => {
@@ -295,8 +321,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUserProfile(null);
         setIsAdmin(false);
         setEmailVerified(false);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     const keepTokenFresh = () => {
