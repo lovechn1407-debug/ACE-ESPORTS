@@ -123,3 +123,87 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    const rawText = event.data ? event.data.text() : '';
+    payload = { notification: { title: 'ACE ESPORTS', body: rawText } };
+  }
+
+  const notif = payload.notification || {};
+  const data = payload.data || {};
+  const title = String(notif.title || data.title || 'ACE ESPORTS').trim();
+  const body = String(notif.body || data.body || data.message || '').trim();
+  const icon = String(notif.icon || data.icon || '/icons/icon-192.png');
+  const badge = String(data.badge || '/icons/icon-192.png');
+  const image = notif.image || data.imageUrl || data.image || undefined;
+  const targetUrl = String(data.url || data.link || payload?.fcmOptions?.link || '/');
+  const tag = String(data.tag || (data.org ? `ace-esports-${data.org}` : 'ace-esports-alert'));
+
+  const options = {
+    body,
+    icon,
+    badge,
+    tag,
+    renotify: true,
+    data: {
+      url: targetUrl,
+      org: data.org || '',
+    },
+  };
+  if (image) {
+    options.image = image;
+  }
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const rawUrl = event.notification?.data?.url || '/';
+  let targetUrl;
+  try {
+    targetUrl = new URL(rawUrl, self.location.origin).toString();
+  } catch {
+    targetUrl = self.location.origin + '/';
+  }
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      const targetPathname = new URL(targetUrl).pathname;
+      const matchingClient = windowClients.find((c) => {
+        if (!c.url || !c.url.startsWith(self.location.origin)) return false;
+        try {
+          return new URL(c.url).pathname === targetPathname;
+        } catch {
+          return false;
+        }
+      });
+      const reusableClient =
+        matchingClient ||
+        windowClients.find((c) => c.url && c.url.startsWith(self.location.origin));
+
+      if (reusableClient && typeof reusableClient.focus === 'function') {
+        const navPromise =
+          !matchingClient && typeof reusableClient.navigate === 'function'
+            ? reusableClient.navigate(targetUrl).catch(() => reusableClient)
+            : Promise.resolve(reusableClient);
+        return navPromise.then((client) =>
+          (client || reusableClient).focus().then((focusedClient) => {
+            if (focusedClient && typeof focusedClient.postMessage === 'function') {
+              focusedClient.postMessage({ type: 'ACE_PUSH_CLICK', url: targetUrl });
+            }
+            return focusedClient;
+          })
+        );
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
+});

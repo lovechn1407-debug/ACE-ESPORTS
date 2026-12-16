@@ -10,6 +10,10 @@ import { isOtherSiteAvatarUrl } from '../../utils/ffItemSearch';
 import { preloadImages } from '../../utils/imageCache';
 import { getCachedRtdb, setCachedRtdb } from '../../utils/rtdbCache';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import {
+  disablePushTokenForUser,
+  syncPushTokenForUser,
+} from '../../utils/pushNotifications';
 import StripMarqueeText from '../common/StripMarqueeText';
 import DiamondIcon from '../common/DiamondIcon';
 import FramedAvatar from '../common/FramedAvatar';
@@ -204,7 +208,14 @@ const Profile: React.FC<ProfileProps> = ({ onOpenPolicy, onOpenMatchHistory, onL
 
   const handleToggleNotifications = async (checked: boolean) => {
     if (!currentUser) return;
-    try { await update(ref(db, `users/${currentUser.uid}`), { notificationsEnabled: checked }); }
+    try {
+      await update(ref(db, `users/${currentUser.uid}`), { notificationsEnabled: checked });
+      if (checked) {
+        void syncPushTokenForUser(currentUser.uid, true);
+      } else {
+        void disablePushTokenForUser(currentUser.uid);
+      }
+    }
     catch (err) { console.error(err); }
   };
 

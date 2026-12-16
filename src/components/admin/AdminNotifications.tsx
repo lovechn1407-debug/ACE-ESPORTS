@@ -17,6 +17,8 @@ import {
 } from '@heroui/react';
 import { Bell, Globe, History, Lock, Send, Trash2, Upload, UserCheck, X } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
+import { getCurrentOrg } from '../../firebase-database-wrapper';
+import { dispatchServerPushNotification } from '../../utils/pushNotifications';
 import { uploadImageOptimized } from '../../utils/uploadImage';
 
 interface NotificationLog {
@@ -137,15 +139,35 @@ const AdminNotifications: React.FC = () => {
         finalImgUrl = await handleUploadImage(globalFile);
       }
 
+      const titleClean = globalTitle.trim();
+      const msgClean = globalMsg.trim();
+      const orgSlug = getCurrentOrg() || 'default';
+
       const newRef = push(ref(db, 'notifications'));
       await set(newRef, {
-        title: globalTitle.trim(),
-        message: globalMsg.trim(),
+        title: titleClean,
+        message: msgClean,
         imageUrl: finalImgUrl || null,
         timestamp: serverTimestamp(),
       });
 
-      setFeedback({ status: 'success', text: 'Global notification broadcasted successfully!' });
+      const pushRes = await dispatchServerPushNotification({
+        targetType: 'org',
+        org: orgSlug,
+        title: titleClean,
+        body: msgClean,
+        imageUrl: finalImgUrl || undefined,
+        url: `/${orgSlug}`,
+      });
+
+      const pushSuffix =
+        pushRes.configured && pushRes.sentCount > 0
+          ? ` (Push delivered to ${pushRes.sentCount} device${pushRes.sentCount === 1 ? '' : 's'})`
+          : '';
+      setFeedback({
+        status: 'success',
+        text: `Global notification broadcasted successfully!${pushSuffix}`,
+      });
       setGlobalTitle('');
       setGlobalMsg('');
       setGlobalImageUrl('');
@@ -178,15 +200,36 @@ const AdminNotifications: React.FC = () => {
         finalImgUrl = await handleUploadImage(indFile);
       }
 
+      const titleClean = indTitle.trim();
+      const msgClean = indMsg.trim();
+      const orgSlug = getCurrentOrg() || 'default';
+
       const userNotifRef = push(ref(db, `users/${selectedUserUid}/notifications`));
       await set(userNotifRef, {
-        title: indTitle.trim(),
-        message: indMsg.trim(),
+        title: titleClean,
+        message: msgClean,
         imageUrl: finalImgUrl || null,
         timestamp: serverTimestamp(),
       });
 
-      setFeedback({ status: 'success', text: 'Individual notification delivered successfully!' });
+      const pushRes = await dispatchServerPushNotification({
+        targetType: 'user',
+        org: orgSlug,
+        targetUid: selectedUserUid,
+        title: titleClean,
+        body: msgClean,
+        imageUrl: finalImgUrl || undefined,
+        url: `/${orgSlug}`,
+      });
+
+      const pushSuffix =
+        pushRes.configured && pushRes.sentCount > 0
+          ? ` (Push delivered to ${pushRes.sentCount} device${pushRes.sentCount === 1 ? '' : 's'})`
+          : '';
+      setFeedback({
+        status: 'success',
+        text: `Individual notification delivered successfully!${pushSuffix}`,
+      });
       setIndTitle('');
       setIndMsg('');
       setIndImageUrl('');

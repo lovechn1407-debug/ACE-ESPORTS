@@ -10,11 +10,37 @@
       ]
     },
     {
-      "source": "/(images|buttons|voucher_img|fonts)/(.*)",
+      "source": "/(images|buttons|voucher_img|fonts|icons)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },
@@ -39,7 +65,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|images/|buttons/|fonts/|voucher_img/|sw\\.js|favicon\\.svg|icons\\.svg).*)",
+      "source": "/((?!api/|assets/|images/|buttons/|fonts/|voucher_img/|icons/|\\.well-known/|manifest\\.webmanifest|sw\\.js|favicon\\.svg|icons\\.svg).*)",
       "destination": "/index.html"
     }
   ]

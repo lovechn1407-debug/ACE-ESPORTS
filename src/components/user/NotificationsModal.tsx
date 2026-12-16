@@ -2,6 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ref, get, update, serverTimestamp } from 'firebase/database';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import {
+  checkPushMessagingSupported,
+  getBrowserNotificationPermission,
+  resolveVapidPublicKey,
+  syncPushTokenForUser,
+} from '../../utils/pushNotifications';
 
 interface NotificationsModalProps {
   onClose: () => void;
@@ -17,9 +23,46 @@ interface NotificationItem {
 }
 
 const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, userProfile } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [canPromptPush, setCanPromptPush] = useState(false);
+  const [pushEnabling, setPushEnabling] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!currentUser || userProfile?.notificationsEnabled === false) {
+      setCanPromptPush(false);
+      return;
+    }
+    if (getBrowserNotificationPermission() !== 'default') {
+      setCanPromptPush(false);
+      return;
+    }
+    Promise.all([checkPushMessagingSupported(), resolveVapidPublicKey()])
+      .then(([supported, vapidKey]) => {
+        if (active) {
+          setCanPromptPush(Boolean(supported && vapidKey));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [currentUser, userProfile?.notificationsEnabled]);
+
+  const handleEnableDevicePush = async () => {
+    if (!currentUser || pushEnabling) return;
+    setPushEnabling(true);
+    try {
+      const res = await syncPushTokenForUser(currentUser.uid, true);
+      if (res.permission !== 'default') {
+        setCanPromptPush(false);
+      }
+    } finally {
+      setPushEnabling(false);
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -224,6 +267,47 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose }) => {
             padding: '4px 14px 20px',
           }}
         >
+          {canPromptPush && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                padding: '10px 12px',
+                marginBottom: '10px',
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%)',
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#FDE68A' }}>
+                  Turn on instant phone alerts
+                </div>
+                <div style={{ fontSize: '0.68rem', color: '#94A3B8', marginTop: '1px' }}>
+                  Get Room ID, password &amp; payout notifications even when closed
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleEnableDevicePush}
+                disabled={pushEnabling}
+                style={{
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '6px 11px',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  background: '#FACC15',
+                  color: '#0F172A',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {pushEnabling ? 'Enabling...' : 'Enable'}
+              </button>
+            </div>
+          )}
           {loading ? (
             <div style={{ textAlign: 'center', padding: '48px 12px' }}>
               <div className="spinner-border spinner-border-sm text-warning" role="status"></div>

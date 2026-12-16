@@ -44,6 +44,11 @@ import {
   type MasterAntiSpamGlobalConfig,
   type MasterOrgAntiSpamConfig,
 } from './utils/antiSpam';
+import {
+  subscribeForegroundPushMessages,
+  syncPushTokenForUser,
+  type ForegroundPushPayload,
+} from './utils/pushNotifications';
 
 // Admin Components
 import AdminAuth from './components/admin/AdminAuth';
@@ -89,6 +94,7 @@ const PlayerApp: React.FC = () => {
   // Policy Modal
   const [policyModal, setPolicyModal] = useState<{ title: string; content: string } | null>(null);
   const [showBannedPopup, setShowBannedPopup] = useState(false);
+  const [pushToast, setPushToast] = useState<ForegroundPushPayload | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const autoLiftedUntilRef = useRef<number | null>(null);
 
@@ -129,6 +135,41 @@ const PlayerApp: React.FC = () => {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!currentUser?.uid || isDemoMode()) return;
+    if (userProfile?.notificationsEnabled === false) return;
+    void syncPushTokenForUser(currentUser.uid, false);
+  }, [currentUser?.uid, userProfile?.notificationsEnabled, org]);
+
+  useEffect(() => {
+    const unsubPush = subscribeForegroundPushMessages((payload) => {
+      if (mountedRef.current) {
+        setPushToast(payload);
+      }
+    });
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'ACE_PUSH_CLICK' && mountedRef.current) {
+        setPushToast(null);
+        setShowNotifications(true);
+      }
+    };
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    }
+    return () => {
+      unsubPush();
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pushToast) return;
+    const timer = window.setTimeout(() => setPushToast(null), 6500);
+    return () => window.clearTimeout(timer);
+  }, [pushToast]);
 
   const isBlocked = Boolean(isBanActive(userProfile, nowMs) && !isAdmin);
   const isTempBan = Boolean(isTemporaryBanActive(userProfile, nowMs) && !isAdmin);
@@ -990,6 +1031,107 @@ const PlayerApp: React.FC = () => {
         <NotificationsModal 
           onClose={closeNotificationsModal}
         />
+      )}
+
+      {/* Foreground Push Alert Toast */}
+      {pushToast && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            setPushToast(null);
+            openNotificationsModal();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              setPushToast(null);
+              openNotificationsModal();
+            }
+          }}
+          style={{
+            position: 'fixed',
+            top: '14px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: 'min(92vw, 410px)',
+            zIndex: 1080,
+            background: '#111A2E',
+            borderRadius: '14px',
+            padding: '11px 13px',
+            boxShadow: '0 14px 36px rgba(0, 0, 0, 0.58)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '11px',
+            cursor: 'pointer',
+          }}
+        >
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: 'rgba(250, 204, 21, 0.14)',
+              color: '#FACC15',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <i className="bi bi-bell-fill"></i>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                color: '#F8FAFC',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {pushToast.title}
+            </div>
+            {pushToast.body && (
+              <div
+                style={{
+                  fontSize: '0.73rem',
+                  color: '#94A3B8',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}
+              >
+                {pushToast.body}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss alert"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPushToast(null);
+            }}
+            style={{
+              width: '26px',
+              height: '26px',
+              borderRadius: '999px',
+              border: 'none',
+              background: 'rgba(255, 255, 255, 0.08)',
+              color: '#CBD5E1',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              cursor: 'pointer',
+            }}
+          >
+            <i className="bi bi-x" style={{ fontSize: '0.95rem' }}></i>
+          </button>
+        </div>
       )}
 
       {/* OVERLAY: Match History Modal */}

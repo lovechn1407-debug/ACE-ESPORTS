@@ -4,6 +4,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { db, auth } from '../../firebase';
 import { syncPortalStylesheets } from '../../utils/stylesheetManager';
 import { uploadImageOptimized } from '../../utils/uploadImage';
+import { clearCachedVapidKey, dispatchServerPushNotification } from '../../utils/pushNotifications';
 import RichMaintenanceEditor from '../common/RichMaintenanceEditor';
 import {
   MAINTENANCE_TEMPLATES,
@@ -465,6 +466,15 @@ const MasterPanel: React.FC = () => {
     simSlotConfigured?: boolean;
     error?: string;
   }>({ checked: false, checking: false });
+  const [pushVapidInput, setPushVapidInput] = useState('');
+  const [pushConfigSaving, setPushConfigSaving] = useState(false);
+  const [pushServerStatus, setPushServerStatus] = useState<{
+    checked: boolean;
+    checking: boolean;
+    configured?: boolean;
+    hasVapidKey?: boolean;
+    error?: string;
+  }>({ checked: false, checking: false });
 
   // Auth verification
   useEffect(() => {
@@ -589,11 +599,16 @@ const MasterPanel: React.FC = () => {
       }
     });
 
+    const unsubPushVapid = onValue(ref(db, 'masterLibrary/pushConfig/vapidKey'), (snap) => {
+      setPushVapidInput(snap.exists() ? String(snap.val() || '') : '');
+    });
+
     return () => {
       unsubOrgs();
       unsubChats();
       unsubBroadcasts();
       unsubAntiSpamGlobal();
+      unsubPushVapid();
     };
   }, [isAuthorized]);
 
@@ -1147,12 +1162,26 @@ const MasterPanel: React.FC = () => {
 
       await update(ref(db), updates);
 
+      let pushSuffix = '';
+      if (broadcastAudience === 'users') {
+        const pushRes = await dispatchServerPushNotification({
+          targetType: 'multiOrg',
+          targetOrgs: targets,
+          title: titleClean,
+          body: msgClean,
+          imageUrl: finalImgUrl || undefined,
+        });
+        if (pushRes.configured && pushRes.sentCount > 0) {
+          pushSuffix = ` Push delivered to ${pushRes.sentCount} device${pushRes.sentCount === 1 ? '' : 's'}.`;
+        }
+      }
+
       setBroadcastFeedback({
         status: 'success',
         text:
           broadcastAudience === 'admins'
             ? `Admin broadcast delivered to ${targets.length} organisation(s)!`
-            : `User notification broadcast delivered to ${targets.length} organisation(s)!`,
+            : `User notification broadcast delivered to ${targets.length} organisation(s)!${pushSuffix}`,
       });
       setBroadcastTitle('');
       setBroadcastMessage('');
@@ -2553,7 +2582,107 @@ const MasterPanel: React.FC = () => {
                 </div>
 
                 {/* Broadcast History */}
-                <div className="lg:col-span-6">
+                <div className="lg:col-span-6 space-y-6">
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <Smartphone className="size-4 text-accent" />
+                        Mobile App &amp; Web Push (FCM + PWABuilder)
+                      </Card.Title>
+                      <Card.Description>
+                        Configure your Firebase Web Push VAPID public key and check Vercel FCM server delivery status.
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content className="space-y-3">
+                      <TextField fullWidth>
+                        <Label>Firebase Web Push Certificate (VAPID Public Key)</Label>
+                        <Input
+                          variant="secondary"
+                          value={pushVapidInput}
+                          onChange={(e) => setPushVapidInput(e.target.value)}
+                          placeholder="Paste VAPID public key from Firebase Console -> Cloud Messaging"
+                        />
+                      </TextField>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          isDisabled={pushConfigSaving}
+                          onPress={async () => {
+                            setPushConfigSaving(true);
+                            setBroadcastFeedback(null);
+                            try {
+                              await set(
+                                ref(db, 'masterLibrary/pushConfig/vapidKey'),
+                                pushVapidInput.trim() || null
+                              );
+                              clearCachedVapidKey();
+                              setBroadcastFeedback({
+                                status: 'success',
+                                text: pushVapidInput.trim()
+                                  ? 'Firebase VAPID public key saved for all organisations.'
+                                  : 'Firebase VAPID public key cleared.',
+                              });
+                            } catch (err: any) {
+                              setBroadcastFeedback({
+                                status: 'danger',
+                                text: err?.message || 'Failed to save VAPID key.',
+                              });
+                            } finally {
+                              setPushConfigSaving(false);
+                            }
+                          }}
+                        >
+                          {pushConfigSaving ? 'Saving...' : 'Save VAPID Key'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          isDisabled={pushServerStatus.checking}
+                          onPress={async () => {
+                            setPushServerStatus({ checked: false, checking: true });
+                            try {
+                              const resp = await fetch('/api/push?action=status');
+                              const data = await resp.json();
+                              setPushServerStatus({
+                                checked: true,
+                                checking: false,
+                                configured: Boolean(data?.configured),
+                                hasVapidKey: Boolean(data?.hasVapidKey),
+                              });
+                            } catch (err: any) {
+                              setPushServerStatus({
+                                checked: true,
+                                checking: false,
+                                error: err?.message || 'Failed to check push server.',
+                              });
+                            }
+                          }}
+                        >
+                          {pushServerStatus.checking ? 'Checking...' : 'Check Server Status'}
+                        </Button>
+                      </div>
+                      {pushServerStatus.checked && (
+                        <div className="rounded-xl bg-surface-secondary px-3 py-2 text-xs text-muted">
+                          {pushServerStatus.error ? (
+                            <span className="text-danger">{pushServerStatus.error}</span>
+                          ) : (
+                            <span>
+                              FCM Service Account:{' '}
+                              <strong className={pushServerStatus.configured ? 'text-success' : 'text-warning'}>
+                                {pushServerStatus.configured ? 'Connected' : 'Missing FIREBASE_SERVICE_ACCOUNT_JSON on Vercel'}
+                              </strong>
+                              {' · '}VAPID Key:{' '}
+                              <strong className={pushServerStatus.hasVapidKey || pushVapidInput.trim() ? 'text-success' : 'text-warning'}>
+                                {pushServerStatus.hasVapidKey || pushVapidInput.trim() ? 'Ready' : 'Not set'}
+                              </strong>
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </Card.Content>
+                  </Card>
+
                   <Card>
                     <Card.Header>
                       <Card.Title className="flex items-center gap-2">

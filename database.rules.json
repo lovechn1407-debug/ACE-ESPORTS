@@ -15,6 +15,11 @@
         "lastLogin": { ".write": "auth != null && auth.uid === $uid" },
         "lastCheckedNotifications": { ".write": "auth != null && auth.uid === $uid" },
         "notificationsEnabled": { ".write": "auth != null && auth.uid === $uid" },
+        "pushTokens": {
+          "$tokenKey": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
         "mobileNumber": { ".write": "auth != null && auth.uid === $uid" },
         "mobileVerified": { ".write": "auth != null && auth.uid === $uid" },
         "mobileVerifiedAt": { ".write": "auth != null && auth.uid === $uid" },
