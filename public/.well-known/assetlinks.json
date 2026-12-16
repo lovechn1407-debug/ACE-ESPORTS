@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.ace_esp.twa",
+      "sha256_cert_fingerprints": [
+        "33:E3:EB:77:C5:55:80:FB:45:41:F4:D8:BF:F8:64:5D:5D:64:8E:8D:F0:BD:8E:DA:97:78:CF:B3:26:68:2D:84"
+      ]
+    }
+  }
+]
