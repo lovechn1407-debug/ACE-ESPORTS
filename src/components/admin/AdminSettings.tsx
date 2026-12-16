@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ref, get, set, update, remove } from 'firebase/database';
+import { ref, get, set, update, remove, onValue } from 'firebase/database';
 import { db } from '../../firebase';
+import { getCurrentOrg } from '../../firebase-database-wrapper';
+import {
+  DEFAULT_MASTER_OTP_METHODS,
+  OTP_METHOD_META,
+  resolveOtpMethods,
+  type MasterAntiSpamGlobalConfig,
+  type MasterOrgAntiSpamConfig,
+} from '../../utils/antiSpam';
 import {
   Alert,
   Button,
@@ -80,6 +88,10 @@ const AdminSettings: React.FC = () => {
   const [showMaintCustomizer, setShowMaintCustomizer] = useState(false);
   const [savingMaintConfig, setSavingMaintConfig] = useState(false);
   const [registrationMode, setRegistrationMode] = useState<'manual' | 'api'>('manual');
+  const [antiSpamEnabled, setAntiSpamEnabled] = useState(false);
+  const [masterOrgAntiSpam, setMasterOrgAntiSpam] = useState<MasterOrgAntiSpamConfig | null>(null);
+  const [masterGlobalAntiSpam, setMasterGlobalAntiSpam] =
+    useState<MasterAntiSpamGlobalConfig | null>(null);
   const [announcementText, setAnnouncementText] = useState('');
   const [currencySymbol, setCurrencySymbol] = useState<'rupee' | 'diamond'>('diamond');
 
@@ -139,6 +151,7 @@ const AdminSettings: React.FC = () => {
           }
         }
         setRegistrationMode(s.registrationMode || 'manual');
+        setAntiSpamEnabled(Boolean(s.antiSpamEnabled));
         setAnnouncementText(s.announcementText || '');
         setCurrencySymbol(s.currencySymbol === 'rupee' ? 'rupee' : 'diamond');
         setPolicyPrivacy(s.policyPrivacy || '');
@@ -173,6 +186,30 @@ const AdminSettings: React.FC = () => {
   useEffect(() => {
     fetchAllData();
   }, []);
+
+  useEffect(() => {
+    const orgSlug = getCurrentOrg() || 'default';
+    const unsubOrgAntiSpam = onValue(
+      ref(db, `organisations/${orgSlug}/masterAntiSpam`),
+      (snap) => {
+        setMasterOrgAntiSpam(snap.exists() ? (snap.val() as MasterOrgAntiSpamConfig) : null);
+      }
+    );
+    const unsubGlobalAntiSpam = onValue(ref(db, 'masterLibrary/antiSpamConfig'), (snap) => {
+      setMasterGlobalAntiSpam(
+        snap.exists() ? (snap.val() as MasterAntiSpamGlobalConfig) : null
+      );
+    });
+    return () => {
+      unsubOrgAntiSpam();
+      unsubGlobalAntiSpam();
+    };
+  }, []);
+
+  const isAntiSpamStickyDisabled = Boolean(
+    masterOrgAntiSpam?.stickyDisabled || masterGlobalAntiSpam?.globalStickyDisabled
+  );
+  const effectiveOtpMethods = resolveOtpMethods(masterGlobalAntiSpam?.methods);
 
   useEffect(() => {
     if (!logoFile) {
@@ -223,6 +260,7 @@ const AdminSettings: React.FC = () => {
           updatedAt: Date.now(),
         },
         registrationMode,
+        antiSpamEnabled: isAntiSpamStickyDisabled ? false : antiSpamEnabled,
         announcementText: announcementText.trim(),
         currencySymbol,
         policyPrivacy: policyPrivacy.trim(),
@@ -304,6 +342,27 @@ const AdminSettings: React.FC = () => {
       await set(ref(db, 'settings/registrationMode'), value);
     } catch (err) {
       console.error('Failed to toggle registration mode:', err);
+    }
+  };
+
+  const handleToggleAntiSpam = async (nextValue: boolean) => {
+    if (!canSaveGeneral || isAntiSpamStickyDisabled) return;
+    setAntiSpamEnabled(nextValue);
+    try {
+      await set(ref(db, 'settings/antiSpamEnabled'), nextValue);
+      setFeedback({
+        status: 'success',
+        text: nextValue
+          ? 'Anti-Spam Abusing enabled! Unverified players must verify their mobile number on entry.'
+          : 'Anti-Spam Abusing disabled for your organisation.',
+      });
+    } catch (err: any) {
+      console.error('Failed to toggle Anti-Spam Abusing:', err);
+      setAntiSpamEnabled(!nextValue);
+      setFeedback({
+        status: 'danger',
+        text: 'Failed to update Anti-Spam setting: ' + (err?.message || 'Unknown error'),
+      });
     }
   };
 
@@ -665,6 +724,84 @@ const AdminSettings: React.FC = () => {
                       placeholder="e.g. Join the Diwali Grand Cup and win up to ₹5000 cash prizes today!"
                     />
                   </TextField>
+
+                  <Separator />
+
+                  {/* Anti-Spam Abusing (Mobile OTP Verification Gate) */}
+                  <Card variant="secondary">
+                    <Card.Content className="space-y-3 p-4">
+                      <div className="flex flex-row items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+                            {isAntiSpamStickyDisabled ? (
+                              <ShieldAlert size={16} className="text-danger" />
+                            ) : antiSpamEnabled ? (
+                              <ShieldCheck size={16} className="text-success" />
+                            ) : (
+                              <ShieldAlert size={16} className="text-warning" />
+                            )}
+                            Anti-Spam Abusing (Mobile Verification)
+                            {isAntiSpamStickyDisabled && (
+                              <Chip size="sm" color="danger" variant="soft">
+                                Sticky Disabled by Master
+                              </Chip>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted">
+                            {isAntiSpamStickyDisabled
+                              ? 'The SaaS Host has sticky-disabled this feature for your organisation. Only the Master Host can unlock it.'
+                              : antiSpamEnabled
+                                ? 'ACTIVE — Players entering the site must verify an un-blacklisted mobile number.'
+                                : 'Require unverified players to add and verify a mobile number upon entering.'}
+                          </p>
+                        </div>
+
+                        <Switch
+                          isSelected={!isAntiSpamStickyDisabled && antiSpamEnabled}
+                          isDisabled={!canSaveGeneral || isAntiSpamStickyDisabled}
+                          onChange={handleToggleAntiSpam}
+                          aria-label="Toggle Anti-Spam Abusing"
+                        >
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
+                        </Switch>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 border-t border-separator/60 pt-2.5">
+                        <span className="text-[11px] font-medium text-muted">
+                          Host-enabled methods:
+                        </span>
+                        {OTP_METHOD_META.map((m) => {
+                          const enabledByMaster =
+                            effectiveOtpMethods[m.key] ?? DEFAULT_MASTER_OTP_METHODS[m.key];
+                          return (
+                            <Chip
+                              key={m.key}
+                              size="sm"
+                              variant="soft"
+                              color={
+                                !enabledByMaster
+                                  ? 'default'
+                                  : m.implementedNow
+                                    ? 'success'
+                                    : 'warning'
+                              }
+                            >
+                              {m.label}:{' '}
+                              {!enabledByMaster
+                                ? 'Off (Master)'
+                                : m.implementedNow
+                                  ? 'Active'
+                                  : 'Coming Soon'}
+                            </Chip>
+                          );
+                        })}
+                      </div>
+                    </Card.Content>
+                  </Card>
 
                   <Separator />
 

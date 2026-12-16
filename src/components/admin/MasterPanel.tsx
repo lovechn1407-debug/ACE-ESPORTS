@@ -12,6 +12,14 @@ import {
   parseMaintenanceEndTime,
 } from '../../utils/maintenancePresets';
 import {
+  DEFAULT_MASTER_OTP_METHODS,
+  OTP_METHOD_META,
+  resolveOtpMethods,
+  type MasterAntiSpamGlobalConfig,
+  type MasterOrgAntiSpamConfig,
+  type OtpMethodKey,
+} from '../../utils/antiSpam';
+import {
   Alert,
   Avatar,
   Button,
@@ -51,7 +59,9 @@ import {
   PlusCircle,
   Radio,
   Send,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Trash2,
   Upload,
@@ -65,6 +75,7 @@ type MasterTab =
   | 'broadcast'
   | 'maintenance'
   | 'marquee'
+  | 'antiSpam'
   | 'masterLibrary'
   | 'supportChats';
 
@@ -107,6 +118,7 @@ interface Organisation {
   unlockedTabsWhenExpired?: string[];
   masterMaintenance?: MasterMaintenanceConfig;
   masterMarquee?: MasterMarqueeConfig;
+  masterAntiSpam?: MasterOrgAntiSpamConfig;
 }
 
 interface MasterBroadcastLog {
@@ -435,6 +447,25 @@ const MasterPanel: React.FC = () => {
   const [marqueeSaving, setMarqueeSaving] = useState(false);
   const [marqueeFeedback, setMarqueeFeedback] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
+  // Anti-Spam & OTP Controls State
+  const [antiSpamTargetMode, setAntiSpamTargetMode] = useState<'all' | 'selected'>('selected');
+  const [antiSpamSelectedOrgs, setAntiSpamSelectedOrgs] = useState<string[]>([]);
+  const [antiSpamSaving, setAntiSpamSaving] = useState(false);
+  const [antiSpamFeedback, setAntiSpamFeedback] = useState<{
+    status: 'success' | 'danger';
+    text: string;
+  } | null>(null);
+  const [masterAntiSpamGlobal, setMasterAntiSpamGlobal] =
+    useState<MasterAntiSpamGlobalConfig>({});
+  const [gatewayStatus, setGatewayStatus] = useState<{
+    checked: boolean;
+    checking: boolean;
+    configured?: boolean;
+    hasDeviceId?: boolean;
+    simSlotConfigured?: boolean;
+    error?: string;
+  }>({ checked: false, checking: false });
+
   // Auth verification
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -547,10 +578,22 @@ const MasterPanel: React.FC = () => {
       }
     });
 
+    const unsubAntiSpamGlobal = onValue(ref(db, 'masterLibrary/antiSpamConfig'), (snap) => {
+      if (snap.exists()) {
+        setMasterAntiSpamGlobal(snap.val() as MasterAntiSpamGlobalConfig);
+      } else {
+        setMasterAntiSpamGlobal({
+          globalStickyDisabled: false,
+          methods: { ...DEFAULT_MASTER_OTP_METHODS },
+        });
+      }
+    });
+
     return () => {
       unsubOrgs();
       unsubChats();
       unsubBroadcasts();
+      unsubAntiSpamGlobal();
     };
   }, [isAuthorized]);
 
@@ -1285,6 +1328,146 @@ const MasterPanel: React.FC = () => {
     }
   };
 
+  // Anti-Spam & OTP Controls Handlers
+  const masterOtpMethods = resolveOtpMethods(masterAntiSpamGlobal?.methods);
+  const globalAntiSpamStickyDisabled = Boolean(masterAntiSpamGlobal?.globalStickyDisabled);
+
+  const handleToggleGlobalStickyAntiSpam = async (nextDisabled: boolean) => {
+    setAntiSpamFeedback(null);
+    try {
+      await update(ref(db, 'masterLibrary/antiSpamConfig'), {
+        globalStickyDisabled: nextDisabled,
+        methods: resolveOtpMethods(masterAntiSpamGlobal?.methods),
+        updatedAt: Date.now(),
+      });
+      setAntiSpamFeedback({
+        status: 'success',
+        text: nextDisabled
+          ? 'Global Sticky-Disable enabled! Admins across all organisations cannot turn on Anti-Spam.'
+          : 'Global Sticky-Disable lifted. Individual org settings apply.',
+      });
+    } catch (err: any) {
+      setAntiSpamFeedback({
+        status: 'danger',
+        text: 'Failed to update global sticky lock: ' + (err?.message || 'Unknown error'),
+      });
+    }
+  };
+
+  const handleToggleOtpMethod = async (methodKey: OtpMethodKey, nextEnabled: boolean) => {
+    setAntiSpamFeedback(null);
+    const nextMethods = {
+      ...masterOtpMethods,
+      [methodKey]: nextEnabled,
+    };
+    try {
+      await update(ref(db, 'masterLibrary/antiSpamConfig'), {
+        globalStickyDisabled: globalAntiSpamStickyDisabled,
+        methods: nextMethods,
+        updatedAt: Date.now(),
+      });
+      setAntiSpamFeedback({
+        status: 'success',
+        text: `Updated "${OTP_METHOD_META.find((m) => m.key === methodKey)?.label}" to ${nextEnabled ? 'ENABLED' : 'DISABLED'}.`,
+      });
+    } catch (err: any) {
+      setAntiSpamFeedback({
+        status: 'danger',
+        text: 'Failed to update OTP method: ' + (err?.message || 'Unknown error'),
+      });
+    }
+  };
+
+  const handleBulkAntiSpamSticky = async (stickyDisable: boolean) => {
+    setAntiSpamFeedback(null);
+    const targets = resolveTargetSlugs(antiSpamTargetMode, antiSpamSelectedOrgs);
+    if (targets.length === 0) {
+      setAntiSpamFeedback({
+        status: 'danger',
+        text: 'Select at least one organisation (or switch to All Organisations).',
+      });
+      return;
+    }
+    setAntiSpamSaving(true);
+    try {
+      const updates: Record<string, any> = {};
+      const now = Date.now();
+      for (const orgSlug of targets) {
+        updates[`organisations/${orgSlug}/masterAntiSpam`] = {
+          stickyDisabled: stickyDisable,
+          updatedAt: now,
+        };
+        if (stickyDisable) {
+          updates[`orgs/${orgSlug}/settings/antiSpamEnabled`] = false;
+        }
+      }
+      await update(ref(db), updates);
+      setAntiSpamFeedback({
+        status: 'success',
+        text: stickyDisable
+          ? `Sticky-disabled Anti-Spam Abusing for ${targets.length} organisation(s). Admins cannot turn it on.`
+          : `Restored Admin control of Anti-Spam Abusing for ${targets.length} organisation(s).`,
+      });
+    } catch (err: any) {
+      setAntiSpamFeedback({
+        status: 'danger',
+        text: 'Failed to update organisations: ' + (err?.message || 'Unknown error'),
+      });
+    } finally {
+      setAntiSpamSaving(false);
+    }
+  };
+
+  const handleToggleSingleOrgAntiSpamSticky = async (org: Organisation, stickyDisable: boolean) => {
+    try {
+      const updates: Record<string, any> = {
+        [`organisations/${org.slug}/masterAntiSpam`]: {
+          stickyDisabled: stickyDisable,
+          updatedAt: Date.now(),
+        },
+      };
+      if (stickyDisable) {
+        updates[`orgs/${org.slug}/settings/antiSpamEnabled`] = false;
+      }
+      await update(ref(db), updates);
+    } catch (err: any) {
+      alert(err?.message || 'Failed to update sticky lock.');
+    }
+  };
+
+  const handleCheckTextBeeStatus = async () => {
+    setGatewayStatus({ checked: false, checking: true });
+    try {
+      const resp = await fetch('/api/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'status' }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        setGatewayStatus({
+          checked: true,
+          checking: false,
+          error: data?.error || `HTTP ${resp.status}`,
+        });
+        return;
+      }
+      setGatewayStatus({
+        checked: true,
+        checking: false,
+        configured: Boolean(data.configured),
+        hasDeviceId: Boolean(data.hasDeviceId),
+        simSlotConfigured: Boolean(data.simSlotConfigured),
+      });
+    } catch (err: any) {
+      setGatewayStatus({
+        checked: true,
+        checking: false,
+        error: err?.message || 'Unable to reach /api/otp (works on Vercel deployment / Vercel dev).',
+      });
+    }
+  };
+
   // Derived stats
   const totalOrgs = organisations.length;
   const activeOrgs = organisations.filter((o) => !o.subClosed && o.subExpiry > Date.now()).length;
@@ -1294,6 +1477,9 @@ const MasterPanel: React.FC = () => {
   const maintenanceCount = organisations.filter((o) => Boolean(o.masterMaintenance?.enabled)).length;
   const marqueeActiveCount = organisations.filter(
     (o) => Boolean(o.masterMarquee?.enabled && o.masterMarquee?.text?.trim())
+  ).length;
+  const stickyDisabledOrgCount = organisations.filter((o) =>
+    Boolean(o.masterAntiSpam?.stickyDisabled)
   ).length;
 
   const chatOrgs = activeChatSlugs
@@ -1365,6 +1551,13 @@ const MasterPanel: React.FC = () => {
           icon: Radio,
           badge: marqueeActiveCount,
           badgeColor: 'warning',
+        },
+        {
+          id: 'antiSpam',
+          label: 'Anti-Spam & OTP',
+          icon: ShieldAlert,
+          badge: stickyDisabledOrgCount,
+          badgeColor: 'danger',
         },
       ],
     },
@@ -2795,7 +2988,285 @@ const MasterPanel: React.FC = () => {
             </div>
           )}
 
-          {/* ─────────────── TAB 5: MASTER LIBRARY ─────────────── */}
+          {/* ─────────────── TAB 5: ANTI-SPAM & OTP CONTROLS ─────────────── */}
+          {activeTab === 'antiSpam' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                  Anti-Spam Abusing &amp; OTP Methods
+                </h1>
+                <p className="text-sm text-muted">
+                  Sticky-disable Anti-Spam Abusing so admins cannot enable it, and control which OTP
+                  verification methods are available platform-wide.
+                </p>
+              </div>
+
+              {antiSpamFeedback && (
+                <Alert status={antiSpamFeedback.status}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{antiSpamFeedback.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="space-y-6 lg:col-span-6">
+                  {/* Master OTP Methods Switchboard */}
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <Smartphone className="size-4 text-accent" />
+                        OTP Verification Methods
+                      </Card.Title>
+                      <Card.Description>
+                        Enable or disable individual mobile verification options across all portals.
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content className="space-y-3">
+                      {OTP_METHOD_META.map((method) => {
+                        const isEnabled = masterOtpMethods[method.key];
+                        return (
+                          <Card key={method.key} variant="secondary">
+                            <Card.Content className="flex flex-row items-center justify-between gap-3 p-3.5">
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+                                  <span>{method.label}</span>
+                                  <Chip
+                                    size="sm"
+                                    variant="soft"
+                                    color={method.implementedNow ? 'success' : 'warning'}
+                                  >
+                                    {method.implementedNow ? 'TextBee Live' : 'Coming Soon'}
+                                  </Chip>
+                                  <Chip
+                                    size="sm"
+                                    variant="soft"
+                                    color={isEnabled ? 'accent' : 'default'}
+                                  >
+                                    {isEnabled ? 'Enabled' : 'Disabled'}
+                                  </Chip>
+                                </div>
+                                <p className="text-xs text-muted">{method.subtitle}</p>
+                              </div>
+                              <Switch
+                                isSelected={isEnabled}
+                                onChange={(checked) => handleToggleOtpMethod(method.key, checked)}
+                                aria-label={`Toggle ${method.label}`}
+                              >
+                                <Switch.Content>
+                                  <Switch.Control>
+                                    <Switch.Thumb />
+                                  </Switch.Control>
+                                </Switch.Content>
+                              </Switch>
+                            </Card.Content>
+                          </Card>
+                        );
+                      })}
+
+                      <div className="space-y-2 rounded-2xl bg-surface-secondary/60 p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-semibold text-foreground">
+                              TextBee Jio SIM Gateway Status
+                            </div>
+                            <div className="text-[11px] text-muted">
+                              Verifies whether TEXTBEE_API_KEY is set on your Vercel server.
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            isDisabled={gatewayStatus.checking}
+                            onPress={handleCheckTextBeeStatus}
+                          >
+                            {gatewayStatus.checking ? 'Checking...' : 'Check Server Connection'}
+                          </Button>
+                        </div>
+
+                        {gatewayStatus.checked && (
+                          <div className="pt-1 text-xs">
+                            {gatewayStatus.error ? (
+                              <span className="text-danger">{gatewayStatus.error}</span>
+                            ) : gatewayStatus.configured ? (
+                              <span className="text-success">
+                                Connected — TEXTBEE_API_KEY is set
+                                {gatewayStatus.hasDeviceId ? ' • Device ID pinned' : ' • Default device'}
+                                {gatewayStatus.simSlotConfigured ? ' • SIM slot locked' : ''}
+                              </span>
+                            ) : (
+                              <span className="text-warning">
+                                TEXTBEE_API_KEY not found in server environment variables yet.
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </Card.Content>
+                  </Card>
+
+                  {/* Sticky Disable Controls */}
+                  <Card>
+                    <Card.Header>
+                      <Card.Title className="flex items-center gap-2">
+                        <Lock className="size-4 text-danger" />
+                        Sticky-Disable Anti-Spam Abusing
+                      </Card.Title>
+                      <Card.Description>
+                        Prevent selected or all organisation admins from turning on the mobile OTP
+                        gate.
+                      </Card.Description>
+                    </Card.Header>
+                    <Card.Content className="space-y-4">
+                      <Card variant="secondary">
+                        <Card.Content className="flex flex-row items-center justify-between gap-3 p-3.5">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                              Global Platform Sticky-Disable
+                              {globalAntiSpamStickyDisabled && (
+                                <Chip size="sm" variant="soft" color="danger">
+                                  Active Everywhere
+                                </Chip>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted">
+                              Overrides every organisation at once so no admin can enable Anti-Spam.
+                            </p>
+                          </div>
+                          <Switch
+                            isSelected={globalAntiSpamStickyDisabled}
+                            onChange={handleToggleGlobalStickyAntiSpam}
+                            aria-label="Global sticky disable Anti-Spam"
+                          >
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch.Content>
+                          </Switch>
+                        </Card.Content>
+                      </Card>
+
+                      <OrgTargetSelector
+                        organisations={organisations}
+                        mode={antiSpamTargetMode}
+                        onModeChange={setAntiSpamTargetMode}
+                        selectedSlugs={antiSpamSelectedOrgs}
+                        onSelectedChange={setAntiSpamSelectedOrgs}
+                        label="Per-Organisation Sticky Lock"
+                      />
+
+                      <div className="flex flex-wrap gap-2.5">
+                        <Button
+                          type="button"
+                          variant="danger"
+                          className="flex-1"
+                          isDisabled={antiSpamSaving}
+                          onPress={() => handleBulkAntiSpamSticky(true)}
+                        >
+                          <Lock className="size-4" />
+                          {antiSpamSaving ? 'Applying...' : 'Sticky-Disable Selected'}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="flex-1"
+                          isDisabled={antiSpamSaving}
+                          onPress={() => handleBulkAntiSpamSticky(false)}
+                        >
+                          Allow Admin Control
+                        </Button>
+                      </div>
+                    </Card.Content>
+                  </Card>
+                </div>
+
+                {/* Live Per-Org Sticky Lock List */}
+                <div className="lg:col-span-6">
+                  <Card>
+                    <Card.Header className="flex flex-row items-center justify-between gap-2">
+                      <div>
+                        <Card.Title>Organisation Anti-Spam Lock Status</Card.Title>
+                        <Card.Description>
+                          Sticky-disabled orgs cannot enable Anti-Spam in Global Settings.
+                        </Card.Description>
+                      </div>
+                      <Chip
+                        size="sm"
+                        variant="soft"
+                        color={
+                          globalAntiSpamStickyDisabled || stickyDisabledOrgCount > 0
+                            ? 'danger'
+                            : 'success'
+                        }
+                      >
+                        {globalAntiSpamStickyDisabled
+                          ? 'Global Lock ON'
+                          : `${stickyDisabledOrgCount} Sticky Locked`}
+                      </Chip>
+                    </Card.Header>
+                    <Card.Content className="space-y-2.5">
+                      {organisations.length === 0 ? (
+                        <p className="py-8 text-center text-sm text-muted">No organisations yet.</p>
+                      ) : (
+                        <div className="flex max-h-[580px] flex-col gap-2.5 overflow-y-auto pr-1">
+                          {organisations.map((org) => {
+                            const isSticky = Boolean(org.masterAntiSpam?.stickyDisabled);
+                            return (
+                              <Card key={org.slug} variant="secondary">
+                                <Card.Content className="flex items-center justify-between gap-3 p-3.5">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="truncate text-sm font-semibold text-foreground">
+                                        {org.name}
+                                      </span>
+                                      <Chip
+                                        size="sm"
+                                        variant="soft"
+                                        color={
+                                          globalAntiSpamStickyDisabled || isSticky
+                                            ? 'danger'
+                                            : 'success'
+                                        }
+                                      >
+                                        {globalAntiSpamStickyDisabled
+                                          ? 'Global Sticky Lock'
+                                          : isSticky
+                                            ? 'Sticky Disabled'
+                                            : 'Admin Controlled'}
+                                      </Chip>
+                                    </div>
+                                    <span className="text-xs text-muted">/{org.slug}</span>
+                                  </div>
+                                  <Switch
+                                    isSelected={isSticky}
+                                    onChange={(checked) =>
+                                      handleToggleSingleOrgAntiSpamSticky(org, checked)
+                                    }
+                                    aria-label={`Sticky disable Anti-Spam for ${org.name}`}
+                                  >
+                                    <Switch.Content>
+                                      <Switch.Control>
+                                        <Switch.Thumb />
+                                      </Switch.Control>
+                                    </Switch.Content>
+                                  </Switch>
+                                </Card.Content>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </Card.Content>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────── TAB 6: MASTER LIBRARY ─────────────── */}
           {activeTab === 'masterLibrary' && (
             <div className="space-y-6">
               <div>

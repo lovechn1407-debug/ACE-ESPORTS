@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ref, get, update, push, serverTimestamp } from 'firebase/database';
+import { ref, get, set, update, push, remove, onValue, serverTimestamp } from 'firebase/database';
 import { db, auth } from '../../firebase';
 import {
   Alert,
@@ -11,13 +11,29 @@ import {
   ListBox,
   Modal,
   Select,
+  Separator,
   Skeleton,
   Spinner,
   Table,
+  Tabs,
 } from '@heroui/react';
-import { ArrowLeft, Flag, Search, Send, ShieldCheck, ShieldOff } from 'lucide-react';
+import {
+  ArrowLeft,
+  Ban,
+  CheckCircle2,
+  Flag,
+  PhoneOff,
+  Search,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+} from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
+import type { BlacklistedNumberUsageRecord } from '../../utils/antiSpam';
+import { syncUserBanBlacklist } from '../../utils/antiSpam';
 
 const hexToRgbStr = (hex: string): string => {
   const clean = (hex || '#FFFFFF').replace('#', '');
@@ -70,6 +86,10 @@ const AdminReports: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const [selectedGroup, setSelectedGroup] = useState<TournamentReportGroup | null>(null);
+  const [activeReportTab, setActiveReportTab] = useState<'disputes' | 'suspicious'>('disputes');
+  const [suspiciousUsageList, setSuspiciousUsageList] = useState<BlacklistedNumberUsageRecord[]>([]);
+  const [suspiciousLoading, setSuspiciousLoading] = useState(true);
+  const [actingSuspiciousId, setActingSuspiciousId] = useState<string | null>(null);
 
   const [replyType, setReplyType] = useState<Record<string, 'banned' | 'insufficient'>>({});
   const [submittingReply, setSubmittingReply] = useState<Record<string, boolean>>({});
@@ -172,6 +192,121 @@ const AdminReports: React.FC = () => {
   useEffect(() => {
     fetchReports();
   }, []);
+
+  useEffect(() => {
+    const suspRef = ref(db, 'suspiciousActivity/blacklistedNumberUsage');
+    const unsub = onValue(
+      suspRef,
+      (snap) => {
+        if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+          const items = Object.entries(snap.val())
+            .filter(([, v]) => Boolean(v && typeof v === 'object'))
+            .map(([id, v]: [string, any]) => ({
+              id,
+              ...v,
+            })) as BlacklistedNumberUsageRecord[];
+          items.sort((a, b) => (b.attemptedAt || 0) - (a.attemptedAt || 0));
+          setSuspiciousUsageList(items);
+        } else {
+          setSuspiciousUsageList([]);
+        }
+        setSuspiciousLoading(false);
+      },
+      (err) => {
+        console.error('Error subscribing to suspicious activity:', err);
+        setSuspiciousLoading(false);
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  const handleMarkSuspiciousReviewed = async (recordId: string) => {
+    setActingSuspiciousId(recordId);
+    try {
+      await update(ref(db, `suspiciousActivity/blacklistedNumberUsage/${recordId}`), {
+        status: 'reviewed',
+      });
+    } catch (err: any) {
+      setFeedback({ status: 'danger', text: 'Failed to update status: ' + err.message });
+    } finally {
+      setActingSuspiciousId(null);
+    }
+  };
+
+  const handleDeleteSuspiciousRecord = async (recordId: string) => {
+    if (!confirm('Remove this suspicious activity log entry?')) return;
+    setActingSuspiciousId(recordId);
+    try {
+      await remove(ref(db, `suspiciousActivity/blacklistedNumberUsage/${recordId}`));
+    } catch (err: any) {
+      setFeedback({ status: 'danger', text: 'Failed to remove log: ' + err.message });
+    } finally {
+      setActingSuspiciousId(null);
+    }
+  };
+
+  const handleBanSuspiciousAccount = async (record: BlacklistedNumberUsageRecord) => {
+    const targetUid = record.attemptingUser?.uid;
+    if (!targetUid) return;
+    if (
+      !confirm(
+        `Ban account "${record.attemptingUser.displayName || targetUid}" for attempting to verify with blacklisted number ${record.suspiciousNumber}?`
+      )
+    ) {
+      return;
+    }
+    setActingSuspiciousId(record.id);
+    setFeedback(null);
+    try {
+      const reason = `Anti-Spam violation: attempted verification with blacklisted mobile number (${record.suspiciousNumber}) linked to banned account ${record.associatedBannedAccount.displayName || record.associatedBannedAccount.uid}.`;
+      const userSnap = await get(ref(db, `users/${targetUid}`));
+      const userData = userSnap.exists() ? userSnap.val() : {};
+
+      await update(ref(db, `users/${targetUid}`), {
+        status: 'blocked',
+        banType: 'permanent',
+        blockUntil: null,
+        blockReason: reason,
+        blockedAt: serverTimestamp(),
+      });
+
+      await syncUserBanBlacklist(
+        db,
+        {
+          uid: targetUid,
+          displayName: userData.displayName || record.attemptingUser.displayName,
+          email: userData.email || record.attemptingUser.email,
+          gameUid: userData.gameUid || record.attemptingUser.gameUid,
+          photoURL: userData.photoURL || record.attemptingUser.photoURL,
+          mobileNumber: userData.mobileNumber || record.attemptingUser.currentMobileNumber || undefined,
+        },
+        true,
+        { banType: 'permanent', blockReason: reason, blockedAt: Date.now() }
+      );
+
+      const notifKey = push(ref(db, `users/${targetUid}/notifications`)).key;
+      if (notifKey) {
+        await set(ref(db, `users/${targetUid}/notifications/${notifKey}`), {
+          title: 'Account Permanently Blocked',
+          message: reason,
+          timestamp: serverTimestamp(),
+        });
+      }
+
+      await update(ref(db, `suspiciousActivity/blacklistedNumberUsage/${record.id}`), {
+        status: 'reviewed',
+      });
+
+      setFeedback({
+        status: 'success',
+        text: `Banned account ${record.attemptingUser.displayName || targetUid} and marked suspicious log as reviewed.`,
+      });
+    } catch (err: any) {
+      setFeedback({ status: 'danger', text: 'Failed to ban account: ' + err.message });
+    } finally {
+      setActingSuspiciousId(null);
+    }
+  };
 
   const handleSendReply = async (accused: AccusedPlayer) => {
     if (!canReply || !selectedGroup) return;
@@ -362,6 +497,7 @@ const AdminReports: React.FC = () => {
   };
 
   const filteredGroups = reportGroups.filter((g) => g.status === filterStatus);
+  const openSuspiciousCount = suspiciousUsageList.filter((item) => item.status !== 'reviewed').length;
 
   return (
     <div className="space-y-6">
@@ -374,7 +510,273 @@ const AdminReports: React.FC = () => {
         </Alert>
       )}
 
-      {selectedGroup ? (
+      {!selectedGroup && (
+        <Tabs
+          selectedKey={activeReportTab}
+          onSelectionChange={(k) => setActiveReportTab(String(k) as 'disputes' | 'suspicious')}
+        >
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Reports sections">
+              <Tabs.Tab id="disputes">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <Flag size={14} />
+                  Match Disputes
+                </span>
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="suspicious">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <ShieldAlert size={14} />
+                  Suspicious Activity
+                  {openSuspiciousCount > 0 && (
+                    <Chip size="sm" color="danger" variant="soft">
+                      {openSuspiciousCount}
+                    </Chip>
+                  )}
+                </span>
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
+      )}
+
+      {!selectedGroup && activeReportTab === 'suspicious' ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
+                <PhoneOff size={20} className="text-danger" />
+                Suspicious Activity &mdash; Blacklisted Number Usage
+              </h1>
+              <p className="text-sm text-muted">
+                Accounts that attempted to verify using a mobile number blacklisted from a banned
+                player account.
+              </p>
+            </div>
+            <Chip color={openSuspiciousCount > 0 ? 'danger' : 'success'} variant="soft">
+              {openSuspiciousCount} Open Alerts
+            </Chip>
+          </div>
+
+          {suspiciousLoading ? (
+            <Skeleton className="h-72 rounded-2xl" />
+          ) : suspiciousUsageList.length === 0 ? (
+            <Card>
+              <Card.Content className="flex flex-col items-center justify-center gap-2 py-14 text-center text-muted">
+                <ShieldCheck size={34} className="text-success" />
+                <p className="text-sm font-medium text-foreground">No suspicious number activity</p>
+                <p className="max-w-md text-xs text-muted">
+                  Whenever a player tries to verify an account with a blacklisted mobile number,
+                  both the attempting account and the linked banned account will appear here.
+                </p>
+              </Card.Content>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {suspiciousUsageList.map((entry) => {
+                const isReviewed = entry.status === 'reviewed';
+                const acting = actingSuspiciousId === entry.id;
+                return (
+                  <Card key={entry.id}>
+                    <Card.Header className="flex flex-row flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Chip color="danger" variant="soft" size="sm">
+                          <PhoneOff size={12} />
+                          Suspicious Number: {entry.suspiciousNumber}
+                        </Chip>
+                        <Chip color="default" variant="soft" size="sm">
+                          Method: {(entry.attemptedMethod || 'sms').toUpperCase()}
+                        </Chip>
+                        <span className="text-xs text-muted">
+                          {entry.attemptedAt
+                            ? new Date(entry.attemptedAt).toLocaleString(undefined, {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })
+                            : 'N/A'}
+                        </span>
+                      </div>
+
+                      <Chip
+                        color={isReviewed ? 'success' : 'warning'}
+                        variant="soft"
+                        size="sm"
+                      >
+                        {isReviewed ? 'REVIEWED' : 'OPEN ALERT'}
+                      </Chip>
+                    </Card.Header>
+
+                    <Card.Content className="space-y-4">
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {/* Attempting User Account Details */}
+                        <Card variant="secondary">
+                          <Card.Header>
+                            <Card.Title className="text-xs tracking-wider text-warning uppercase">
+                              Attempting Account Details
+                            </Card.Title>
+                          </Card.Header>
+                          <Card.Content className="space-y-2 text-xs">
+                            <div className="flex items-center gap-2.5 pb-1">
+                              <Avatar size="sm">
+                                <Avatar.Image
+                                  src={
+                                    entry.attemptingUser?.photoURL ||
+                                    getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `susp-try-${entry.attemptingUser?.uid}`,
+                                      entry.attemptingUser?.displayName
+                                    )
+                                  }
+                                  alt={entry.attemptingUser?.displayName || 'User'}
+                                />
+                                <Avatar.Fallback>
+                                  {(entry.attemptingUser?.displayName || 'U')
+                                    .slice(0, 2)
+                                    .toUpperCase()}
+                                </Avatar.Fallback>
+                              </Avatar>
+                              <div className="min-w-0">
+                                <div className="truncate font-semibold text-foreground">
+                                  {entry.attemptingUser?.displayName || 'Player'}
+                                </div>
+                                <div className="truncate text-[11px] text-muted">
+                                  {entry.attemptingUser?.email || 'No email'}
+                                </div>
+                              </div>
+                            </div>
+
+                            <Separator />
+
+                            <div className="flex justify-between gap-2">
+                              <span className="text-muted">Account UID</span>
+                              <span className="truncate font-mono text-foreground">
+                                {entry.attemptingUser?.uid}
+                              </span>
+                            </div>
+                            {entry.attemptingUser?.gameUid && (
+                              <div className="flex justify-between gap-2">
+                                <span className="text-muted">Game UID</span>
+                                <span className="font-mono text-foreground">
+                                  {entry.attemptingUser.gameUid}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex justify-between gap-2">
+                              <span className="text-muted">New / Current Mobile</span>
+                              <span className="font-mono text-foreground">
+                                {entry.attemptingUser?.currentMobileNumber || 'None'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-muted">Entered Suspicious No.</span>
+                              <span className="font-mono font-semibold text-danger">
+                                {entry.suspiciousNumber}
+                              </span>
+                            </div>
+                          </Card.Content>
+                        </Card>
+
+                        {/* Linked Banned Account Details */}
+                        <Card variant="secondary">
+                          <Card.Header>
+                            <Card.Title className="text-xs tracking-wider text-danger uppercase">
+                              Blacklisted Number Associated Account
+                            </Card.Title>
+                          </Card.Header>
+                          <Card.Content className="space-y-2 text-xs">
+                            <div className="flex items-center gap-2.5 pb-1">
+                              <Avatar size="sm">
+                                <Avatar.Image
+                                  src={
+                                    entry.associatedBannedAccount?.photoURL ||
+                                    getRandomLibraryAvatar(
+                                      libraryAvatars,
+                                      `susp-ban-${entry.associatedBannedAccount?.uid}`,
+                                      entry.associatedBannedAccount?.displayName
+                                    )
+                                  }
+                                  alt={entry.associatedBannedAccount?.displayName || 'Banned'}
+                                />
+                                <Avatar.Fallback>
+                                  {(entry.associatedBannedAccount?.displayName || 'B')
+                                    .slice(0, 2)
+                                    .toUpperCase()}
+                                </Avatar.Fallback>
+                              </Avatar>
+                              <div className="min-w-0">
+                                <div className="truncate font-semibold text-foreground">
+                                  {entry.associatedBannedAccount?.displayName || 'Banned Account'}
+                                </div>
+                                <div className="truncate text-[11px] text-muted">
+                                  {entry.associatedBannedAccount?.email || 'No email'}
+                                </div>
+                              </div>
+                            </div>
+
+                            <Separator />
+
+                            <div className="flex justify-between gap-2">
+                              <span className="text-muted">Banned UID</span>
+                              <span className="truncate font-mono text-foreground">
+                                {entry.associatedBannedAccount?.uid}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-muted">Ban Type</span>
+                              <span className="font-semibold uppercase text-danger">
+                                {entry.associatedBannedAccount?.banType || 'permanent'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-muted">Ban Reason</span>
+                              <span className="text-right text-foreground">
+                                {entry.associatedBannedAccount?.blockReason || 'N/A'}
+                              </span>
+                            </div>
+                          </Card.Content>
+                        </Card>
+                      </div>
+
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          isDisabled={acting}
+                          onPress={() => handleBanSuspiciousAccount(entry)}
+                        >
+                          <Ban size={14} />
+                          {acting ? 'Working...' : 'Ban Attempting Account'}
+                        </Button>
+                        {!isReviewed && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            isDisabled={acting}
+                            onPress={() => handleMarkSuspiciousReviewed(entry.id)}
+                          >
+                            <CheckCircle2 size={14} />
+                            Mark Reviewed
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="danger-soft"
+                          isDisabled={acting}
+                          onPress={() => handleDeleteSuspiciousRecord(entry.id)}
+                        >
+                          <Trash2 size={14} />
+                          Remove Log
+                        </Button>
+                      </div>
+                    </Card.Content>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : selectedGroup ? (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="secondary" size="sm" onPress={() => setSelectedGroup(null)}>

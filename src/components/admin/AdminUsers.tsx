@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useAdminPermissions } from '../../contexts/AdminPermissionsContext';
 import { formatBanCountdown, isBanActive, isTemporaryBanActive } from '../../utils/banStatus';
+import { syncUserBanBlacklist } from '../../utils/antiSpam';
 import { getRandomLibraryAvatar, useImageLibraryAvatars } from '../../utils/avatarLibrary';
 
 interface UserProfile {
@@ -56,6 +57,9 @@ interface UserProfile {
   appliedBadgeUrl?: string;
   appliedBadgeEffect?: string;
   appliedBadgeColor?: string;
+  mobileNumber?: string;
+  mobileVerified?: boolean;
+  mobileVerifiedAt?: number;
 }
 
 const hexToRgbStr = (hex: string): string => {
@@ -166,6 +170,8 @@ const AdminUsers: React.FC = () => {
         blockedAt: null,
       });
 
+      await syncUserBanBlacklist(db, selectedUser, false);
+
       const notifKey = push(ref(db, `users/${selectedUser.uid}/notifications`)).key;
       if (notifKey) {
         await set(ref(db, `users/${selectedUser.uid}/notifications/${notifKey}`), {
@@ -217,6 +223,12 @@ const AdminUsers: React.FC = () => {
         blockUntil,
         blockReason: reason,
         blockedAt: serverTimestamp(),
+      });
+
+      await syncUserBanBlacklist(db, selectedUser, true, {
+        banType: banTypeInput,
+        blockReason: reason,
+        blockedAt: Date.now(),
       });
 
       const notifKey = push(ref(db, `users/${selectedUser.uid}/notifications`)).key;
@@ -612,6 +624,17 @@ const AdminUsers: React.FC = () => {
                             <span className="text-muted">Referred By</span>
                             <span className="text-foreground">
                               {selectedUser.referredBy || 'N/A'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted">Mobile Number</span>
+                            <span className="flex items-center gap-1.5 font-mono text-foreground">
+                              {selectedUser.mobileNumber || 'Not added'}
+                              {selectedUser.mobileVerified && (
+                                <Chip size="sm" color="success" variant="soft">
+                                  Verified
+                                </Chip>
+                              )}
                             </span>
                           </div>
                           {isBanActive(selectedUser) && (

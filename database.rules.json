@@ -15,6 +15,10 @@
         "lastLogin": { ".write": "auth != null && auth.uid === $uid" },
         "lastCheckedNotifications": { ".write": "auth != null && auth.uid === $uid" },
         "notificationsEnabled": { ".write": "auth != null && auth.uid === $uid" },
+        "mobileNumber": { ".write": "auth != null && auth.uid === $uid" },
+        "mobileVerified": { ".write": "auth != null && auth.uid === $uid" },
+        "mobileVerifiedAt": { ".write": "auth != null && auth.uid === $uid" },
+        "mobileVerificationMethod": { ".write": "auth != null && auth.uid === $uid" },
         "status": { ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid" },
         
         // CRITICAL: Block users from writing to their own financial fields.
@@ -108,6 +112,14 @@
       ".write": "auth != null && root.child('adminConfig/adminUid').val() === auth.uid"
     },
     "coupons": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "blacklistedNumbers": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "suspiciousActivity": {
       ".read": "auth != null",
       ".write": "auth != null"
     }

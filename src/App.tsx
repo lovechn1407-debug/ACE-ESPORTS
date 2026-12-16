@@ -37,6 +37,13 @@ import BannedPlayers from './components/user/BannedPlayers';
 import EarningZone from './components/user/EarningZone';
 import LanTournaments from './components/user/LanTournaments';
 import ProfileSetup from './components/user/ProfileSetup';
+import MobileVerificationModal from './components/user/MobileVerificationModal';
+import {
+  resolveOtpMethods,
+  syncUserBanBlacklist,
+  type MasterAntiSpamGlobalConfig,
+  type MasterOrgAntiSpamConfig,
+} from './utils/antiSpam';
 
 // Admin Components
 import AdminAuth from './components/admin/AdminAuth';
@@ -62,6 +69,9 @@ const PlayerApp: React.FC = () => {
     enabled?: boolean;
     text?: string;
   } | null>(null);
+  const [masterAntiSpamOrg, setMasterAntiSpamOrg] = useState<MasterOrgAntiSpamConfig | null>(null);
+  const [masterAntiSpamGlobal, setMasterAntiSpamGlobal] =
+    useState<MasterAntiSpamGlobalConfig | null>(null);
 
   // Selected navigation view: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'
   const [activeView, setActiveView] = useState<'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone'>('home');
@@ -163,6 +173,11 @@ const PlayerApp: React.FC = () => {
           blockReason: null,
           blockedAt: null,
         });
+        await syncUserBanBlacklist(
+          db,
+          { uid: currentUser.uid, mobileNumber: userProfile?.mobileNumber },
+          false
+        ).catch(() => {});
         const notifKey = push(ref(db, `users/${currentUser.uid}/notifications`)).key;
         if (notifKey) {
           await set(ref(db, `users/${currentUser.uid}/notifications/${notifKey}`), {
@@ -176,7 +191,14 @@ const PlayerApp: React.FC = () => {
         console.error('Failed to auto-lift expired ban:', err);
       }
     })();
-  }, [currentUser, userProfile?.status, userProfile?.banType, userProfile?.blockUntil, nowMs]);
+  }, [
+    currentUser,
+    userProfile?.status,
+    userProfile?.banType,
+    userProfile?.blockUntil,
+    userProfile?.mobileNumber,
+    nowMs,
+  ]);
 
   useEffect(() => {
     if (isBlocked && activeView === 'wallet') {
@@ -218,12 +240,22 @@ const PlayerApp: React.FC = () => {
         const val = snap.val();
         setMasterMaintenance(val?.masterMaintenance || null);
         setMasterMarquee(val?.masterMarquee || null);
+        setMasterAntiSpamOrg(val?.masterAntiSpam || null);
       } else {
         setMasterMaintenance(null);
         setMasterMarquee(null);
+        setMasterAntiSpamOrg(null);
       }
     });
-    return () => unsubscribe();
+    const unsubGlobalAntiSpam = onValue(ref(db, 'masterLibrary/antiSpamConfig'), (snap) => {
+      setMasterAntiSpamGlobal(
+        snap.exists() ? (snap.val() as MasterAntiSpamGlobalConfig) : null
+      );
+    });
+    return () => {
+      unsubscribe();
+      unsubGlobalAntiSpam();
+    };
   }, [org]);
 
   if (loading || settingsLoading) {
@@ -352,6 +384,21 @@ const PlayerApp: React.FC = () => {
       </>
     );
   }
+
+  const isAntiSpamEffective = Boolean(
+    settings?.antiSpamEnabled &&
+      !masterAntiSpamOrg?.stickyDisabled &&
+      !masterAntiSpamGlobal?.globalStickyDisabled
+  );
+  const needsMobileVerification = Boolean(
+    currentUser &&
+      userProfile &&
+      !isAdmin &&
+      !isBlocked &&
+      isAntiSpamEffective &&
+      !userProfile.mobileVerified
+  );
+  const enabledOtpMethods = resolveOtpMethods(masterAntiSpamGlobal?.methods);
 
   type NavSnapshot = {
     activeView: 'home' | 'wallet' | 'leaderboard' | 'earnings' | 'profile' | 'game' | 'earningZone';
@@ -935,6 +982,25 @@ const PlayerApp: React.FC = () => {
             closeResultModal();
           }}
           onBack={closeResultModal}
+        />
+      )}
+
+      {/* OVERLAY: Mandatory Mobile OTP Verification Gate (Anti-Spam Abusing) */}
+      {needsMobileVerification && (
+        <MobileVerificationModal
+          org={org || 'default'}
+          orgName={settings.appName}
+          currentUser={currentUser}
+          userProfile={userProfile}
+          enabledMethods={enabledOtpMethods}
+          onSignOut={() => {
+            if (isDemoMode()) {
+              resetDemoDatabase();
+              window.location.href = '/';
+            } else {
+              auth.signOut();
+            }
+          }}
         />
       )}
 

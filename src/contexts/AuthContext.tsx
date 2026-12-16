@@ -44,6 +44,10 @@ export interface UserProfile {
   appliedBadgeUrl?: string;
   appliedBadgeEffect?: string;
   appliedBadgeColor?: string;
+  mobileNumber?: string;
+  mobileVerified?: boolean;
+  mobileVerifiedAt?: number;
+  mobileVerificationMethod?: string;
 }
 
 
