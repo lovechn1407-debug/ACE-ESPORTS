@@ -47,6 +47,7 @@ import {
   CloudUpload,
   Coins,
   Copy,
+  CreditCard,
   DatabaseBackup,
   Download,
   ExternalLink,
@@ -75,6 +76,7 @@ import {
 type MasterTab =
   | 'organisations'
   | 'appDownloads'
+  | 'cashfree'
   | 'broadcast'
   | 'maintenance'
   | 'marquee'
@@ -125,6 +127,7 @@ interface Organisation {
   appDownloadUrl?: string;
   appUpdateVersion?: string;
   masterUpdateForce?: boolean;
+  masterCashfreeEnabled?: boolean;
 }
 
 interface MasterBroadcastLog {
@@ -497,6 +500,22 @@ const MasterPanel: React.FC = () => {
     hasVapidKey?: boolean;
     error?: string;
   }>({ checked: false, checking: false });
+  const [cashfreeStatus, setCashfreeStatus] = useState<{
+    checked: boolean;
+    checking: boolean;
+    configured?: boolean;
+    env?: string;
+    firebaseConfigured?: boolean;
+    error?: string;
+  }>({ checked: false, checking: false });
+  const [cashfreeDailyByOrg, setCashfreeDailyByOrg] = useState<
+    Record<string, Array<{ dateKey: string; totalAmount: number; orderCount: number; settled?: boolean }>>
+  >({});
+  const [cashfreeFeedback, setCashfreeFeedback] = useState<{
+    status: 'success' | 'danger';
+    text: string;
+  } | null>(null);
+  const [cashfreeLoadingSettlements, setCashfreeLoadingSettlements] = useState(false);
 
   // Auth verification
   useEffect(() => {
@@ -1643,6 +1662,11 @@ const MasterPanel: React.FC = () => {
           label: 'App Downloads',
           icon: Download,
         },
+        {
+          id: 'cashfree',
+          label: 'Cashfree Gateway',
+          icon: CreditCard,
+        },
       ],
     },
   ];
@@ -2733,6 +2757,268 @@ const MasterPanel: React.FC = () => {
                             </Button>
                           </div>
                         </div>
+                      </div>
+                    );
+                  })}
+                </Card.Content>
+              </Card>
+            </div>
+          )}
+
+          {/* ─────────────── TAB: CASHFREE GATEWAY & SETTLEMENTS ─────────────── */}
+          {activeTab === 'cashfree' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                    Cashfree Gateway &amp; EOD Settlements
+                  </h1>
+                  <p className="text-sm text-muted">
+                    Control which organisations can use Cashfree (centralized Master account, max ₹1,999/order, fees absorbed) and track daily collections.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={cashfreeStatus.checking}
+                    onPress={async () => {
+                      setCashfreeStatus({ checked: false, checking: true });
+                      try {
+                        const resp = await fetch('/api/cashfree?action=status');
+                        const data = await resp.json();
+                        setCashfreeStatus({
+                          checked: true,
+                          checking: false,
+                          configured: Boolean(data?.configured),
+                          env: String(data?.env || 'sandbox'),
+                          firebaseConfigured: Boolean(data?.firebaseConfigured),
+                        });
+                      } catch (err: any) {
+                        setCashfreeStatus({
+                          checked: true,
+                          checking: false,
+                          error: err?.message || 'Failed to reach /api/cashfree.',
+                        });
+                      }
+                    }}
+                  >
+                    {cashfreeStatus.checking ? 'Checking...' : 'Check Gateway Status'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    isDisabled={cashfreeLoadingSettlements}
+                    onPress={async () => {
+                      setCashfreeLoadingSettlements(true);
+                      setCashfreeFeedback(null);
+                      try {
+                        const nextMap: Record<
+                          string,
+                          Array<{ dateKey: string; totalAmount: number; orderCount: number; settled?: boolean }>
+                        > = {};
+                        await Promise.all(
+                          organisations.map(async (o) => {
+                            if (o.slug === 'demo') return;
+                            const snap = await get(ref(db, `orgs/${o.slug}/cashfreeDaily`));
+                            if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+                              const rows = Object.entries(snap.val())
+                                .filter(([, v]) => Boolean(v && typeof v === 'object'))
+                                .map(([dateKey, v]: [string, any]) => ({
+                                  dateKey,
+                                  totalAmount: Number(v.totalAmount) || 0,
+                                  orderCount: Number(v.orderCount) || 0,
+                                  settled: Boolean(v.settled),
+                                }))
+                                .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+                              nextMap[o.slug] = rows;
+                            }
+                          })
+                        );
+                        setCashfreeDailyByOrg(nextMap);
+                        setCashfreeFeedback({
+                          status: 'success',
+                          text: 'Refreshed Cashfree daily settlement totals.',
+                        });
+                      } catch (err: any) {
+                        setCashfreeFeedback({
+                          status: 'danger',
+                          text: err?.message || 'Failed to load daily totals.',
+                        });
+                      } finally {
+                        setCashfreeLoadingSettlements(false);
+                      }
+                    }}
+                  >
+                    {cashfreeLoadingSettlements ? 'Loading...' : 'Refresh Daily Totals'}
+                  </Button>
+                </div>
+              </div>
+
+              {cashfreeFeedback && (
+                <Alert status={cashfreeFeedback.status}>
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{cashfreeFeedback.text}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              )}
+
+              {cashfreeStatus.checked && (
+                <Card variant="secondary">
+                  <Card.Content className="flex flex-wrap items-center gap-3 p-3.5 text-xs">
+                    {cashfreeStatus.error ? (
+                      <span className="text-danger">{cashfreeStatus.error}</span>
+                    ) : (
+                      <>
+                        <Chip
+                          size="sm"
+                          variant="soft"
+                          color={cashfreeStatus.configured ? 'success' : 'danger'}
+                        >
+                          Cashfree Keys: {cashfreeStatus.configured ? 'Connected' : 'Missing'}
+                        </Chip>
+                        <Chip size="sm" variant="soft" color="warning">
+                          Mode: {(cashfreeStatus.env || 'sandbox').toUpperCase()}
+                        </Chip>
+                        <Chip
+                          size="sm"
+                          variant="soft"
+                          color={cashfreeStatus.firebaseConfigured ? 'success' : 'danger'}
+                        >
+                          Firebase Admin: {cashfreeStatus.firebaseConfigured ? 'Connected' : 'Missing'}
+                        </Chip>
+                      </>
+                    )}
+                  </Card.Content>
+                </Card>
+              )}
+
+              <Card>
+                <Card.Header>
+                  <Card.Title className="flex items-center gap-2">
+                    <CreditCard className="size-4 text-accent" />
+                    Per-Organisation Cashfree Access &amp; Settlements
+                  </Card.Title>
+                  <Card.Description>
+                    Locking Cashfree forces an organisation back to Manual QR immediately.
+                  </Card.Description>
+                </Card.Header>
+                <Card.Content className="space-y-3">
+                  {organisations.map((o) => {
+                    const isAllowed = o.masterCashfreeEnabled !== false;
+                    const dailyRows = cashfreeDailyByOrg[o.slug] || [];
+                    const unsettledSum = dailyRows
+                      .filter((r) => !r.settled)
+                      .reduce((sum, r) => sum + r.totalAmount, 0);
+                    return (
+                      <div key={o.slug} className="space-y-3 rounded-2xl bg-surface-secondary p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2 font-semibold text-foreground">
+                              {o.name}
+                              <Chip
+                                size="sm"
+                                variant="soft"
+                                color={isAllowed ? 'success' : 'danger'}
+                              >
+                                {isAllowed ? 'Allowed' : 'Locked'}
+                              </Chip>
+                            </div>
+                            <div className="text-xs text-muted">
+                              Slug: /{o.slug}
+                              {dailyRows.length > 0 && (
+                                <>
+                                  {' · '}Unsettled:{' '}
+                                  <strong className="text-warning">₹{unsettledSum.toFixed(2)}</strong>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <Switch
+                            isSelected={isAllowed}
+                            onChange={async (val) => {
+                              setCashfreeFeedback(null);
+                              try {
+                                const updates: Record<string, any> = {
+                                  [`organisations/${o.slug}/masterCashfreeEnabled`]: val,
+                                };
+                                if (!val) {
+                                  updates[`orgs/${o.slug}/settings/paymentMode`] = 'manual_qr';
+                                }
+                                await update(ref(db), updates);
+                                setCashfreeFeedback({
+                                  status: 'success',
+                                  text: val
+                                    ? `Cashfree enabled for ${o.name}.`
+                                    : `Cashfree locked for ${o.name} (switched to Manual QR).`,
+                                });
+                              } catch (err: any) {
+                                setCashfreeFeedback({
+                                  status: 'danger',
+                                  text: err?.message || 'Failed to update Cashfree access.',
+                                });
+                              }
+                            }}
+                            aria-label={`Allow Cashfree for ${o.name}`}
+                          >
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                              <Label className="text-xs">Allow Cashfree</Label>
+                            </Switch.Content>
+                          </Switch>
+                        </div>
+
+                        {dailyRows.length > 0 && (
+                          <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+                            {dailyRows.slice(0, 7).map((row) => (
+                              <div
+                                key={row.dateKey}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs"
+                              >
+                                <span className="font-mono text-muted">{row.dateKey}</span>
+                                <span className="text-foreground">
+                                  <strong>₹{row.totalAmount.toFixed(2)}</strong> ({row.orderCount} orders)
+                                </span>
+                                {row.settled ? (
+                                  <Chip size="sm" variant="soft" color="success">
+                                    Settled
+                                  </Chip>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="primary"
+                                    onPress={async () => {
+                                      try {
+                                        await update(
+                                          ref(db, `orgs/${o.slug}/cashfreeDaily/${row.dateKey}`),
+                                          { settled: true, settledAt: Date.now() }
+                                        );
+                                        setCashfreeDailyByOrg((prev) => ({
+                                          ...prev,
+                                          [o.slug]: (prev[o.slug] || []).map((item) =>
+                                            item.dateKey === row.dateKey
+                                              ? { ...item, settled: true }
+                                              : item
+                                          ),
+                                        }));
+                                      } catch (err: any) {
+                                        setCashfreeFeedback({
+                                          status: 'danger',
+                                          text: err?.message || 'Failed to mark settled.',
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    Mark Settled
+                                  </Button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

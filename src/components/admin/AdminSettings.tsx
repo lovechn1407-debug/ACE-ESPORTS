@@ -94,6 +94,8 @@ const AdminSettings: React.FC = () => {
     useState<MasterAntiSpamGlobalConfig | null>(null);
   const [announcementText, setAnnouncementText] = useState('');
   const [currencySymbol, setCurrencySymbol] = useState<'rupee' | 'diamond'>('diamond');
+  const [paymentMode, setPaymentMode] = useState<'manual_qr' | 'cashfree'>('manual_qr');
+  const [masterCashfreeEnabled, setMasterCashfreeEnabled] = useState<boolean>(true);
 
   const [policyPrivacy, setPolicyPrivacy] = useState('');
   const [policyTerms, setPolicyTerms] = useState('');
@@ -154,6 +156,7 @@ const AdminSettings: React.FC = () => {
         setAntiSpamEnabled(Boolean(s.antiSpamEnabled));
         setAnnouncementText(s.announcementText || '');
         setCurrencySymbol(s.currencySymbol === 'rupee' ? 'rupee' : 'diamond');
+        setPaymentMode(s.paymentMode === 'cashfree' ? 'cashfree' : 'manual_qr');
         setPolicyPrivacy(s.policyPrivacy || '');
         setPolicyTerms(s.policyTerms || '');
         setPolicyRefund(s.policyRefund || '');
@@ -200,9 +203,16 @@ const AdminSettings: React.FC = () => {
         snap.exists() ? (snap.val() as MasterAntiSpamGlobalConfig) : null
       );
     });
+    const unsubMasterCashfree = onValue(
+      ref(db, `organisations/${orgSlug}/masterCashfreeEnabled`),
+      (snap) => {
+        setMasterCashfreeEnabled(snap.exists() ? snap.val() !== false : true);
+      }
+    );
     return () => {
       unsubOrgAntiSpam();
       unsubGlobalAntiSpam();
+      unsubMasterCashfree();
     };
   }, []);
 
@@ -263,6 +273,7 @@ const AdminSettings: React.FC = () => {
         antiSpamEnabled: isAntiSpamStickyDisabled ? false : antiSpamEnabled,
         announcementText: announcementText.trim(),
         currencySymbol,
+        paymentMode: masterCashfreeEnabled ? paymentMode : 'manual_qr',
         policyPrivacy: policyPrivacy.trim(),
         policyTerms: policyTerms.trim(),
         policyRefund: policyRefund.trim(),
@@ -603,6 +614,67 @@ const AdminSettings: React.FC = () => {
                         </Tabs.List>
                       </Tabs.ListContainer>
                     </Tabs>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <Label>Deposit Payment System (Choose One)</Label>
+                        <p className="text-xs text-muted">
+                          Select whether players add coins via your own Manual QR or the automated Cashfree Gateway.
+                        </p>
+                      </div>
+                      {!masterCashfreeEnabled && (
+                        <Chip size="sm" variant="soft" color="danger">
+                          Cashfree locked by Master Host
+                        </Chip>
+                      )}
+                    </div>
+                    <Tabs
+                      selectedKey={masterCashfreeEnabled ? paymentMode : 'manual_qr'}
+                      onSelectionChange={(k) => {
+                        const next = String(k) as 'manual_qr' | 'cashfree';
+                        if (next === 'cashfree' && !masterCashfreeEnabled) return;
+                        setPaymentMode(next);
+                      }}
+                      isDisabled={!canSaveGeneral}
+                    >
+                      <Tabs.ListContainer>
+                        <Tabs.List aria-label="Deposit payment mode">
+                          <Tabs.Tab id="manual_qr">
+                            <span>Manual QR / UPI</span>
+                            <Tabs.Indicator />
+                          </Tabs.Tab>
+                          <Tabs.Tab id="cashfree" isDisabled={!masterCashfreeEnabled}>
+                            <span>Cashfree Gateway</span>
+                            <Tabs.Indicator />
+                          </Tabs.Tab>
+                        </Tabs.List>
+                      </Tabs.ListContainer>
+                    </Tabs>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div
+                        className={`rounded-xl p-3 text-xs ${
+                          (masterCashfreeEnabled ? paymentMode : 'manual_qr') === 'manual_qr'
+                            ? 'bg-warning/10 text-foreground ring-1 ring-warning/30'
+                            : 'bg-surface-secondary text-muted'
+                        }`}
+                      >
+                        <div className="mb-1 font-semibold text-warning">Manual QR System</div>
+                        Direct to your own wallet/UPI — no gateway delay, but you need to manually verify UTR and add coins.
+                      </div>
+                      <div
+                        className={`rounded-xl p-3 text-xs ${
+                          masterCashfreeEnabled && paymentMode === 'cashfree'
+                            ? 'bg-success/10 text-foreground ring-1 ring-success/30'
+                            : 'bg-surface-secondary text-muted'
+                        }`}
+                      >
+                        <div className="mb-1 font-semibold text-success">Cashfree Gateway</div>
+                        Automatic instant coin credit to player — all payments are collected and credited at end of the day to the admin. (Max ₹1,999, fees absorbed.)
+                      </div>
+                    </div>
                   </div>
 
                   <TextField isRequired fullWidth>

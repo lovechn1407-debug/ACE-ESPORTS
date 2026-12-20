@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { ref, get, push, set, runTransaction, serverTimestamp, query, orderByChild, equalTo } from 'firebase/database';
+import { ref, get, push, set, onValue, runTransaction, serverTimestamp, query, orderByChild, equalTo } from 'firebase/database';
 import { db } from '../../firebase';
+import { getCurrentOrg, isDemoMode, rawRef } from '../../firebase-database-wrapper';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { isBanActive } from '../../utils/banStatus';
 import { useBackModal, useBackSubView } from '../../hooks/useBackNav';
 import { makeSvgPlaceholder } from '../../utils/imageCache';
+import {
+  CASHFREE_MAX_DEPOSIT,
+  CASHFREE_MIN_DEPOSIT,
+  createCashfreeOrder,
+  loadCashfreeSdk,
+  verifyCashfreeOrder,
+  type CashfreeInvoiceData,
+} from '../../utils/cashfree';
+import PaymentInvoiceModal from './PaymentInvoiceModal';
 import DiamondIcon from '../common/DiamondIcon';
 
 interface Transaction {
@@ -15,6 +25,9 @@ interface Transaction {
   description: string;
   timestamp?: number;
   balanceAfter?: number;
+  orderId?: string;
+  paymentId?: string;
+  paymentGroup?: string;
 }
 
 const Wallet: React.FC = () => {
@@ -51,6 +64,49 @@ const Wallet: React.FC = () => {
   const [withdrawalRequests, setWithdrawalRequests] = useState<any[]>([]);
   const [loadingWithdrawals, setLoadingWithdrawals] = useState<boolean>(true);
   const [activeWalletTab, setActiveWalletTab] = useState<'transactions' | 'withdrawals'>('transactions');
+  const [masterCashfreeEnabled, setMasterCashfreeEnabled] = useState(true);
+  const [cashfreeProcessing, setCashfreeProcessing] = useState(false);
+  const [activeInvoice, setActiveInvoice] = useState<CashfreeInvoiceData | null>(null);
+
+  const isCashfreeMode = Boolean(
+    !isDemoMode() && settings.paymentMode === 'cashfree' && masterCashfreeEnabled
+  );
+  const maxDepositLimit = isCashfreeMode ? CASHFREE_MAX_DEPOSIT : 1000;
+
+  useEffect(() => {
+    const orgSlug = getCurrentOrg() || 'default';
+    if (isDemoMode() || orgSlug === 'demo') return;
+    const unsub = onValue(
+      rawRef(db, `organisations/${orgSlug}/masterCashfreeEnabled`),
+      (snap) => {
+        setMasterCashfreeEnabled(snap.exists() ? snap.val() !== false : true);
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser || isDemoMode() || typeof window === 'undefined') return;
+    const urlObj = new URL(window.location.href);
+    const cfOrderId = urlObj.searchParams.get('cf_order_id');
+    if (!cfOrderId) return;
+
+    urlObj.searchParams.delete('cf_order_id');
+    window.history.replaceState({}, document.title, urlObj.pathname + urlObj.search + urlObj.hash);
+
+    setCashfreeProcessing(true);
+    verifyCashfreeOrder(cfOrderId)
+      .then((res) => {
+        if (res.invoice) {
+          setActiveInvoice(res.invoice);
+        }
+        resetSubView('wallet');
+      })
+      .catch((err) => {
+        setRechargeError(err?.message || 'Unable to verify payment status.');
+      })
+      .finally(() => setCashfreeProcessing(false));
+  }, [currentUser]);
 
   // Fetch Transactions
   useEffect(() => {
@@ -139,12 +195,93 @@ const Wallet: React.FC = () => {
   };
 
   const handleRechargeNext1 = () => {
-    if (rechargeAmt < 10 || rechargeAmt > 1000) {
-      setRechargeError('Please enter an amount between 10 and 1000.');
+    if (rechargeAmt < CASHFREE_MIN_DEPOSIT || rechargeAmt > maxDepositLimit) {
+      setRechargeError(`Please enter an amount between ${CASHFREE_MIN_DEPOSIT} and ${maxDepositLimit}.`);
       return;
     }
     setRechargeError('');
+    if (isCashfreeMode) {
+      void handleCashfreeCheckout();
+      return;
+    }
     pushSubView('recharge_2');
+  };
+
+  const handleCashfreeCheckout = async () => {
+    if (isBanActive(userProfile)) {
+      setRechargeError('This account has been blocked by administration.');
+      return;
+    }
+    if (rechargeAmt < CASHFREE_MIN_DEPOSIT || rechargeAmt > CASHFREE_MAX_DEPOSIT) {
+      setRechargeError(`Please enter an amount between ₹${CASHFREE_MIN_DEPOSIT} and ₹${CASHFREE_MAX_DEPOSIT}.`);
+      return;
+    }
+    if (!currentUser || cashfreeProcessing) return;
+
+    setCashfreeProcessing(true);
+    setRechargeError('');
+    try {
+      await loadCashfreeSdk();
+      const order = await createCashfreeOrder(
+        rechargeAmt,
+        userProfile?.displayName || currentUser.displayName || 'Player'
+      );
+      if (!window.Cashfree) {
+        throw new Error('Cashfree checkout SDK failed to initialize.');
+      }
+      const cfInstance = window.Cashfree({ mode: order.env });
+      const result = await cfInstance.checkout({
+        paymentSessionId: order.paymentSessionId,
+        redirectTarget: '_modal',
+      });
+      if (result?.error?.message) {
+        setRechargeError(result.error.message);
+      }
+      const verified = await verifyCashfreeOrder(order.orderId);
+      if (verified.invoice) {
+        setActiveInvoice(verified.invoice);
+      }
+      if (verified.status === 'PAID') {
+        resetSubView('wallet');
+      }
+    } catch (err: any) {
+      setRechargeError(err?.message || 'Cashfree payment could not be completed.');
+    } finally {
+      setCashfreeProcessing(false);
+    }
+  };
+
+  const handleOpenTransactionInvoice = async (tx: Transaction) => {
+    const orderId = tx.orderId || (tx.description?.match(/ace_[a-z0-9]+_\d+/i)?.[0] ?? '');
+    if (orderId) {
+      try {
+        const snap = await get(ref(db, `cashfreeOrders/${orderId}`));
+        if (snap.exists()) {
+          setActiveInvoice(snap.val() as CashfreeInvoiceData);
+          return;
+        }
+      } catch {
+        // Fallback to tx fields
+      }
+    }
+    setActiveInvoice({
+      orderId: orderId || tx.id,
+      orgName: settings.appName || 'ACE ESPORTS',
+      orgLogoUrl: settings.logoUrl || '',
+      orgPhone: settings.supportContact || '',
+      userName: userProfile?.displayName || 'Player',
+      userEmail: currentUser?.email || '',
+      amount: Math.abs(tx.amount),
+      coins: Math.abs(tx.amount),
+      paymentMethod: 'Cashfree Gateway',
+      paymentGroup: tx.paymentGroup || 'Cashfree Gateway',
+      paymentId: tx.paymentId || null,
+      feeAbsorbed: true,
+      status: 'PAID',
+      balanceAfter: tx.balanceAfter,
+      paidAt: tx.timestamp,
+      createdAt: tx.timestamp,
+    });
   };
 
   const handleRechargeSubmit = async () => {
@@ -480,6 +617,8 @@ const Wallet: React.FC = () => {
                       desc = tx.description ? tx.description.replace('Withdrawn to', 'To:').trim() : '';
                     } else if (tx.type === 'deposit_approved') {
                       title = 'Deposit Added';
+                    } else if (tx.type === 'cashfree_deposit') {
+                      title = 'Cashfree Deposit';
                     } else if (tx.type === 'deposit_rejected') {
                       title = 'Deposit Rejected';
                       const reasonMatch = tx.description?.match(/Reason:\s*(.+)$/i);
@@ -571,6 +710,30 @@ const Wallet: React.FC = () => {
                             }}>
                               <span style={{ fontWeight: 700, color: '#EF4444' }}>Reason:</span>
                               <span>{reason}</span>
+                            </div>
+                          )}
+
+                          {tx.type === 'cashfree_deposit' && (
+                            <div style={{ marginTop: '8px' }}>
+                              <button
+                                type="button"
+                                onClick={() => void handleOpenTransactionInvoice(tx)}
+                                style={{
+                                  border: 'none',
+                                  borderRadius: '7px',
+                                  padding: '4px 10px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  background: 'rgba(250, 204, 21, 0.14)',
+                                  color: '#FACC15',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <i className="bi bi-receipt" /> View Invoice
+                              </button>
                             </div>
                           )}
                         </div>
@@ -849,14 +1012,42 @@ const Wallet: React.FC = () => {
                 })}
               </div>
 
+              {isCashfreeMode && (
+                <div
+                  style={{
+                    marginBottom: '12px',
+                    padding: '9px 11px',
+                    borderRadius: '9px',
+                    background: 'rgba(34, 197, 94, 0.1)',
+                    fontSize: '0.72rem',
+                    color: '#86EFAC',
+                  }}
+                >
+                  <i className="bi bi-lightning-charge-fill me-1" />
+                  Instant coin credit via <strong>Cashfree Gateway</strong> · Max ₹{CASHFREE_MAX_DEPOSIT} · Zero fee (absorbed)
+                </div>
+              )}
+
               {rechargeError && <div className="alert alert-danger py-2 small mb-3">{rechargeError}</div>}
 
               <div className="d-flex gap-2">
-                <button className="btn-custom btn-custom-secondary flex-grow-1" onClick={() => popSubView('wallet')}>
+                <button
+                  className="btn-custom btn-custom-secondary flex-grow-1"
+                  onClick={() => popSubView('wallet')}
+                  disabled={cashfreeProcessing}
+                >
                   Cancel
                 </button>
-                <button className="btn-custom btn-custom-primary flex-grow-1" onClick={handleRechargeNext1}>
-                  Next
+                <button
+                  className="btn-custom btn-custom-primary flex-grow-1"
+                  onClick={handleRechargeNext1}
+                  disabled={cashfreeProcessing}
+                >
+                  {cashfreeProcessing
+                    ? 'Processing...'
+                    : isCashfreeMode
+                    ? `Pay ₹${rechargeAmt || 0}`
+                    : 'Next'}
                 </button>
               </div>
             </div>
@@ -1239,6 +1430,13 @@ const Wallet: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {activeInvoice && (
+        <PaymentInvoiceModal
+          invoice={activeInvoice}
+          onClose={() => setActiveInvoice(null)}
+        />
       )}
     </div>
   );

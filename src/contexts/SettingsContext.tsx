@@ -34,6 +34,7 @@ export interface AppSettings {
   maintenanceMode?: boolean;
   announcementText?: string;
   currencySymbol?: 'rupee' | 'diamond';
+  paymentMode?: 'manual_qr' | 'cashfree';
   antiSpamEnabled?: boolean;
   policyPrivacy?: string;
   policyTerms?: string;
