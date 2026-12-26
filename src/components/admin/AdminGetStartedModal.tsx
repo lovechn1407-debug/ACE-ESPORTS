@@ -6,12 +6,9 @@ import { uploadImageOptimized } from '../../utils/uploadImage';
 import {
   Alert,
   Button,
-  Card,
-  Chip,
   Input,
   Label,
   Modal,
-  Separator,
   Spinner,
   Switch,
   Tabs,
@@ -20,7 +17,6 @@ import {
 } from '@heroui/react';
 import {
   Building2,
-  Check,
   ChevronLeft,
   ChevronRight,
   Coins,
@@ -31,7 +27,6 @@ import {
   MessageCircle,
   QrCode,
   Rocket,
-  SkipForward,
   Upload,
 } from 'lucide-react';
 
@@ -357,59 +352,31 @@ const AdminGetStartedModal: React.FC<AdminGetStartedModalProps> = ({
         <Modal.Container size="lg" scroll="inside">
           <Modal.Dialog className="sm:max-w-xl">
             <Modal.CloseTrigger />
-            <Modal.Header className="space-y-3 pb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-                <div className="flex items-center gap-2">
-                  <div className="flex size-8 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                    <Rocket className="size-4" />
-                  </div>
-                  <Modal.Heading className="text-base font-semibold">
-                    Get Started Setup
-                  </Modal.Heading>
+            <Modal.Header className="gap-3 pb-3">
+              <div className="flex items-center gap-3 pr-8">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <Rocket className="size-4.5" />
                 </div>
-                <Chip size="sm" variant="soft" color="accent">
-                  Step {stepIndex + 1} of {steps.length}
-                </Chip>
+                <div className="min-w-0">
+                  <Modal.Heading className="text-base font-semibold leading-tight">
+                    Get Started
+                  </Modal.Heading>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Step {stepIndex + 1} of {steps.length} · {currentStep.shortLabel}
+                  </p>
+                </div>
               </div>
 
-              {/* Progress bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
+              {/* Clean slim progress bar */}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-default/40">
                 <div
                   className="h-full rounded-full bg-accent transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
-
-              {/* Compact step pills */}
-              <div className="flex flex-wrap gap-1.5">
-                {steps.map((s, idx) => {
-                  const isActive = idx === stepIndex;
-                  const isDone = idx < stepIndex;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        setError('');
-                        setStepIndex(idx);
-                      }}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        isActive
-                          ? 'bg-accent text-accent-foreground'
-                          : isDone
-                            ? 'bg-success/15 text-success'
-                            : 'bg-surface-secondary text-muted hover:text-foreground'
-                      }`}
-                    >
-                      {isDone && <Check className="size-3" />}
-                      {s.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
             </Modal.Header>
 
-            <Modal.Body className="space-y-4 pt-2">
+            <Modal.Body className="space-y-5 pt-2 pb-5">
               {error && (
                 <Alert status="danger">
                   <Alert.Indicator />
@@ -419,32 +386,31 @@ const AdminGetStartedModal: React.FC<AdminGetStartedModalProps> = ({
                 </Alert>
               )}
 
-              <Card variant="secondary">
-                <Card.Content className="flex items-start gap-3 p-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                    <StepIcon className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {currentStep.title}
-                    </h3>
-                    <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                      {currentStep.description}
-                    </p>
-                  </div>
-                </Card.Content>
-              </Card>
+              {/* Step Intro (flat horizontal row, no nested boxy Card) */}
+              <div className="flex flex-row items-start gap-3.5 rounded-2xl bg-surface-secondary/80 p-4">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <StepIcon className="size-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[15px] font-semibold leading-snug text-foreground">
+                    {currentStep.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    {currentStep.description}
+                  </p>
+                </div>
+              </div>
 
               {loading ? (
-                <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted">
+                <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
                   <Spinner size="sm" /> Loading current setup...
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-4 px-0.5">
                   {/* Step 1: Organisation Name */}
                   {currentStep.id === 'orgName' && (
                     <TextField fullWidth isRequired>
-                      <Label>Organisation Name</Label>
+                      <Label>Display Name</Label>
                       <Input
                         variant="secondary"
                         value={appName}
@@ -803,24 +769,20 @@ const AdminGetStartedModal: React.FC<AdminGetStartedModalProps> = ({
               )}
             </Modal.Body>
 
-            <Separator />
-
-            <Modal.Footer className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={stepIndex === 0 || saving}
-                  onPress={() => {
-                    setError('');
-                    setStepIndex((i) => Math.max(0, i - 1));
-                  }}
-                >
-                  <ChevronLeft className="size-4" />
-                  Back
-                </Button>
-              </div>
+            <Modal.Footer className="flex items-center justify-between gap-3 border-t border-white/8 pt-4">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                isDisabled={stepIndex === 0 || saving}
+                onPress={() => {
+                  setError('');
+                  setStepIndex((i) => Math.max(0, i - 1));
+                }}
+              >
+                <ChevronLeft className="size-4" />
+                Back
+              </Button>
 
               <div className="flex items-center gap-2">
                 <Button
@@ -830,7 +792,6 @@ const AdminGetStartedModal: React.FC<AdminGetStartedModalProps> = ({
                   isDisabled={saving || loading}
                   onPress={() => void handleSkipStep()}
                 >
-                  <SkipForward className="size-3.5" />
                   {isLastStep ? 'Skip & Finish' : 'Skip'}
                 </Button>
                 <Button
