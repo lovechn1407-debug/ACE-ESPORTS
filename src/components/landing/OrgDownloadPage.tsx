@@ -81,7 +81,7 @@ const OrgDownloadPage: React.FC = () => {
         let loadedGames: OrgGame[] = [];
         if (gamesSnap?.exists()) {
           loadedGames = Object.entries(gamesSnap.val())
-            .filter(([, v]) => Boolean(v && typeof v === 'object'))
+            .filter(([, v]: [string, any]) => Boolean(v && typeof v === 'object' && !v.hidden))
             .map(([id, v]: [string, any]) => ({
               id,
               name: String(v.name || 'Arena'),

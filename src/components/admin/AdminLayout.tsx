@@ -37,6 +37,7 @@ import {
   Menu,
   MessageSquare,
   Palette,
+  Rocket,
   Send,
   Settings,
   ShieldAlert,
@@ -74,6 +75,7 @@ import AdminStaffs from './AdminStaffs';
 import AdminLogs from './AdminLogs';
 import AdminImageLibrary from './AdminImageLibrary';
 import AdminLanTournaments from './AdminLanTournaments';
+import AdminGetStartedModal from './AdminGetStartedModal';
 
 type AdminTab =
   | 'dashboard'
@@ -181,6 +183,24 @@ const AdminLayoutInner: React.FC = () => {
   const [showRenewContacts, setShowRenewContacts] = useState(false);
   const [supportSettings, setSupportSettings] = useState<any>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [showGetStarted, setShowGetStarted] = useState(false);
+  const autoPromptedSetupRef = useRef(false);
+
+  useEffect(() => {
+    if (autoPromptedSetupRef.current || isStaff || !settings) return;
+    const orgSlug = org || 'default';
+    if (orgSlug === 'demo') return;
+    if (settings.setupCompleted === true) return;
+    const sessionKey = `ace_get_started_seen_${orgSlug}`;
+    try {
+      if (window.sessionStorage.getItem(sessionKey) === '1') return;
+      window.sessionStorage.setItem(sessionKey, '1');
+    } catch {
+      // ignore storage errors
+    }
+    autoPromptedSetupRef.current = true;
+    setShowGetStarted(true);
+  }, [isStaff, settings, org]);
 
   useEffect(() => {
     get(ref(db, 'organisations/supportSettings')).then((snap) => {
@@ -688,6 +708,19 @@ const AdminLayoutInner: React.FC = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {/* Get Started Setup Wizard */}
+            {!isStaff && (
+              <Button
+                size="sm"
+                variant={settings?.setupCompleted ? 'secondary' : 'primary'}
+                className="gap-1.5"
+                onPress={() => setShowGetStarted(true)}
+              >
+                <Rocket className="size-3.5" />
+                <span className="hidden sm:inline">Get Started</span>
+              </Button>
+            )}
+
             {/* Warnings Popover */}
             {warnings.length > 0 && (
               <Popover>
@@ -1142,6 +1175,12 @@ const AdminLayoutInner: React.FC = () => {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
+
+      <AdminGetStartedModal
+        isOpen={showGetStarted}
+        onClose={() => setShowGetStarted(false)}
+        onCompleted={() => setShowGetStarted(false)}
+      />
     </div>
   );
 };

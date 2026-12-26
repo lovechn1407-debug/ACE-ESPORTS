@@ -150,7 +150,9 @@ const Home: React.FC<HomeProps> = ({
         const snapshot = await get(gamesRef);
         if (snapshot.exists()) {
           const gamesData = snapshot.val();
-          const list = Object.entries(gamesData).map(([id, val]: any) => {
+          const list = Object.entries(gamesData)
+            .filter(([, val]: any) => !val?.hidden)
+            .map(([id, val]: any) => {
             const nameLower = (val.name || '').toLowerCase();
             let category: 'battle' | 'arcade' | 'casual' = 'arcade';
             if (nameLower.includes('fire') || nameLower.includes('pubg') || nameLower.includes('bgmi') || nameLower.includes('cod') || nameLower.includes('clash') || nameLower.includes('freefire')) {

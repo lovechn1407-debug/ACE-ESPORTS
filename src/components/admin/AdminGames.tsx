@@ -11,6 +11,7 @@ import {
   Modal,
   Skeleton,
   Spinner,
+  Switch,
   Table,
   TextField
 } from '@heroui/react';
@@ -22,6 +23,7 @@ interface Game {
   id: string;
   name: string;
   imageUrl: string;
+  hidden?: boolean;
 }
 
 const AdminGames: React.FC = () => {
@@ -96,6 +98,18 @@ const AdminGames: React.FC = () => {
     }
   };
 
+  const handleToggleVisible = async (game: Game, visible: boolean) => {
+    if (!canEdit) return;
+    try {
+      await update(ref(db, `games/${game.id}`), { hidden: !visible });
+      setGames((prev) =>
+        prev.map((g) => (g.id === game.id ? { ...g, hidden: !visible } : g))
+      );
+    } catch (err: any) {
+      alert('Update failed: ' + err.message);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -166,6 +180,7 @@ const AdminGames: React.FC = () => {
                   <Table.Column isRowHeader>Banner</Table.Column>
                   <Table.Column>Game Name</Table.Column>
                   <Table.Column>Game ID</Table.Column>
+                  <Table.Column>Visible</Table.Column>
                   <Table.Column className="text-right">Actions</Table.Column>
                 </Table.Header>
                 <Table.Body
@@ -194,6 +209,20 @@ const AdminGames: React.FC = () => {
                         <Chip size="sm" variant="soft" className="font-mono">
                           {game.id}
                         </Chip>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Switch
+                          isSelected={!game.hidden}
+                          isDisabled={!canEdit}
+                          onChange={(val) => void handleToggleVisible(game, val)}
+                          aria-label={`Toggle visibility for ${game.name}`}
+                        >
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
+                        </Switch>
                       </Table.Cell>
                       <Table.Cell>
                         <div className="flex justify-end gap-2">
